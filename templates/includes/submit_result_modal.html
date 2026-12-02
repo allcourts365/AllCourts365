@@ -58,9 +58,9 @@
             {% for i in '12345'|make_list %}
             <div style="display: flex; gap: 15px; margin-bottom: 10px; align-items: center;">
                 <span style="color: var(--subtitle-color); width: 50px;">Set {{ i }}</span>
-                <input type="number" name="set{{ i }}_a" id="set{{ i }}_a" min="0" max="7" class="games-input-a" placeholder="G1" style="width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 10px;">
+                <input type="number" name="set{{ i }}_a" id="set{{ i }}_a" min="0" max="99" class="games-input-a" placeholder="G1" style="width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 10px;">
                 <span style="color: #fff; font-weight: bold;">X</span>
-                <input type="number" name="set{{ i }}_b" id="set{{ i }}_b" min="0" max="7" class="games-input-b" placeholder="G2" style="width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 10px;">
+                <input type="number" name="set{{ i }}_b" id="set{{ i }}_b" min="0" max="99" class="games-input-b" placeholder="G2" style="width: 100%; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 10px;">
             </div>
             {% endfor %}
 

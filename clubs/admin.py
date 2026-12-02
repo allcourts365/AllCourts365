@@ -401,7 +401,7 @@ class RankingTournamentAdmin(TournamentAdmin):
                                 temp_headers['categoria'] = col_idx
                             elif val in ['e mail', 'email', 'e-mail']:
                                 temp_headers['email'] = col_idx
-                            elif val in ['verificado', 'verificado (sim/não)']:
+                            elif 'verificado' in val or val == 'verified':
                                 temp_headers['verificado'] = col_idx
                     
                     if 'nome' in temp_headers:
@@ -434,7 +434,7 @@ class RankingTournamentAdmin(TournamentAdmin):
                 pverificado = False
                 if verificado_idx is not None and len(row) > verificado_idx and row[verificado_idx] is not None:
                     val = str(row[verificado_idx]).strip().lower()
-                    if val in ['sim', 's', 'yes', 'y']:
+                    if val in ['sim', 's', 'yes', 'y', '1', 'true', 'verdadeiro', 'x']:
                         pverificado = True
 
                 if not category_name:
@@ -444,11 +444,11 @@ class RankingTournamentAdmin(TournamentAdmin):
 
             if not headers:
                 messages.error(request, "A coluna 'Nome' ou 'Atleta' não foi encontrada em nenhuma linha da planilha.")
-                return
+                return False
 
             if not entries:
                 messages.warning(request, 'Nenhum atleta encontrado na planilha.')
-                return
+                return False
                 
             for pname, cname, pemail, pverificado in entries:
                 category, _ = Category.objects.get_or_create(tournament=obj, name=cname)
@@ -769,18 +769,25 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
         if excel_file:
             post_save.disconnect(update_category_points, sender=Match)
             try:
-                with transaction.atomic():
-                    self._generate_knockout_bracket(request, obj, excel_file)
-                    from .scheduling import generate_knockout_schedule
-                    success, msg = generate_knockout_schedule(obj.id)
-                    if success:
-                        messages.success(request, f"Programação gerada automaticamente: {msg}")
-                    else:
-                        messages.warning(request, f"Atenção ao gerar programação: {msg}")
-                
-                # Atualizar pontos depois de salvar tudo
-                for cat in obj.categories.all():
-                    cat.recalculate_points()
+                try:
+                    with transaction.atomic():
+                        bracket_ok = self._generate_knockout_bracket(request, obj, excel_file)
+                except Exception as e:
+                    bracket_ok = False
+                    messages.error(request, f'Erro ao processar planilha: {str(e)}')
+
+                if bracket_ok:
+                    with transaction.atomic():
+                        from .scheduling import generate_knockout_schedule
+                        success, msg = generate_knockout_schedule(obj.id)
+                        if success:
+                            messages.success(request, f"Programação gerada automaticamente: {msg}")
+                        else:
+                            messages.warning(request, f"Atenção ao gerar programação: {msg}")
+
+                    # Atualizar pontos depois de salvar tudo
+                    for cat in obj.categories.all():
+                        cat.recalculate_points()
             finally:
                 post_save.connect(update_category_points, sender=Match)
 
@@ -820,7 +827,7 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                                 temp_headers['cabeça de chave'] = col_idx
                             elif val in ['e mail', 'email', 'e-mail']:
                                 temp_headers['email'] = col_idx
-                            elif val in ['verificado']:
+                            elif 'verificado' in val or val == 'verified':
                                 temp_headers['verificado'] = col_idx
                     
                     if 'nome' in temp_headers:
@@ -860,7 +867,7 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                 pverificado = False
                 if verificado_idx is not None and len(row) > verificado_idx and row[verificado_idx] is not None:
                     val = str(row[verificado_idx]).strip().lower()
-                    if val in ['sim', 's', 'yes', 'y']:
+                    if val in ['sim', 's', 'yes', 'y', '1', 'true', 'verdadeiro', 'x']:
                         pverificado = True
 
                 if not cname:
@@ -870,11 +877,11 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
 
             if not headers:
                 messages.error(request, "A coluna 'Nome' ou 'Atleta' não foi encontrada em nenhuma linha da planilha.")
-                return
+                return False
 
             if not entries:
                 messages.warning(request, 'Nenhum atleta encontrado na planilha.')
-                return
+                return False
 
             categories_data = defaultdict(lambda: {'players': [], 'seeds': []})
             for pname, cname, is_seed, pemail, pverificado in entries:
@@ -998,9 +1005,10 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                 total_cats += 1
 
             messages.success(request, f'Bracket criado com sucesso para {total_cats} categoria(s).')
+            return True
 
-        except Exception as e:
-            messages.error(request, f'Erro ao processar planilha: {str(e)}')
+        except Exception:
+            raise
 
     def _build_bracket(self, category, players, seeds):
         import math, random
@@ -1114,26 +1122,43 @@ class MatchAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
         return "-"
     agendamento_info.short_description = 'Data e Hora Agendada'
 
-    list_display = ('match_name', 'round_number', 'phase', 'tournament', 'category', 'status', 'winner', 'agendamento_info')
-    list_filter = (('tournament__club', admin.RelatedOnlyFieldListFilter), ('tournament', admin.RelatedOnlyFieldListFilter), ('category', admin.RelatedOnlyFieldListFilter), 'round_number', 'phase', 'status')
-    search_fields = ('player_a__name', 'player_b__name')
+    def quadra_info(self, obj):
+        from django.utils.html import format_html
+        if obj.court:
+            return format_html('<span style="white-space: nowrap;">{}</span>', obj.court.name)
+        return "-"
+    quadra_info.short_description = 'Quadra'
+    quadra_info.admin_order_field = 'court__name'
+
+    list_display = ('match_name', 'round_number', 'phase', 'quadra_info', 'agendamento_info', 'status', 'winner', 'tournament', 'category')
+    list_filter = (
+        ('tournament__club', admin.RelatedOnlyFieldListFilter),
+        ('tournament', admin.RelatedOnlyFieldListFilter),
+        ('category', admin.RelatedOnlyFieldListFilter),
+        ('court', admin.RelatedOnlyFieldListFilter),
+        'round_number', 'phase', 'status'
+    )
+    search_fields = ('player_a__name', 'player_b__name', 'court__name')
 
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "court":
-            match_id = request.resolver_match.kwargs.get('object_id')
+            from django.db.models import Q
+            from .models import Court, Match
+            match_id = request.resolver_match.kwargs.get('object_id') if request.resolver_match else None
             if match_id:
                 try:
-                    from .models import Court, Match
-                    match_obj = Match.objects.get(pk=match_id)
-                    courts = Court.objects.filter(club=match_obj.tournament.club)
-                    if match_obj.tournament.tournament_type == 'ranking':
-                        courts = courts.filter(is_ranking_court=True)
-                    kwargs["queryset"] = courts
+                    match_obj = Match.objects.select_related('tournament__club').get(pk=match_id)
+                    if match_obj.tournament and match_obj.tournament.club:
+                        courts = Court.objects.filter(club=match_obj.tournament.club)
+                        if match_obj.tournament.tournament_type == 'ranking':
+                            courts = courts.filter(is_ranking_court=True)
+                        kwargs["queryset"] = courts
                 except Match.DoesNotExist:
                     pass
             elif not request.user.is_superuser:
-                from .models import Court
-                kwargs["queryset"] = Court.objects.filter(club__administrators=request.user)
+                kwargs["queryset"] = Court.objects.filter(
+                    Q(club__administrators=request.user) | Q(club__departments__administrators=request.user)
+                ).distinct()
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     fieldsets = (
@@ -1141,8 +1166,8 @@ class MatchAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
             'fields': ('category', 'tournament', 'round_number', 'phase', 'status', 'position_in_bracket', 'is_bye', 'next_match')
         }),
         ('Agendamento Oficial', {
-            'fields': ('schedule_status', 'scheduled_datetime', 'court'),
-            'description': 'Defina ou apague o agendamento da partida.',
+            'fields': ('schedule_status', 'court', 'scheduled_datetime'),
+            'description': 'Defina ou apague o agendamento da partida (quadra, data e hora).',
         }),
         ('Proposta do Atleta (Aguardando Confirmação)', {
             'fields': ('proposed_datetime', 'proposed_court', 'proposed_by'),

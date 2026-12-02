@@ -122,10 +122,45 @@ class Tournament(models.Model):
         ('duplas', 'Duplas'),
     ]
     SET_FORMATS = [
-        ('3_normal', 'Melhor de 3 Sets Normal'),
-        ('3_super', 'Melhor de 3 Sets (3º Set é Super Tiebreak)'),
-        ('5_normal', 'Melhor de 5 Sets Normal'),
+        ('Formatos tradicionais', [
+            ('1_normal', 'Melhor de 1 Set Normal (até 6 games)'),
+            ('1_tiebreak', 'Melhor de 1 Set com Tie-break em 6–6'),
+            ('3_normal', 'Melhor de 3 Sets Normal'),
+            ('3_match_tb', 'Melhor de 3 Sets com Match Tie-break no 3º Set (até 10 pontos)'),
+            ('3_super', 'Melhor de 3 Sets com Super Tie-break no 3º Set (até 10 pontos)'),
+            ('5_normal', 'Melhor de 5 Sets Normal'),
+            ('5_super', 'Melhor de 5 Sets com Super Tie-break no 5º Set'),
+        ]),
+        ('Formatos alternativos', [
+            ('short_4', 'Set Curto (até 4 games) – vence quem chegar a 4 games, com diferença de 2; tie-break em 4–4'),
+            ('3_short_4', 'Melhor de 3 Sets Curtos – sets até 4 games'),
+            ('set_7', 'Set até 7 Games – vence quem chegar a 7 games, com diferença de 2; tie-break em 6–6'),
+            ('set_8', 'Set até 8 Games – vence quem chegar a 8 games, com diferença de 2; tie-break em 8–8'),
+            ('set_9', 'Set até 9 Games – vence quem chegar a 9 games, com diferença de 2; tie-break em 8–8'),
+            ('pro_set_8', 'Pro Set (até 8 games) – um único set, com tie-break em 8–8'),
+            ('fast_4', 'Fast 4 – sets até 4 games, no-ad e tie-break em 3–3'),
+            ('3_no_ad', 'Melhor de 3 Sets com No-Ad – sem vantagem após igualdade em 40–40'),
+        ]),
+        ('Formatos para torneios rápidos', [
+            ('match_tb_10', 'Match Tie-break – partida decidida em um único tie-break de 10 pontos'),
+            ('3_tb_10', 'Melhor de 3 Tie-breaks – vence quem ganhar dois tie-breaks de 10 pontos'),
+            ('1_no_ad', 'Um Set sem Vantagem (No-Ad) – set normal até 6 games, sem vantagem'),
+            ('3_short_no_ad', 'Melhor de 3 Sets com Sets Curtos e No-Ad – sets até 4 games, sem vantagem'),
+        ]),
     ]
+    SINGLE_SET_FORMATS = {
+        '1_normal', '1_tiebreak', 'short_4', 'set_7', 'set_8', 'set_9',
+        'pro_set_8', 'match_tb_10', '1_no_ad',
+    }
+    FIVE_SET_FORMATS = {'5_normal', '5_super'}
+
+    @property
+    def sets_to_win(self):
+        if self.set_format in self.FIVE_SET_FORMATS:
+            return 3
+        if self.set_format in self.SINGLE_SET_FORMATS:
+            return 1
+        return 2
 
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name='tournaments', verbose_name="Clube")
     department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True, related_name='tournaments', verbose_name="Departamento", help_text="Obrigatório caso o clube use departamentos.")
@@ -512,9 +547,7 @@ class Match(models.Model):
         sa = self.sets_a or 0
         sb = self.sets_b or 0
         
-        sets_to_win = 2
-        if self.tournament and getattr(self.tournament, 'set_format', None) == '5_normal':
-            sets_to_win = 3
+        sets_to_win = self.tournament.sets_to_win if self.tournament else 2
             
         if self.wo_a:
             sa = 0
@@ -546,7 +579,7 @@ class Match(models.Model):
             
         # Lógica Automática de Status e Vencedor baseada no Formato do Torneio
         if self.tournament and not self.is_bye:
-            sets_to_win = 3 if self.tournament.set_format == '5_normal' else 2
+            sets_to_win = self.tournament.sets_to_win
             
             if sa >= sets_to_win or sb >= sets_to_win:
                 self.status = 'completed'

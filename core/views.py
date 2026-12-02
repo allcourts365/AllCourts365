@@ -493,7 +493,7 @@ def athlete_dashboard(request):
                     sets_a = sa
                     sets_b = sb
 
-                sets_to_win = 3 if match.tournament and match.tournament.set_format == '5_normal' else 2
+                sets_to_win = match.tournament.sets_to_win if match.tournament else 2
                 
                 if sets_a < sets_to_win and sets_b < sets_to_win:
                     messages.error(request, f'Placar inválido: o vencedor precisa de pelo menos {sets_to_win} sets para encerrar a partida (ex: W.O. deve ser lançado como {sets_to_win} a 0).')
@@ -1192,7 +1192,7 @@ def athlete_calendar(request):
                     sets_a = sa
                     sets_b = sb
 
-                sets_to_win = 3 if match.tournament and match.tournament.set_format == '5_normal' else 2
+                sets_to_win = match.tournament.sets_to_win if match.tournament else 2
                 
                 if sets_a < sets_to_win and sets_b < sets_to_win:
                     messages.error(request, f'Placar inválido: o vencedor precisa de pelo menos {sets_to_win} sets para encerrar a partida (ex: W.O. deve ser lançado como {sets_to_win} a 0).')
