@@ -233,8 +233,17 @@
     <div style="margin-bottom: 40px;">
         <a href="{% url 'clubs:detail' club.id %}" style="display: inline-block; margin-bottom: 15px; color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">&larr; Voltar para o Clube</a>
         <h1 style="font-size: 2.8rem; font-weight: 800; color: #fff; text-transform: uppercase; margin-bottom: 10px; letter-spacing: -0.5px;">{{ tournament.name }}</h1>
-        <p style="font-size: 1.1rem; color: var(--subtitle-color); margin: 0;">
-            {{ club.name }} &bull; {{ tournament.start_date|date:"d/m/Y" }} a {{ tournament.end_date|date:"d/m/Y" }}
+        <p style="font-size: 1.1rem; color: var(--subtitle-color); margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+            <span>{{ club.name }}{% if tournament.start_date and tournament.end_date %} &bull; {{ tournament.start_date|date:"d/m/Y" }} a {{ tournament.end_date|date:"d/m/Y" }}{% elif tournament.start_date %} &bull; Início em {{ tournament.start_date|date:"d/m/Y" }}{% endif %}</span>
+            {% if tournament.is_in_registration_phase and tournament.registration_deadline %}
+                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">
+                    <i class="fas fa-calendar-check"></i> Inscrições até {{ tournament.registration_deadline|date:"d/m/Y" }}
+                </span>
+            {% elif tournament.is_registration_closed %}
+                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">
+                    <i class="fas fa-clock"></i> Inscrições encerradas{% if tournament.start_date %} &bull; Início em {{ tournament.start_date|date:"d/m/Y" }}{% endif %}
+                </span>
+            {% endif %}
         </p>
     </div>
 
@@ -300,7 +309,21 @@
                     </div>
                     <div class="info-item">
                         <label style="color: #777; display: block; font-size: 0.8rem; text-transform: uppercase; font-weight: 600; margin-bottom: 5px;">Status</label>
-                        <span style="color: #333; font-weight: 600; font-size: 1.1rem;">{% if tournament.is_finished %}Encerrado{% else %}Em andamento{% endif %}</span>
+                        {% if tournament.is_finished %}
+                            <span style="color: #dc2626; font-weight: 700; font-size: 1.1rem;">Encerrado</span>
+                        {% elif tournament.is_in_registration_phase %}
+                            <span style="color: #0284c7; font-weight: 700; font-size: 1.1rem; display: block;">Fase de inscrições</span>
+                            {% if tournament.registration_deadline %}
+                                <small style="color: #64748b; font-size: 0.82rem; font-weight: 500;">Até {{ tournament.registration_deadline|date:"d/m/Y" }}</small>
+                            {% endif %}
+                        {% elif tournament.is_registration_closed %}
+                            <span style="color: #d97706; font-weight: 700; font-size: 1.1rem; display: block;">Inscrições encerradas</span>
+                            {% if tournament.start_date %}
+                                <small style="color: #64748b; font-size: 0.82rem; font-weight: 500;">Início em {{ tournament.start_date|date:"d/m/Y" }}</small>
+                            {% endif %}
+                        {% else %}
+                            <span style="color: #059669; font-weight: 700; font-size: 1.1rem;">Em andamento</span>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -329,11 +352,30 @@
         <!-- Lado Direito -->
         <div style="display: flex; flex-direction: column; gap: 20px;">
             
-            {% if tournament.use_site_registration and not tournament.has_matches and not tournament.is_finished %}
+            {% if tournament.use_site_registration and tournament.is_in_registration_phase and not tournament.has_matches %}
                 <!-- Botão Inscrever-se pelo site -->
                 <a href="{% url 'clubs:registration_step1' club.id tournament.id %}" style="display: flex; align-items: center; justify-content: center; width: 100%; background: var(--highlight-color); color: #fff; padding: 15px; border-radius: 8px; font-size: 1.1rem; font-weight: 700; text-transform: uppercase; text-decoration: none; box-shadow: 0 4px 10px rgba(234, 88, 12, 0.3); transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
                     Inscrever-se
                 </a>
+            {% elif not tournament.use_site_registration and tournament.is_in_registration_phase %}
+                <!-- Aviso de inscrições administradas pela organização -->
+                <div class="info-card" style="background: #f0f9ff; color: #0f172a; border: 1px solid #bae6fd; padding: 18px 20px;">
+                    <div style="display: flex; align-items: center; gap: 8px; color: #0369a1; font-weight: 700; font-size: 0.95rem; text-transform: uppercase; margin-bottom: 8px;">
+                        <i class="fas fa-calendar-check"></i> Fase de Inscrições
+                    </div>
+                    <p style="font-size: 0.9rem; color: #334155; line-height: 1.5; margin: 0 0 12px 0;">
+                        As inscrições deste torneio são administradas pela organização{% if tournament.registration_deadline %} (até <strong>{{ tournament.registration_deadline|date:"d/m/Y" }}</strong>){% endif %}. Para se inscrever, entre em contato com o organizador.
+                    </p>
+                    {% if tournament.contact_whatsapp %}
+                        <a href="https://wa.me/{{ tournament.contact_whatsapp|cut:' '|cut:'-'|cut:'('|cut:')'|cut:'+' }}" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none;">
+                            <i class="fab fa-whatsapp"></i> Falar com o Organizador
+                        </a>
+                    {% else %}
+                        <a href="#contato-organizacao" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none;">
+                            <i class="far fa-comment-alt"></i> Ver Contato da Organização
+                        </a>
+                    {% endif %}
+                </div>
             {% endif %}
 
             <!-- Onde Acontece -->
@@ -367,7 +409,7 @@
             </div>
             
             <!-- Contato da organização -->
-            <div class="info-card" style="background: #ffffff; color: #333;">
+            <div id="contato-organizacao" class="info-card" style="background: #ffffff; color: #333;">
                 <h3 style="color: #333; margin-bottom: 15px; font-weight: 700; font-size: 1.1rem;">Contato da organização</h3>
                 
                 {% if tournament.whatsapp_group_link %}
@@ -490,6 +532,14 @@
                     {% if cat.is_finished %}
                         <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); letter-spacing: 0.5px;">
                             <img src="{% static 'bolinha.png' %}" class="ball-static" style="width:12px;height:12px;" alt="Encerrado"> ENCERRADO
+                        </div>
+                    {% elif tournament.is_in_registration_phase %}
+                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); letter-spacing: 0.5px;">
+                            <img src="{% static 'bolinha.png' %}" class="ball-spinning" style="width:12px;height:12px;" alt="Inscrições"> FASE DE INSCRIÇÕES
+                        </div>
+                    {% elif tournament.is_registration_closed %}
+                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); letter-spacing: 0.5px;">
+                            <img src="{% static 'bolinha.png' %}" class="ball-static" style="width:12px;height:12px;" alt="Inscrições encerradas"> INSCRIÇÕES ENCERRADAS
                         </div>
                     {% else %}
                         <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); letter-spacing: 0.5px;">

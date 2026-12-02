@@ -225,7 +225,35 @@ class Tournament(models.Model):
 
     @property
     def has_matches(self):
-        return Match.objects.filter(category__tournament=self).exists()
+        return Match.objects.filter(
+            models.Q(category__tournament=self) | models.Q(tournament=self)
+        ).exists()
+
+    @property
+    def lifecycle_status(self):
+        if self.is_finished:
+            return 'finished'
+        from django.utils import timezone
+        today = timezone.localdate()
+        if self.registration_deadline:
+            if today <= self.registration_deadline:
+                return 'registration_open'
+            if (self.start_date and today < self.start_date) or not self.has_matches:
+                return 'registration_closed'
+            return 'in_progress'
+        if not self.has_matches and self.use_site_registration:
+            return 'registration_open'
+        if self.start_date and today < self.start_date:
+            return 'registration_closed'
+        return 'in_progress'
+
+    @property
+    def is_in_registration_phase(self):
+        return self.lifecycle_status == 'registration_open'
+
+    @property
+    def is_registration_closed(self):
+        return self.lifecycle_status == 'registration_closed'
 
     def __str__(self):
         return f"{self.name} - {self.club.name}"
