@@ -338,14 +338,6 @@
                 {% else %}
                     <p style="color: #666;">Detalhes não informados pelo organizador.</p>
                 {% endif %}
-                
-                {% if club.rules_pdf %}
-                <div style="margin-top: 30px;">
-                    <a href="{{ club.rules_pdf.url }}" target="_blank" class="btn-highlight" style="display: inline-flex; align-items: center; gap: 10px; font-size: 0.95rem; padding: 10px 20px; border-radius: 8px; background: #e2e8f0; color: #333; font-weight: 600; text-decoration: none;">
-                        <i class="fas fa-file-pdf"></i> Regulamento (PDF)
-                    </a>
-                </div>
-                {% endif %}
             </div>
         </div>
         
