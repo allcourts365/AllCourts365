@@ -369,12 +369,16 @@
 {% block content %}
 
 
+<nav class="ac-breadcrumbs" aria-label="Navegação">
+    <a href="{% url 'home' %}" class="ac-bc-link {% if not linked_club %}ac-bc-parent{% endif %}"><i class="fas fa-home"></i><span>Home</span></a>
+    {% if linked_club %}
+    <span class="ac-bc-sep" aria-hidden="true">›</span>
+    <a href="{% url 'clubs:detail' linked_club.id %}" class="ac-bc-link ac-bc-parent" title="{{ linked_club.name }}"><span>{{ linked_club.name }}</span></a>
+    {% endif %}
+    <span class="ac-bc-sep" aria-hidden="true">›</span>
+    <span class="ac-bc-current">Painel do Atleta</span>
+</nav>
 {% if linked_club %}
-<div style="text-align: left; margin-bottom: 20px; margin-top: 0; padding-top: 20px;">
-    <a href="{% url 'clubs:detail' linked_club.id %}" style="display: inline-flex; align-items: center; gap: 8px; color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">
-        <i class="fas fa-arrow-left"></i> Voltar para {{ linked_club.name }}
-    </a>
-</div>
 <div style="text-align: center; margin-top: 20px; margin-bottom: 30px;">
     <h2 style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; color: #fff;">Bem vindo ao Painel Administrativo de Atleta</h2>
 </div>

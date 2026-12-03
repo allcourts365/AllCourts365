@@ -74,17 +74,20 @@
 <div style="padding: 20px 0 40px 0;">
 
     <!-- Breadcrumb -->
-    <div style="margin-bottom: 25px;">
+    <nav class="ac-breadcrumbs" aria-label="Navegação">
+        <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
         {% if club %}
-        <a href="{% url 'clubs:news_list' club.id %}" style="color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">
-            ← Noticias {{ club.name }}
-        </a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link" title="{{ club.name }}"><span>{{ club.name }}</span></a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <a href="{% url 'clubs:news_list' club.id %}" class="ac-bc-link ac-bc-parent"><span>Notícias</span></a>
         {% else %}
-        <a href="{% url 'news:global_list' %}" style="color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">
-            ← Noticias AllCourts365
-        </a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <a href="{% url 'news:global_list' %}" class="ac-bc-link ac-bc-parent"><span>Notícias</span></a>
         {% endif %}
-    </div>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <span class="ac-bc-current" title="{{ news.title }}">{{ news.title }}</span>
+    </nav>
 
     <!-- ===== ARTIGO DESKTOP ===== -->
     <article class="news-article-desktop">

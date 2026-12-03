@@ -111,17 +111,17 @@
 {% endblock %}
 
 {% block content %}
-<div style="text-align: left; margin-bottom: 20px; margin-top: 0; padding-top: 20px;">
+<nav class="ac-breadcrumbs" aria-label="Navegação">
+    <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+    <span class="ac-bc-sep" aria-hidden="true">›</span>
     {% if user.is_authenticated %}
-    <a href="{% url 'clubs:my_clubs' %}" style="display: inline-flex; align-items: center; gap: 8px; color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">
-        <i class="fas fa-arrow-left"></i> Voltar para os Clubes
-    </a>
+    <a href="{% url 'clubs:my_clubs' %}" class="ac-bc-link ac-bc-parent"><span>Meus Clubes</span></a>
     {% else %}
-    <a href="{% url 'clubs:list' %}" style="display: inline-flex; align-items: center; gap: 8px; color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">
-        <i class="fas fa-arrow-left"></i> Voltar para os Clubes
-    </a>
+    <a href="{% url 'clubs:list' %}" class="ac-bc-link ac-bc-parent"><span>Clubes</span></a>
     {% endif %}
-</div>
+    <span class="ac-bc-sep" aria-hidden="true">›</span>
+    <span class="ac-bc-current" title="{{ club.name }}">{{ club.name }}</span>
+</nav>
 <div style="text-align: center; margin-top: 20px; margin-bottom: 30px;">
     <h2 style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; color: #fff;">Bem vindo ao {{ club.name }}</h2>
 </div>

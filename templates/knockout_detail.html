@@ -231,7 +231,17 @@
 <div id="knockout-dashboard" style="margin-top: 20px;">
     <!-- Header Principal -->
     <div style="margin-bottom: 40px;">
-        <a href="{% url 'clubs:detail' club.id %}" style="display: inline-block; margin-bottom: 15px; color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">&larr; Voltar para o Clube</a>
+        <nav class="ac-breadcrumbs" aria-label="Navegação">
+            <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link {% if not tournament.department %}ac-bc-parent{% endif %}" title="{{ club.name }}"><span>{{ club.name }}</span></a>
+            {% if tournament.department %}
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <a href="{% url 'clubs:department_detail' club.id tournament.department.id %}?tab=knockouts" class="ac-bc-link ac-bc-parent" title="{{ tournament.department.name }}"><span>{{ tournament.department.name }}</span></a>
+            {% endif %}
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <span class="ac-bc-current" title="{{ tournament.name }}">{{ tournament.name }}</span>
+        </nav>
         <h1 style="font-size: 2.8rem; font-weight: 800; color: #fff; text-transform: uppercase; margin-bottom: 10px; letter-spacing: -0.5px;">{{ tournament.name }}</h1>
         <p style="font-size: 1.1rem; color: var(--subtitle-color); margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
             <span>{{ club.name }}{% if tournament.start_date and tournament.end_date %} &bull; {{ tournament.start_date|date:"d/m/Y" }} a {{ tournament.end_date|date:"d/m/Y" }}{% elif tournament.start_date %} &bull; Início em {{ tournament.start_date|date:"d/m/Y" }}{% endif %}</span>

@@ -256,10 +256,14 @@
 </style>
 
 <div class="ol-container">
-    <div class="ol-toolbar">
-        <a href="{% url 'athlete_dashboard' %}" class="ol-btn">
-            <i class="fas fa-arrow-left"></i> Painel do Atleta
-        </a>
+    <div class="ol-toolbar" style="flex-wrap: wrap; height: auto; min-height: 54px; padding-top: 8px; padding-bottom: 8px;">
+        <nav class="ac-breadcrumbs ac-bc-inline" aria-label="Navegação">
+            <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do Atleta</span></a>
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <span class="ac-bc-current">Estatísticas</span>
+        </nav>
         <a href="{% url 'athlete_calendar' %}" class="ol-btn">
             <i class="fas fa-calendar-alt"></i> Calendário
         </a>

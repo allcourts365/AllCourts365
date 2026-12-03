@@ -104,7 +104,13 @@
 
 {% block content %}
 <div style="margin-top: 20px; margin-bottom: 40px;">
-    <a href="{% url 'clubs:detail' club.id %}" style="display: inline-block; margin-bottom: 15px; color: var(--highlight-color); text-decoration: none; font-size: 0.95rem; font-weight: 600;">&larr; Voltar para o Clube</a>
+    <nav class="ac-breadcrumbs" aria-label="Navegação">
+        <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link ac-bc-parent" title="{{ club.name }}"><span>{{ club.name }}</span></a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <span class="ac-bc-current">Ranking Geral Eliminatório</span>
+    </nav>
     <h1 style="font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 900; color: var(--title-color, #fff); text-transform: uppercase; margin-bottom: 10px; letter-spacing: -0.5px;">Ranking Geral Eliminatório</h1>
     <p style="font-size: 1.1rem; color: var(--subtitle-color, #94A3B8); margin: 0; max-width: 800px;">Consolidado de pontos de todos os Torneios Eliminatórios do clube.</p>
 </div>

@@ -517,7 +517,19 @@
             {% if request.GET.from_dashboard %}
                 <a href="javascript:history.back()" class="back-link" style="color: var(--primary); text-decoration: none; font-weight: 600;">&larr; Voltar ao Calendário</a>
             {% else %}
-                <a href="{% url 'clubs:knockout_detail' club.id tournament.id %}" class="back-link" style="color: var(--primary); text-decoration: none; font-weight: 600;">&larr; Voltar para Torneio</a>
+                <nav class="ac-breadcrumbs back-link" aria-label="Navegação">
+                    <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+                    <span class="ac-bc-sep" aria-hidden="true">›</span>
+                    <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link" title="{{ club.name }}"><span>{{ club.name }}</span></a>
+                    {% if tournament.department %}
+                    <span class="ac-bc-sep" aria-hidden="true">›</span>
+                    <a href="{% url 'clubs:department_detail' club.id tournament.department.id %}?tab=knockouts" class="ac-bc-link" title="{{ tournament.department.name }}"><span>{{ tournament.department.name }}</span></a>
+                    {% endif %}
+                    <span class="ac-bc-sep" aria-hidden="true">›</span>
+                    <a href="{% url 'clubs:knockout_detail' club.id tournament.id %}" class="ac-bc-link ac-bc-parent" title="{{ tournament.name }}"><span>{{ tournament.name }}</span></a>
+                    <span class="ac-bc-sep" aria-hidden="true">›</span>
+                    <span class="ac-bc-current" title="{{ category.name }}">{{ category.name }}</span>
+                </nav>
             {% endif %}
 
     <h1 class="home-title" style="margin-top: 1rem; padding-right: 120px; font-size: 2.2rem; margin-bottom: 0.25rem; color: var(--title-color);">{{ category.name }}</h1>

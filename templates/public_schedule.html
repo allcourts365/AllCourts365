@@ -127,19 +127,15 @@
 {% endblock %}
 
 {% block content %}
-{% if not request.user.is_authenticated %}
-<div style="margin-top: 20px; margin-bottom: 20px;">
-    <a href="{% url 'home' %}" style="display: inline-flex; align-items: center; gap: 8px; color: var(--highlight-color, #fff); text-decoration: none; font-weight: 600;">
-        <i class="fas fa-arrow-left"></i> Voltar para Home
-    </a>
-</div>
-{% else %}
-<div style="margin-top: 20px; margin-bottom: 20px;">
-    <a href="{% url 'clubs:detail' club.id %}" style="display: inline-flex; align-items: center; gap: 8px; color: var(--highlight-color, #fff); text-decoration: none; font-weight: 600;">
-        <i class="fas fa-arrow-left"></i> Voltar para o Clube
-    </a>
-</div>
-{% endif %}
+<nav class="ac-breadcrumbs" aria-label="Navegação">
+    <a href="{% url 'home' %}" class="ac-bc-link {% if not request.user.is_authenticated and not club.allow_visitors %}ac-bc-parent{% endif %}"><i class="fas fa-home"></i><span>Home</span></a>
+    {% if request.user.is_authenticated or club.allow_visitors %}
+    <span class="ac-bc-sep" aria-hidden="true">›</span>
+    <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link ac-bc-parent" title="{{ club.name }}"><span>{{ club.name }}</span></a>
+    {% endif %}
+    <span class="ac-bc-sep" aria-hidden="true">›</span>
+    <span class="ac-bc-current">Agendamentos</span>
+</nav>
 
 <div class="schedule-header">
     <h1 style="font-weight: 800; font-size: 2.5rem; margin-bottom: 10px;">Agendamentos</h1>

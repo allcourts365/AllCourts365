@@ -633,7 +633,14 @@
     <!-- Desktop Toolbar -->
     <div class="desktop-only">
         <div class="ol-toolbar">
-        <a href="{% url 'athlete_dashboard' %}" class="ol-btn" style="text-decoration: none;"><i class="fas fa-arrow-left"></i> Voltar</a>
+        <nav class="ac-breadcrumbs ac-bc-inline" aria-label="Navegação" style="margin-right: 12px;">
+            <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do Atleta</span></a>
+            <span class="ac-bc-sep" aria-hidden="true">›</span>
+            <span class="ac-bc-current">Calendário</span>
+        </nav>
+        <div style="width: 1px; height: 20px; background: var(--ol-border); margin: 0 4px;"></div>
         <button class="ol-btn ol-btn-primary" onclick="openEmptyScheduleModal()"><i class="fas fa-plus"></i> Agendar</button>
         <div style="width: 1px; height: 20px; background: var(--ol-border); margin: 0 10px;"></div>
         <button class="ol-btn active" id="btn-view-day" onclick="changeView('day')" style="display: flex; align-items: center; gap: 6px; padding-right: 6px;">
