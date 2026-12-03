@@ -223,9 +223,9 @@
         </div>
     {% else %}
         <!-- Menu Horizontal de Abas (Torneios) -->
-        <div class="tabs-container">
-            <button class="tab-btn active" onclick="openTab('rankings', this)" style="flex: 1; padding: 10px 5px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.75rem, 3vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Torneios Sazonais</button>
-            <button class="tab-btn" onclick="openTab('knockouts', this)" style="flex: 1; padding: 10px 5px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.75rem, 3vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Torneios Eliminatórios</button>
+        <div class="tabs-container" style="flex-wrap: wrap; justify-content: center; overflow-x: visible; gap: 10px;">
+            <button id="tab-btn-rankings" class="tab-btn active" onclick="openTab('rankings', this)" style="flex: 1; min-width: 140px; max-width: 260px; padding: 12px 10px; border-radius: 30px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.8rem, 3.2vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Torneios Sazonais</button>
+            <button id="tab-btn-knockouts" class="tab-btn" onclick="openTab('knockouts', this)" style="flex: 1; min-width: 140px; max-width: 260px; padding: 12px 10px; border-radius: 30px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.8rem, 3.2vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Torneios Eliminatórios</button>
         </div>
 
         <!-- Aba: Rankings -->
@@ -374,9 +374,19 @@ window.addEventListener('hashchange', function() {
     }
 });
 
-// Init active tab
-var activeBtn = document.querySelector('.tab-btn.active');
-if(activeBtn) {
-    activeBtn.style.background = "var(--highlight-color, #06b6d4)";
-}
+// Init active tab (suporta ?tab=knockouts ou ?tab=rankings)
+(function() {
+    var params = new URLSearchParams(window.location.search);
+    var requestedTab = params.get('tab');
+    if (requestedTab === 'knockouts' && document.getElementById('knockouts')) {
+        openTab('knockouts', document.getElementById('tab-btn-knockouts'));
+    } else if (requestedTab === 'rankings' && document.getElementById('rankings')) {
+        openTab('rankings', document.getElementById('tab-btn-rankings'));
+    } else {
+        var activeBtn = document.querySelector('.tab-btn.active');
+        if (activeBtn) {
+            activeBtn.style.background = "var(--highlight-color, #06b6d4)";
+        }
+    }
+})();
 {% endblock %}
