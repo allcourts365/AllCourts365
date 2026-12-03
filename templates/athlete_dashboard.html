@@ -1351,7 +1351,9 @@
                             <div>
                                 <p style="color: var(--subtitle-color); margin: 0; font-size: 0.95rem;">
                                     <i class="fas fa-calendar-day"></i> 
-                                    {% if match.scheduled_datetime %}
+                                    {% if match.tournament and match.tournament.hide_schedule %}
+                                        Programação ainda não publicada
+                                    {% elif match.scheduled_datetime %}
                                         {{ match.scheduled_datetime|date:"d/m/Y \à\s H:i" }} na quadra <strong>{{ match.court.name }}</strong>
                                     {% elif match.schedule_status == 'aguardando_adversario' %}
                                         Aguardando confirmação: {{ match.proposed_datetime|date:"d/m/Y \à\s H:i" }} na quadra <strong>{{ match.proposed_court.name }}</strong>

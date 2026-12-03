@@ -540,7 +540,13 @@
 
 
 <div style="margin-top: 2rem;">
-    {% if not brackets %}
+    {% if tournament.hide_brackets %}
+    <div class="glass-card" style="text-align: center; padding: 50px 24px; border-radius: 16px; max-width: 600px; margin: 20px auto;">
+        <i class="fas fa-sitemap" style="font-size: 2.4rem; color: var(--primary); opacity: 0.75; margin-bottom: 14px; display: block;"></i>
+        <h3 style="color: #fff; font-size: 1.25rem; font-weight: 700; margin: 0 0 8px 0;">Chaveamento ainda não publicado</h3>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">As chaves deste torneio serão divulgadas em breve pela organização.</p>
+    </div>
+    {% elif not brackets %}
     <div class="card" style="text-align: center; justify-content: center; align-items: center; min-height: 200px; background: var(--bg-card);">
         <p style="color: var(--text-muted); font-size: 1.1rem;">A chave desta categoria ainda não foi gerada.</p>
     </div>
@@ -618,8 +624,10 @@
                         
                         <div class="match-status">
                             {% if match.status == 'pending' %}Aguardando{% elif match.status == 'cancelled' %}Cancelado{% elif match.wo_a or match.wo_b %}Não realizado - Vitória por W.O. - Finalizado{% else %}Finalizado{% endif %}
-                            {% if match.scheduled_datetime %} // {{ match.scheduled_datetime|date:"d/m H:i" }}{% endif %}
-                            {% if match.court %} // {{ match.court.name }}{% endif %}
+                            {% if not tournament.hide_schedule %}
+                                {% if match.scheduled_datetime %} // {{ match.scheduled_datetime|date:"d/m H:i" }}{% endif %}
+                                {% if match.court %} // {{ match.court.name }}{% endif %}
+                            {% endif %}
                         </div>
                     </div>
                     </div>
@@ -634,6 +642,7 @@
     {% endif %}
 </div>
 
+    {% if not tournament.hide_brackets and brackets %}
     <!-- Botão flutuante para PDF/Imprimir Chave -->
     <a href="{% url 'clubs:knockout_bracket_print' club.id tournament.id category.id %}" target="_blank" style="position: fixed; bottom: 30px; right: 30px; width: 56px; height: 56px; border-radius: 50%; background: #d05a18; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(208, 90, 24, 0.4); z-index: 1000; transition: transform 0.2s; cursor: pointer; text-decoration: none;" onmouseover="this.style.transform='scale(1.1)';" onmouseout="this.style.transform='scale(1)'" title="Imprimir / Gerar PDF">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -644,6 +653,7 @@
           <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
         </svg>
     </a>
+    {% endif %}
 
 <script>
 (function() {

@@ -355,6 +355,9 @@ def knockout_schedule_print(request, club_id, tournament_id):
     from .models import Match, CategoryPlayer, Club
     club       = get_object_or_404(Club, id=club_id)
     tournament = get_object_or_404(club.tournaments, id=tournament_id, tournament_type='knockout', is_active=True)
+
+    if tournament.hide_schedule:
+        return redirect('clubs:knockout_detail', club_id=club.id, tournament_id=tournament.id)
     
     # Busca todos os jogos agendados
     scheduled_matches = list(Match.objects.filter(tournament=tournament, schedule_status='agendado').order_by('scheduled_datetime', 'court_id'))
@@ -385,6 +388,9 @@ def knockout_bracket_print(request, club_id, tournament_id, category_id):
     club       = get_object_or_404(Club, id=club_id)
     tournament = get_object_or_404(club.tournaments, id=tournament_id, tournament_type='knockout', is_active=True)
     category   = get_object_or_404(tournament.categories, id=category_id)
+
+    if tournament.hide_brackets:
+        return redirect('clubs:knockout_bracket', club_id=club.id, tournament_id=tournament.id, category_id=category.id)
 
     all_matches = list(Match.objects.filter(category=category, tournament=tournament)
                        .select_related('player_a', 'player_b', 'winner')
@@ -674,9 +680,10 @@ def public_schedule(request, club_id):
     except ValueError:
         filter_date = timezone.localdate()
 
-    # Jogos agendados e aguardando confirmação
+    # Jogos agendados e aguardando confirmação (oculta jogos cuja programação do torneio não foi publicada)
     matches = Match.objects.filter(
         tournament__club=club,
+        tournament__hide_schedule=False,
         schedule_status__in=['agendado', 'aguardando_adversario'],
         status='pending'
     ).annotate(

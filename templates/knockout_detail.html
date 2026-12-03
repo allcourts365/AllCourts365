@@ -497,7 +497,7 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start;">
                     <span style="background: rgba(255,255,255,0.1); color: var(--subtitle-color, #ccc); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px;">{{ cat.players.count }} inscritos</span>
                     
-                    {% if cat.matches.all|length > 0 or cat.is_finished %}
+                    {% if not tournament.hide_brackets and cat.matches.all|length > 0 or cat.is_finished %}
                     <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px;">Chave publicada</span>
                     {% endif %}
                 </div>
@@ -523,6 +523,13 @@
 
 <!-- Tab: Chaves -->
 <div id="tab-chaves" class="tab-content">
+    {% if tournament.hide_brackets %}
+    <div class="glass-card" style="text-align: center; padding: 50px 24px; border-radius: 16px; max-width: 600px; margin: 20px auto;">
+        <i class="fas fa-sitemap" style="font-size: 2.4rem; color: var(--highlight-color); opacity: 0.75; margin-bottom: 14px; display: block;"></i>
+        <h3 style="color: #fff; font-size: 1.25rem; font-weight: 700; margin: 0 0 8px 0;">Chaveamento ainda não publicado</h3>
+        <p style="color: var(--subtitle-color, #94a3b8); font-size: 0.95rem; margin: 0;">As chaves deste torneio serão divulgadas em breve pela organização.</p>
+    </div>
+    {% else %}
     <div style="text-align: center; margin-bottom: 20px;">
         <h3 style="color: var(--title-color, #fff);">Selecione a Categoria</h3>
     </div>
@@ -560,13 +567,19 @@
 
         {% endfor %}
     </div>
+    {% endif %}
 </div>
 
 <!-- Tab: Programação -->
 <div id="tab-programacao" class="tab-content">
 
-
-    {% if not scheduled_matches %}
+    {% if tournament.hide_schedule %}
+    <div class="glass-card" style="text-align: center; padding: 50px 24px; border-radius: 16px; max-width: 600px; margin: 20px auto;">
+        <i class="far fa-calendar-alt" style="font-size: 2.4rem; color: var(--highlight-color); opacity: 0.75; margin-bottom: 14px; display: block;"></i>
+        <h3 style="color: #fff; font-size: 1.25rem; font-weight: 700; margin: 0 0 8px 0;">Programação ainda não publicada</h3>
+        <p style="color: var(--subtitle-color, #94a3b8); font-size: 0.95rem; margin: 0;">Os horários e quadras dos jogos serão divulgados em breve pela organização.</p>
+    </div>
+    {% elif not scheduled_matches %}
     <div class="info-card" style="text-align: center;">
         <p style="color: var(--subtitle-color, #ccc);">Nenhum jogo agendado no momento.</p>
     </div>
@@ -633,6 +646,7 @@
     </div>
     {% endif %}
 
+    {% if not tournament.hide_schedule and scheduled_matches %}
     <!-- Botão flutuante para PDF/Imprimir Programação -->
     <a href="{% url 'clubs:knockout_schedule_print' club.id tournament.id %}" target="_blank" style="position: fixed; bottom: 30px; right: 30px; width: 56px; height: 56px; border-radius: 50%; background: #d05a18; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(208, 90, 24, 0.4); z-index: 1000; transition: transform 0.2s; cursor: pointer; text-decoration: none;" onmouseover="this.style.transform='scale(1.1)';" onmouseout="this.style.transform='scale(1)'" title="Imprimir / Gerar PDF">
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -643,6 +657,7 @@
           <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
         </svg>
     </a>
+    {% endif %}
 </div>
 
 <script>

@@ -629,7 +629,7 @@ def athlete_dashboard(request):
     print(f'DEBUG: club_id_str={club_id_str}, club_id={club_id}, active_profile={active_profile}, linked_club={linked_club}')
     
     if club_id_str == 'all' and my_profiles.exists():
-        my_matches = Match.objects.filter(Q(player_a__in=my_profiles) | Q(player_b__in=my_profiles)).select_related('tournament', 'player_a', 'player_b', 'court').order_by('-tournament__current_round', 'round_number')
+        my_matches = Match.objects.filter(Q(player_a__in=my_profiles) | Q(player_b__in=my_profiles)).exclude(tournament__hide_brackets=True).select_related('tournament', 'player_a', 'player_b', 'court').order_by('-tournament__current_round', 'round_number')
         
         seen_t = set()
         for m in my_matches:
@@ -649,7 +649,7 @@ def athlete_dashboard(request):
         
     elif active_profile:
         p = active_profile
-        my_matches = Match.objects.filter(Q(player_a=p) | Q(player_b=p)).select_related('tournament', 'player_a', 'player_b', 'court').order_by('-tournament__current_round', 'round_number')
+        my_matches = Match.objects.filter(Q(player_a=p) | Q(player_b=p)).exclude(tournament__hide_brackets=True).select_related('tournament', 'player_a', 'player_b', 'court').order_by('-tournament__current_round', 'round_number')
         
         seen_t = set()
         for m in my_matches:
@@ -1302,15 +1302,19 @@ def athlete_calendar(request):
     # ──────────────────────────────────────────────────────────
     my_profile_ids = set(p.id for p in my_profiles)
 
-    # User's own matches
+    # User's own matches (oculta jogos de chaveamento não publicado)
     my_matches = Match.objects.filter(
         Q(player_a=active_profile) | Q(player_b=active_profile)
+    ).exclude(
+        tournament__hide_brackets=True
     ).select_related('tournament', 'player_a', 'player_b', 'court', 'proposed_court', 'winner').order_by('-tournament__current_round', 'round_number') if active_profile else Match.objects.none()
 
-    # All scheduled matches at user's clubs (for occupation view)
+    # All scheduled matches at user's clubs (for occupation view; oculta programação/chaveamento não publicado)
     all_club_matches = Match.objects.filter(
         Q(tournament__club_id__in=my_club_ids) &
         (Q(scheduled_datetime__isnull=False) | Q(proposed_datetime__isnull=False))
+    ).exclude(
+        Q(tournament__hide_schedule=True) | Q(tournament__hide_brackets=True)
     ).select_related('tournament', 'tournament__club', 'player_a', 'player_b', 'court', 'proposed_court', 'winner')
 
     # Standby matches: current round, not scheduled, not Bye
@@ -1349,6 +1353,8 @@ def athlete_calendar(request):
     # Build matches_json (user's own matches for calendar display)
     matches_json = []
     for m in my_matches:
+        if m.tournament and m.tournament.hide_schedule:
+            continue
         dt = m.scheduled_datetime if m.scheduled_datetime else m.proposed_datetime
         if not dt:
             continue

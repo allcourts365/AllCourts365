@@ -762,6 +762,7 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
             'fields': ('club', 'department', 'name', 'competition_type', 'set_format',
                        'start_date', 'end_date', ('registration_deadline', 'registration_deadline_time'), 'use_site_registration', 'number_of_brackets',
                        'allow_player_scheduling', 'allow_player_results', 'match_duration', 'regenerate_schedule',
+                       'hide_brackets', 'hide_schedule',
                        'is_active', 'is_finished')
         }),
         ('Detalhes (Aba Informações)', {

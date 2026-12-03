@@ -183,6 +183,16 @@ class Tournament(models.Model):
     use_site_registration = models.BooleanField(default=True, verbose_name="Usar inscrição pelo Site", help_text="Se marcado, ativa o fluxo de inscrição em 3 etapas com pagamento no site. Se desmarcado, a inscrição é controlada externamente pelo ADM.")
     is_active = models.BooleanField(default=True, verbose_name="Ativo (Exibir no site)")
     is_finished = models.BooleanField(default=False, verbose_name="Encerrado")
+    hide_brackets = models.BooleanField(
+        default=False,
+        verbose_name="Ocultar Chaveamento no site",
+        help_text="Se marcado, as chaves ficam ocultas no site e exibem 'Chaveamento ainda não publicado'."
+    )
+    hide_schedule = models.BooleanField(
+        default=False,
+        verbose_name="Ocultar Programação no site",
+        help_text="Se marcado, a programação fica oculta no site e exibe 'Programação ainda não publicada'."
+    )
     
     # Informações do Torneio
     from ckeditor.fields import RichTextField
