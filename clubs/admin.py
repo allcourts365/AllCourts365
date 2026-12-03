@@ -542,12 +542,22 @@ class RankingTournamentAdmin(TournamentAdmin):
                     
                 if user:
                     from core.models import PlayerLinkRequest
-                    PlayerLinkRequest.objects.get_or_create(
+                    existing_reqs = PlayerLinkRequest.objects.filter(
                         user=user,
                         club=obj.club,
                         player=player,
-                        defaults={'status': 'approved'}
                     )
+                    if not existing_reqs.exists():
+                        PlayerLinkRequest.objects.create(
+                            user=user,
+                            club=obj.club,
+                            player=player,
+                            status='approved'
+                        )
+                    elif not existing_reqs.filter(status='approved').exists():
+                        req = existing_reqs.first()
+                        req.status = 'approved'
+                        req.save()
                     
                 CategoryPlayer.objects.get_or_create(category=category, player=player)
                 
@@ -967,12 +977,22 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                     
                 if user:
                     from core.models import PlayerLinkRequest
-                    PlayerLinkRequest.objects.get_or_create(
+                    existing_reqs = PlayerLinkRequest.objects.filter(
                         user=user,
                         club=obj.club,
                         player=player,
-                        defaults={'status': 'approved'}
                     )
+                    if not existing_reqs.exists():
+                        PlayerLinkRequest.objects.create(
+                            user=user,
+                            club=obj.club,
+                            player=player,
+                            status='approved'
+                        )
+                    elif not existing_reqs.filter(status='approved').exists():
+                        req = existing_reqs.first()
+                        req.status = 'approved'
+                        req.save()
                     
                 categories_data[cname]['players'].append(player)
                 if is_seed:
