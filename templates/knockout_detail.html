@@ -237,7 +237,7 @@
             <span>{{ club.name }}{% if tournament.start_date and tournament.end_date %} &bull; {{ tournament.start_date|date:"d/m/Y" }} a {{ tournament.end_date|date:"d/m/Y" }}{% elif tournament.start_date %} &bull; Início em {{ tournament.start_date|date:"d/m/Y" }}{% endif %}</span>
             {% if tournament.is_in_registration_phase and tournament.registration_deadline %}
                 <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">
-                    <i class="fas fa-calendar-check"></i> Inscrições até {{ tournament.registration_deadline|date:"d/m/Y" }}
+                    <i class="fas fa-calendar-check"></i> Inscrições até {{ tournament.registration_deadline_display }}
                 </span>
             {% elif tournament.is_registration_closed %}
                 <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);">
@@ -314,7 +314,7 @@
                         {% elif tournament.is_in_registration_phase %}
                             <span style="color: #0284c7; font-weight: 700; font-size: 1.1rem; display: block;">Fase de inscrições</span>
                             {% if tournament.registration_deadline %}
-                                <small style="color: #64748b; font-size: 0.82rem; font-weight: 500;">Até {{ tournament.registration_deadline|date:"d/m/Y" }}</small>
+                                <small style="color: #64748b; font-size: 0.82rem; font-weight: 500;">Até {{ tournament.registration_deadline_display }}</small>
                             {% endif %}
                         {% elif tournament.is_registration_closed %}
                             <span style="color: #d97706; font-weight: 700; font-size: 1.1rem; display: block;">Inscrições encerradas</span>
@@ -356,7 +356,7 @@
                         <i class="fas fa-calendar-check"></i> Fase de Inscrições
                     </div>
                     <p style="font-size: 0.9rem; color: #334155; line-height: 1.5; margin: 0 0 12px 0;">
-                        As inscrições deste torneio são administradas pela organização{% if tournament.registration_deadline %} (até <strong>{{ tournament.registration_deadline|date:"d/m/Y" }}</strong>){% endif %}. Para se inscrever, entre em contato com o organizador.
+                        As inscrições deste torneio são administradas pela organização{% if tournament.registration_deadline %} (até <strong>{{ tournament.registration_deadline_display }}</strong>){% endif %}. Para se inscrever, entre em contato com o organizador.
                     </p>
                     {% if tournament.contact_whatsapp %}
                         <a href="https://wa.me/{{ tournament.contact_whatsapp|cut:' '|cut:'-'|cut:'('|cut:')'|cut:'+' }}" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; text-decoration: none;">

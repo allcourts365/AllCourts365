@@ -319,6 +319,9 @@ class RankingTournamentForm(forms.ModelForm):
     class Meta:
         model = RankingTournament
         fields = '__all__'
+        widgets = {
+            'registration_deadline_time': forms.TimeInput(attrs={'type': 'time'}),
+        }
 
 @admin.register(RankingTournament)
 class RankingTournamentAdmin(TournamentAdmin):
@@ -327,7 +330,7 @@ class RankingTournamentAdmin(TournamentAdmin):
     fieldsets = (
         ('Informações do Ranking', {
             'fields': ('club', 'department', 'name', 'competition_type', 'set_format',
-                       'current_round', 'start_date', 'end_date', 'registration_deadline', 'use_site_registration', 'number_of_brackets',
+                       'current_round', 'start_date', 'end_date', ('registration_deadline', 'registration_deadline_time'), 'use_site_registration', 'number_of_brackets',
                        'allow_player_scheduling', 'allow_player_results', 'match_duration',
                        'is_active', 'is_finished')
         }),
@@ -717,6 +720,9 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
         class Meta:
             model = KnockoutTournament
             fields = '__all__'
+            widgets = {
+                'registration_deadline_time': forms.TimeInput(attrs={'type': 'time'}),
+            }
 
         def save(self, commit=True):
             instance = super().save(commit=False)
@@ -734,7 +740,7 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
     fieldsets = (
         ('Informações do Torneio', {
             'fields': ('club', 'department', 'name', 'competition_type', 'set_format',
-                       'start_date', 'end_date', 'registration_deadline', 'use_site_registration', 'number_of_brackets',
+                       'start_date', 'end_date', ('registration_deadline', 'registration_deadline_time'), 'use_site_registration', 'number_of_brackets',
                        'allow_player_scheduling', 'allow_player_results', 'match_duration',
                        'is_active', 'is_finished')
         }),

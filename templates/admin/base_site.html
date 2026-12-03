@@ -30,6 +30,28 @@
 
 {% block extrahead %}
 {{ block.super }}
+<style>
+.form-row.field-registration_deadline.field-registration_deadline_time {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+}
+.form-row.field-registration_deadline.field-registration_deadline_time .fieldBox {
+    margin-right: 0 !important;
+    width: 100%;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+}
+.form-row.field-registration_deadline.field-registration_deadline_time .fieldBox label,
+.form-row.field-registration_deadline.field-registration_deadline_time .fieldBox label.inline {
+    padding-left: 0 !important;
+    width: auto !important;
+}
+.form-row.field-registration_deadline.field-registration_deadline_time .help {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+}
+</style>
 {% if request.user.is_superuser %}
 <script>
 (function() {

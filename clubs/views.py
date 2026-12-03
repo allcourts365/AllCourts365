@@ -449,7 +449,7 @@ def registration_step1(request, club_id, tournament_id):
     club = get_object_or_404(Club, id=club_id)
     tournament = get_object_or_404(Tournament, id=tournament_id, club=club)
     
-    if not tournament.use_site_registration:
+    if not tournament.use_site_registration or not tournament.is_in_registration_phase:
         if tournament.tournament_type == 'knockout':
             return redirect('clubs:knockout_detail', club_id=club.id, tournament_id=tournament.id)
         else:

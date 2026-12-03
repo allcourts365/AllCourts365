@@ -174,6 +174,12 @@ class Tournament(models.Model):
     end_date = models.DateField(verbose_name="Data de Fim", null=True, blank=True)
     number_of_brackets = models.IntegerField(default=1, verbose_name="Número de Chaves (Eliminatório)")
     registration_deadline = models.DateField(verbose_name="Data Limite de Inscrição", null=True, blank=True)
+    registration_deadline_time = models.TimeField(
+        verbose_name="Hora Limite de Inscrição",
+        null=True,
+        blank=True,
+        help_text="Opcional. Se deixado em branco, as inscrições ficam abertas durante o dia inteiro (até 23:59)."
+    )
     use_site_registration = models.BooleanField(default=True, verbose_name="Usar inscrição pelo Site", help_text="Se marcado, ativa o fluxo de inscrição em 3 etapas com pagamento no site. Se desmarcado, a inscrição é controlada externamente pelo ADM.")
     is_active = models.BooleanField(default=True, verbose_name="Ativo (Exibir no site)")
     is_finished = models.BooleanField(default=False, verbose_name="Encerrado")
@@ -230,13 +236,34 @@ class Tournament(models.Model):
         ).exists()
 
     @property
+    def registration_deadline_dt(self):
+        if not self.registration_deadline:
+            return None
+        import datetime
+        from django.utils import timezone
+        end_time = self.registration_deadline_time or datetime.time(23, 59, 59)
+        naive_dt = datetime.datetime.combine(self.registration_deadline, end_time)
+        return timezone.make_aware(naive_dt, timezone.get_current_timezone())
+
+    @property
+    def registration_deadline_display(self):
+        if not self.registration_deadline:
+            return ""
+        date_str = self.registration_deadline.strftime("%d/%m/%Y")
+        if self.registration_deadline_time:
+            return f"{date_str} às {self.registration_deadline_time.strftime('%H:%M')}"
+        return date_str
+
+    @property
     def lifecycle_status(self):
         if self.is_finished:
             return 'finished'
         from django.utils import timezone
-        today = timezone.localdate()
-        if self.registration_deadline:
-            if today <= self.registration_deadline:
+        now = timezone.localtime()
+        today = now.date()
+        deadline_dt = self.registration_deadline_dt
+        if deadline_dt:
+            if now <= deadline_dt:
                 return 'registration_open'
             if (self.start_date and today < self.start_date) or not self.has_matches:
                 return 'registration_closed'
