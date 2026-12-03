@@ -213,11 +213,49 @@ def knockout_bracket(request, club_id, tournament_id, category_id):
                 else:
                     m.prev_match_b = prev
 
+    max_rounds = max(rounds_dict.keys()) if rounds_dict else 1
+
+    def get_phase_points(round_num):
+        if not getattr(tournament, 'use_points_by_round', False):
+            return None
+        rounds_left = max_rounds - round_num
+        if rounds_left == 0:
+            pts = tournament.pts_campeon or tournament.pts_final_winner or tournament.pts_final_participant
+        elif rounds_left == 1:
+            pts = tournament.pts_semi_winner or tournament.pts_semi_participant
+        elif rounds_left == 2:
+            pts = tournament.pts_quartas_winner or tournament.pts_quartas_participant
+        elif rounds_left == 3:
+            pts = (
+                tournament.pts_oitavas_winner
+                or tournament.pts_oitavas_participant
+                or tournament.pts_round16_winner
+                or tournament.pts_round16_participant
+            )
+        elif rounds_left == 4:
+            pts = tournament.pts_round32_winner or tournament.pts_round32_participant
+        elif rounds_left == 5:
+            pts = tournament.pts_round64_winner or tournament.pts_round64_participant
+        else:
+            pts = None
+        return pts if pts else None
+
+    rounds_list = []
+    for round_num in sorted(rounds_dict.keys()):
+        matches = rounds_dict[round_num]
+        rounds_list.append({
+            'round_num': round_num,
+            'phase': matches[0].phase if matches else f'Rodada {round_num}',
+            'points': get_phase_points(round_num),
+            'matches': matches,
+        })
+
     brackets_list = []
     if all_matches:
         brackets_list.append({
             'name': category.name,
-            'rounds': rounds_dict
+            'rounds': rounds_dict,
+            'rounds_list': rounds_list,
         })
 
     scheduled_matches = list(Match.objects.filter(category=category, schedule_status='agendado').order_by('scheduled_datetime'))
