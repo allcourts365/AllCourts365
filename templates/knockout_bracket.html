@@ -129,9 +129,10 @@
     .round:not(:last-child) div.matchup-wrapper:nth-of-type(odd)::after {
         content: '';
         position: absolute;
+        box-sizing: border-box;
         top: 50%;
-        right: -1.5rem;
-        width: 1.5rem;
+        right: -1rem;
+        width: 1rem;
         height: 50%;
         border-top: 2px solid rgba(255, 255, 255, 0.4);
         border-right: 2px solid rgba(255, 255, 255, 0.4);
@@ -142,9 +143,10 @@
     .round:not(:last-child) div.matchup-wrapper:nth-of-type(even)::after {
         content: '';
         position: absolute;
+        box-sizing: border-box;
         bottom: 50%;
-        right: -1.5rem;
-        width: 1.5rem;
+        right: -1rem;
+        width: 1rem;
         height: 50%;
         border-bottom: 2px solid rgba(255, 255, 255, 0.4);
         border-right: 2px solid rgba(255, 255, 255, 0.4);
@@ -155,9 +157,11 @@
     .round:not(:first-child) div.matchup-wrapper::before {
         content: '';
         position: absolute;
+        box-sizing: border-box;
         top: 50%;
-        left: -1.5rem;
-        width: 1.5rem;
+        left: -1rem;
+        width: 1rem;
+        transform: translateY(-1px);
         border-top: 2px solid rgba(255, 255, 255, 0.4);
         z-index: 10;
     }
