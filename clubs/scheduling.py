@@ -2,7 +2,7 @@ import datetime
 from django.utils import timezone
 from .models import Category, Match, Court, Tournament
 
-def generate_knockout_schedule(tournament_id):
+def generate_knockout_schedule(tournament_id, reset_pending=False):
     try:
         tournament = Tournament.objects.get(id=tournament_id)
         club = tournament.club
@@ -13,6 +13,17 @@ def generate_knockout_schedule(tournament_id):
         courts = list(Court.objects.filter(club=club, is_knockout_court=True))
         if not courts:
             return False, "O clube não possui quadras marcadas para torneios eliminatórios."
+
+        if reset_pending:
+            Match.objects.filter(
+                tournament=tournament,
+                is_bye=False,
+                status='pending'
+            ).update(
+                scheduled_datetime=None,
+                court=None,
+                schedule_status='unagendado'
+            )
 
         unscheduled_matches = list(Match.objects.filter(
             tournament=tournament, 

@@ -716,6 +716,15 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
         points_winner_2x1 = forms.IntegerField(required=False, label="Pontos (Vitória 2x1)", initial=None)
         points_loser_2x1  = forms.IntegerField(required=False, label="Pontos (Derrota 2x1)", initial=None)
         points_loser_2x0  = forms.IntegerField(required=False, label="Pontos (Derrota 2x0)", initial=None)
+        regenerate_schedule = forms.BooleanField(
+            required=False,
+            label="Refazer programação dos jogos pendentes ao salvar",
+            help_text=(
+                "Use esta opção caso tenha alterado a previsão de tempo das partidas, as quadras disponíveis, "
+                "o expediente do clube ou as datas do torneio. Reagenda apenas os jogos ainda pendentes — "
+                "NÃO afeta o chaveamento existente, atletas inscritos nem jogos já finalizados."
+            ),
+        )
 
         class Meta:
             model = KnockoutTournament
@@ -736,12 +745,23 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
             return instance
 
     form = KnockoutForm
+    actions = ['refazer_programacao']
+
+    @admin.action(description="Refazer programação automática dos jogos pendentes (não afeta o chaveamento)")
+    def refazer_programacao(self, request, queryset):
+        from .scheduling import generate_knockout_schedule
+        for tournament in queryset:
+            success, msg = generate_knockout_schedule(tournament.id, reset_pending=True)
+            if success:
+                messages.success(request, f"{tournament.name}: Programação refeita — {msg}")
+            else:
+                messages.warning(request, f"{tournament.name}: {msg}")
 
     fieldsets = (
         ('Informações do Torneio', {
             'fields': ('club', 'department', 'name', 'competition_type', 'set_format',
                        'start_date', 'end_date', ('registration_deadline', 'registration_deadline_time'), 'use_site_registration', 'number_of_brackets',
-                       'allow_player_scheduling', 'allow_player_results', 'match_duration',
+                       'allow_player_scheduling', 'allow_player_results', 'match_duration', 'regenerate_schedule',
                        'is_active', 'is_finished')
         }),
         ('Detalhes (Aba Informações)', {
@@ -806,6 +826,13 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                         cat.recalculate_points()
             finally:
                 post_save.connect(update_category_points, sender=Match)
+        elif form.cleaned_data.get('regenerate_schedule'):
+            from .scheduling import generate_knockout_schedule
+            success, msg = generate_knockout_schedule(obj.id, reset_pending=True)
+            if success:
+                messages.success(request, f"Programação refeita automaticamente: {msg}")
+            else:
+                messages.warning(request, f"Atenção ao refazer programação: {msg}")
 
     # ── Geração do bracket ──────────────────────────────────────────────────────
     def _generate_knockout_bracket(self, request, obj, excel_file):

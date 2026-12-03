@@ -31,16 +31,21 @@
 {% block extrahead %}
 {{ block.super }}
 <style>
-.form-row.field-registration_deadline.field-registration_deadline_time {
+.form-row.field-registration_deadline.field-registration_deadline_time,
+.form-row.field-registration_deadline.field-registration_deadline_time > div,
+.form-row.field-registration_deadline.field-registration_deadline_time .form-multiline {
+    display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
-    gap: 12px !important;
+    gap: 10px !important;
 }
 .form-row.field-registration_deadline.field-registration_deadline_time .fieldBox {
-    margin-right: 0 !important;
-    width: 100%;
+    float: none !important;
+    display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
+    margin-right: 0 !important;
+    width: 100% !important;
 }
 .form-row.field-registration_deadline.field-registration_deadline_time .fieldBox label,
 .form-row.field-registration_deadline.field-registration_deadline_time .fieldBox label.inline {
