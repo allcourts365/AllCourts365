@@ -242,6 +242,8 @@
                                         <span>{{ match.set1_a }}</span>
                                         {% if match.set2_a != None %}<span>{{ match.set2_a }}</span>{% endif %}
                                         {% if match.set3_a != None %}<span>{{ match.set3_a }}</span>{% endif %}
+                                        {% if match.set4_a != None %}<span>{{ match.set4_a }}</span>{% endif %}
+                                        {% if match.set5_a != None %}<span>{{ match.set5_a }}</span>{% endif %}
                                     {% elif match.status == 'completed' and match.sets_a != None %}
                                         <span>{{ match.sets_a }}</span>
                                     {% elif match.status == 'completed' and match.winner and match.winner == match.player_a and not match.is_bye and match.player_b and match.player_b.name|lower != 'bye' and match.player_b.name|lower != 'folga' %}
@@ -257,6 +259,8 @@
                                         <span>{{ match.set1_b }}</span>
                                         {% if match.set2_b != None %}<span>{{ match.set2_b }}</span>{% endif %}
                                         {% if match.set3_b != None %}<span>{{ match.set3_b }}</span>{% endif %}
+                                        {% if match.set4_b != None %}<span>{{ match.set4_b }}</span>{% endif %}
+                                        {% if match.set5_b != None %}<span>{{ match.set5_b }}</span>{% endif %}
                                     {% elif match.status == 'completed' and match.sets_b != None %}
                                         <span>{{ match.sets_b }}</span>
                                     {% elif match.status == 'completed' and match.winner and match.winner == match.player_b and not match.is_bye and match.player_a and match.player_a.name|lower != 'bye' and match.player_a.name|lower != 'folga' %}

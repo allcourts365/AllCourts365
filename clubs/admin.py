@@ -332,9 +332,17 @@ class CategoryInline(admin.TabularInline):
     readonly_fields = ('inscritos_panel',)
 
     def get_queryset(self, request):
+        from django.db.models import Count, Q
         return (
             super()
             .get_queryset(request)
+            .annotate(
+                _real_matches_count=Count(
+                    'matches',
+                    filter=Q(matches__is_bye=False) & ~Q(matches__status='cancelled'),
+                    distinct=True,
+                )
+            )
             .prefetch_related(
                 'players__player',
                 'players__partner',
@@ -360,62 +368,91 @@ class CategoryInline(admin.TabularInline):
             ),
         )
         total = len(entries)
-        cat_url = reverse('admin:clubs_category_change', args=[obj.pk])
+        matches_count = getattr(obj, '_real_matches_count', None)
+        if matches_count is None:
+            matches_count = obj.matches.filter(is_bye=False).exclude(status='cancelled').count()
 
-        if total == 0:
-            return format_html(
-                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
-                '<span style="opacity:.65;font-size:12px;">0 inscritos</span>'
-                '<a href="{}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;'
-                'background:rgba(59,130,246,.18);border:1px solid rgba(59,130,246,.45);color:#60a5fa;'
-                'font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;">'
-                '+ Adicionar / Gerenciar</a>'
-                '</div>',
-                cat_url,
-            )
+        cat_url = reverse('admin:clubs_category_change', args=[obj.pk])
+        t_model_name = 'rankingtournament' if obj.tournament.tournament_type == 'ranking' else 'knockouttournament'
+        options_url = reverse(f'admin:clubs_{t_model_name}_cat_options', args=[obj.tournament_id, obj.pk])
+        add_url = reverse(f'admin:clubs_{t_model_name}_cat_add_participant', args=[obj.tournament_id, obj.pk])
+        matches_url = reverse(f'admin:clubs_{t_model_name}_cat_matches', args=[obj.tournament_id, obj.pk])
 
         rows_html = []
         for idx, cp in enumerate(entries, start=1):
             cp_url = reverse('admin:clubs_categoryplayer_change', args=[cp.pk])
-            badges = []
-            if cp.group_name:
-                badges.append(format_html(
-                    '<span style="padding:1px 7px;border-radius:4px;background:rgba(99,102,241,.22);'
-                    'color:#a5b4fc;font-size:11px;font-weight:600;white-space:nowrap;">Grupo {}</span>',
-                    cp.group_name,
-                ))
-            if cp.is_seed:
-                seed_lbl = f'CS #{cp.seed_number}' if cp.seed_number else 'CS'
-                badges.append(format_html(
-                    '<span style="padding:1px 7px;border-radius:4px;background:rgba(245,158,11,.22);'
-                    'color:#fbbf24;font-size:11px;font-weight:600;white-space:nowrap;">★ {}</span>',
-                    seed_lbl,
-                ))
-            if cp.payment_status and cp.payment_status != 'approved':
-                badges.append(format_html(
-                    '<span style="padding:1px 7px;border-radius:4px;background:rgba(239,68,68,.18);'
-                    'color:#fca5a5;font-size:11px;white-space:nowrap;">{}</span>',
-                    cp.get_payment_status_display(),
-                ))
+            edit_url = reverse(f'admin:clubs_{t_model_name}_cat_edit_participant', args=[obj.tournament_id, obj.pk, cp.pk])
+            remove_url = reverse(f'admin:clubs_{t_model_name}_cat_remove_participant', args=[obj.tournament_id, obj.pk, cp.pk])
+
+            grp_btn = format_html(
+                '<button type="button" class="cat-badge-group" data-edit-url="{}" data-group="{}" '
+                'title="Clique para definir ou alterar o grupo" style="cursor:pointer;padding:1px 7px;border-radius:4px;'
+                'border:1px solid {};background:{};color:{};font-size:11px;font-weight:600;white-space:nowrap;">{}</button>',
+                edit_url,
+                cp.group_name or '',
+                'rgba(99,102,241,.45)' if cp.group_name else 'rgba(148,163,184,.25)',
+                'rgba(99,102,241,.22)' if cp.group_name else 'rgba(148,163,184,.08)',
+                '#a5b4fc' if cp.group_name else 'rgba(203,213,225,.65)',
+                f'Grupo {cp.group_name}' if cp.group_name else '+ Grupo',
+            )
+
+            seed_lbl = (f'★ CS #{cp.seed_number}' if cp.seed_number else '★ CS') if cp.is_seed else '☆ CS'
+            seed_btn = format_html(
+                '<button type="button" class="cat-badge-seed" data-edit-url="{}" data-is-seed="{}" '
+                'title="Clique para marcar/desmarcar Cabeça de Chave" style="cursor:pointer;padding:1px 7px;border-radius:4px;'
+                'border:1px solid {};background:{};color:{};font-size:11px;font-weight:600;white-space:nowrap;">{}</button>',
+                edit_url,
+                '1' if cp.is_seed else '0',
+                'rgba(245,158,11,.5)' if cp.is_seed else 'rgba(148,163,184,.25)',
+                'rgba(245,158,11,.22)' if cp.is_seed else 'rgba(148,163,184,.08)',
+                '#fbbf24' if cp.is_seed else 'rgba(203,213,225,.6)',
+                seed_lbl,
+            )
+
+            is_approved = (cp.payment_status == 'approved')
+            pay_btn = format_html(
+                '<button type="button" class="cat-badge-payment" data-edit-url="{}" data-status="{}" '
+                'title="Clique para alternar Confirmada / Pendente" style="cursor:pointer;padding:1px 7px;border-radius:4px;'
+                'border:1px solid {};background:{};color:{};font-size:11px;font-weight:600;white-space:nowrap;">{}</button>',
+                edit_url,
+                cp.payment_status or 'approved',
+                'rgba(16,185,129,.4)' if is_approved else 'rgba(239,68,68,.45)',
+                'rgba(16,185,129,.14)' if is_approved else 'rgba(239,68,68,.18)',
+                '#6ee7b7' if is_approved else '#fca5a5',
+                '✓ Confirmada' if is_approved else cp.get_payment_status_display(),
+            )
 
             sub_info = ''
+            roster_btn = ''
             entity_link = ''
             if cp.team_id:
                 team_url = reverse('admin:clubs_team_change', args=[cp.team_id])
+                roster_url = reverse(f'admin:clubs_{t_model_name}_team_roster', args=[obj.tournament_id, cp.team_id])
+                roster_add_url = reverse(f'admin:clubs_{t_model_name}_team_roster_add', args=[obj.tournament_id, cp.team_id])
                 members = [m.player.name for m in cp.team.team_memberships.all() if m.player_id]
                 if not members and cp.team.captain_id:
                     members = [cp.team.captain.name]
                 if members:
                     sub_info = format_html(
-                        '<span style="font-size:12px;opacity:.75;">— {}</span>',
+                        '<span class="cat-team-members-text" style="font-size:12px;opacity:.78;">— {}</span>',
                         ', '.join(members),
                     )
                 else:
                     sub_info = mark_safe(
-                        '<span style="font-size:12px;color:#fbbf24;">⚠ Sem atletas vinculados</span>'
+                        '<span class="cat-team-members-text" style="font-size:12px;color:#fbbf24;">⚠ Sem atletas vinculados</span>'
                     )
                 is_dupla_ctx = (obj.modality == 'duplas' or cp.team.team_type == 'dupla')
                 lbl_btn = 'Editar Dupla' if is_dupla_ctx else 'Editar Equipe'
+                roster_btn = format_html(
+                    '<button type="button" class="cat-team-roster-btn" data-team-id="{}" '
+                    'data-roster-url="{}" data-roster-add-url="{}" '
+                    'style="cursor:pointer;padding:3px 9px;border-radius:5px;background:rgba(16,185,129,.16);'
+                    'border:1px solid rgba(16,185,129,.4);font-size:12px;font-weight:600;color:#6ee7b7;white-space:nowrap;">'
+                    '👥 Elenco</button>',
+                    cp.team_id,
+                    roster_url,
+                    roster_add_url,
+                )
                 entity_link = format_html(
                     '<a href="{}" style="padding:3px 9px;border-radius:5px;background:rgba(56,189,248,.14);'
                     'border:1px solid rgba(56,189,248,.35);font-size:12px;font-weight:600;color:#38bdf8;'
@@ -428,69 +465,136 @@ class CategoryInline(admin.TabularInline):
                 entity_link = format_html(
                     '<a href="{}" style="padding:3px 9px;border-radius:5px;background:rgba(56,189,248,.14);'
                     'border:1px solid rgba(56,189,248,.35);font-size:12px;font-weight:600;color:#38bdf8;'
-                    'text-decoration:none;white-space:nowrap;">✏ Editar Atleta</a>',
+                    'text-decoration:none;white-space:nowrap;">✏ Atleta</a>',
                     player_url,
                 )
 
-            badges_html = format_html_join(' ', '{}', ((b,) for b in badges))
             rows_html.append(format_html(
-                '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;'
-                'padding:7px 14px;border-bottom:1px solid rgba(255,255,255,.07);width:100%;box-sizing:border-box;">'
-                '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">'
-                '<span style="font-size:11px;opacity:.5;min-width:22px;font-variant-numeric:tabular-nums;">#{}</span>'
+                '<div class="cat-inscrito-wrap" data-cp-id="{}" style="border-bottom:1px solid rgba(255,255,255,.07);">'
+                '<div class="cat-inscrito-row" style="display:flex;align-items:center;justify-content:space-between;gap:12px;'
+                'padding:7px 14px;width:100%;box-sizing:border-box;flex-wrap:wrap;">'
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1;">'
+                '<span class="cat-row-idx" style="font-size:11px;opacity:.5;min-width:22px;font-variant-numeric:tabular-nums;">#{}</span>'
                 '<span style="font-weight:600;font-size:13px;">{}</span>'
+                '{} {} {} {}'
+                '</div>'
+                '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
                 '{} {}'
-                '</div>'
-                '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">'
-                '{}'
-                '<a href="{}" style="padding:3px 9px;border-radius:5px;background:rgba(148,163,184,.14);'
+                '<a href="{}" style="padding:3px 8px;border-radius:5px;background:rgba(148,163,184,.14);'
                 'border:1px solid rgba(148,163,184,.3);font-size:12px;color:#cbd5e1;'
-                'text-decoration:none;white-space:nowrap;">⚙ Inscrição</a>'
+                'text-decoration:none;white-space:nowrap;" title="Abrir tela avançada da inscrição">⚙</a>'
+                '<button type="button" class="cat-remove-participant" data-remove-url="{}" data-name="{}" '
+                'title="Remover da categoria" style="cursor:pointer;padding:3px 8px;border-radius:5px;'
+                'background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.35);color:#fca5a5;'
+                'font-size:12px;font-weight:700;line-height:1.2;">✕</button>'
                 '</div>'
+                '</div>'
+                '<div class="cat-team-roster-panel" style="display:none;padding:8px 14px 10px 44px;background:rgba(15,23,42,.45);border-top:1px dashed rgba(148,163,184,.2);"></div>'
                 '</div>',
+                cp.pk,
                 idx,
                 cp.participant_name,
-                badges_html,
+                grp_btn,
+                seed_btn,
+                pay_btn,
                 sub_info,
+                roster_btn,
                 entity_link,
                 cp_url,
+                remove_url,
+                cp.participant_name,
             ))
 
-        items_markup = format_html_join('', '{}', ((r,) for r in rows_html))
+        if not rows_html:
+            items_markup = mark_safe(
+                '<div class="cat-empty-msg" style="padding:10px 14px;font-size:12px;opacity:.65;">'
+                'Nenhum participante inscrito nesta categoria ainda.'
+                '</div>'
+            )
+        else:
+            items_markup = format_html_join('', '{}', ((r,) for r in rows_html))
+
+        part_noun = 'Dupla' if obj.modality == 'duplas' else ('Equipe' if obj.modality == 'equipes' else 'Participante')
         return format_html(
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">'
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">'
             '<button type="button" class="cat-inscritos-toggle" data-cat-id="{}" '
-            'style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;'
-            'padding:4px 10px;border-radius:6px;background:rgba(148,163,184,.14);'
+            'style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;'
+            'padding:4px 9px;border-radius:6px;background:rgba(148,163,184,.14);'
             'border:1px solid rgba(148,163,184,.32);color:inherit;font-size:12px;font-weight:600;white-space:nowrap;">'
-            '👥 {} inscrito(s) <span class="cat-chev" style="opacity:.75;">▾</span>'
+            '👥 <span class="cat-toggle-count">{}</span> inscrito(s) <span class="cat-chev" style="opacity:.75;">▾</span>'
             '</button>'
-            '<a href="{}" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;'
-            'background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.45);color:#60a5fa;'
+            '<button type="button" class="cat-matches-toggle" data-cat-id="{}" data-matches-url="{}" data-cat-label="{}" '
+            'style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;'
+            'padding:4px 9px;border-radius:6px;background:rgba(16,185,129,.14);'
+            'border:1px solid rgba(16,185,129,.38);color:#6ee7b7;font-size:12px;font-weight:600;white-space:nowrap;">'
+            '🎾 <span class="cat-matches-count">{}</span> jogo(s) <span class="cat-mchev" style="opacity:.8;">▾</span>'
+            '</button>'
+            '<a href="{}" title="Abrir página avançada da categoria" style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;'
+            'background:rgba(59,130,246,.18);border:1px solid rgba(59,130,246,.42);color:#60a5fa;'
             'font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;">'
-            '✏ Gerenciar</a>'
+            '✏</a>'
             '<template class="cat-inscritos-tpl">'
-            '<div style="width:100%;box-sizing:border-box;border:1px solid rgba(148,163,184,.28);'
+            '<div class="cat-inscritos-drawer-box" data-cat-id="{}" data-options-url="{}" data-add-url="{}" data-modality="{}" data-part-noun="{}" '
+            'style="width:100%;box-sizing:border-box;border:1px solid rgba(148,163,184,.28);'
             'border-left:3px solid #3b82f6;border-radius:8px;background:rgba(15,23,42,.55);overflow:hidden;">'
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;'
             'padding:7px 14px;background:rgba(59,130,246,.12);border-bottom:1px solid rgba(148,163,184,.2);">'
-            '<span style="font-size:12px;font-weight:700;color:#93c5fd;">👥 Inscritos — {} ({})</span>'
-            '<a href="{}" style="font-size:12px;font-weight:600;color:#60a5fa;text-decoration:none;">'
-            '✏ Abrir gerenciamento completo →</a>'
+            '<span style="font-size:12px;font-weight:700;color:#93c5fd;">👥 Inscritos — {} (<span class="cat-header-count">{}</span>)</span>'
+            '<span style="font-size:11px;opacity:.75;">Dica: clique em Grupo, ★ CS, ✓ Confirmada ou 👥 Elenco para editar na hora</span>'
             '</div>'
-            '<div>{}</div>'
+            '<div class="cat-inscritos-list">{}</div>'
+            '<div class="cat-add-footer" style="padding:8px 14px;background:rgba(255,255,255,.02);">'
+            '<button type="button" class="cat-open-add-btn" '
+            'style="cursor:pointer;background:none;border:none;padding:2px 0;color:#4ade80;'
+            'font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;">'
+            '+ Adicionar outro(a) {}</button>'
+            '<div class="cat-add-form" style="display:none;margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap;">'
+            '<input type="text" class="cat-add-filter" placeholder="🔍 Filtrar ou digitar novo nome..." '
+            'style="height:30px;padding:0 10px;border-radius:5px;border:1px solid rgba(148,163,184,.35);'
+            'background:rgba(15,23,42,.75);color:inherit;font-size:12px;width:210px;">'
+            '<select class="cat-add-select" style="height:30px;padding:0 8px;border-radius:5px;'
+            'border:1px solid rgba(148,163,184,.35);background:rgba(15,23,42,.9);color:inherit;'
+            'font-size:12px;min-width:220px;max-width:320px;">'
+            '<option value="">Carregando...</option>'
+            '</select>'
+            '<input type="text" class="cat-add-group" placeholder="Grupo (opc.)" '
+            'style="height:30px;padding:0 8px;border-radius:5px;border:1px solid rgba(148,163,184,.35);'
+            'background:rgba(15,23,42,.75);color:inherit;font-size:12px;width:90px;">'
+            '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;margin:0;">'
+            '<input type="checkbox" class="cat-add-seed"> Cabeça de Chave</label>'
+            '<button type="button" class="cat-confirm-add-btn" '
+            'style="cursor:pointer;height:30px;padding:0 12px;border-radius:5px;border:1px solid #22c55e;'
+            'background:#16a34a;color:#fff;font-size:12px;font-weight:700;">✔ Adicionar</button>'
+            '<button type="button" class="cat-create-new-btn" style="display:none;cursor:pointer;height:30px;padding:0 12px;'
+            'border-radius:5px;border:1px solid #38bdf8;background:rgba(14,165,233,.25);color:#7dd3fc;'
+            'font-size:12px;font-weight:700;">+ Cadastrar e Inscrever</button>'
+            '<button type="button" class="cat-cancel-add-btn" '
+            'style="cursor:pointer;height:30px;padding:0 10px;border-radius:5px;border:1px solid rgba(148,163,184,.35);'
+            'background:transparent;color:inherit;font-size:12px;">Cancelar</button>'
+            '<span class="cat-add-msg" style="font-size:12px;"></span>'
+            '</div>'
+            '</div>'
             '</div>'
             '</template>'
             '</div>',
             obj.pk,
             total,
+            obj.pk,
+            matches_url,
+            f"{obj.get_modality_display()} - {obj.name}",
+            matches_count,
             cat_url,
+            obj.pk,
+            options_url,
+            add_url,
+            obj.modality,
+            part_noun,
             f"{obj.get_modality_display()} - {obj.name}",
             total,
-            cat_url,
             items_markup,
+            part_noun,
         )
-    inscritos_panel.short_description = "Inscritos (Clique para listar / editar)"
+    inscritos_panel.short_description = "Inscritos e Jogos"
 
 class TournamentFeeInline(admin.TabularInline):
     model = TournamentFee
@@ -536,8 +640,568 @@ class TournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                 self.admin_site.admin_view(self._view_gerar_segunda_fase),
                 name='%s_%s_gerar_segunda_fase' % info,
             ),
+            path(
+                '<path:object_id>/categoria/<int:cat_id>/opcoes-participantes/',
+                self.admin_site.admin_view(self._view_cat_options),
+                name='%s_%s_cat_options' % info,
+            ),
+            path(
+                '<path:object_id>/categoria/<int:cat_id>/adicionar-participante/',
+                self.admin_site.admin_view(self._view_cat_add_participant),
+                name='%s_%s_cat_add_participant' % info,
+            ),
+            path(
+                '<path:object_id>/categoria/<int:cat_id>/remover-participante/<int:cp_id>/',
+                self.admin_site.admin_view(self._view_cat_remove_participant),
+                name='%s_%s_cat_remove_participant' % info,
+            ),
+            path(
+                '<path:object_id>/categoria/<int:cat_id>/editar-inscricao/<int:cp_id>/',
+                self.admin_site.admin_view(self._view_cat_edit_participant),
+                name='%s_%s_cat_edit_participant' % info,
+            ),
+            path(
+                '<path:object_id>/equipe/<int:team_id>/elenco/',
+                self.admin_site.admin_view(self._view_team_roster),
+                name='%s_%s_team_roster' % info,
+            ),
+            path(
+                '<path:object_id>/equipe/<int:team_id>/elenco/adicionar/',
+                self.admin_site.admin_view(self._view_team_roster_add),
+                name='%s_%s_team_roster_add' % info,
+            ),
+            path(
+                '<path:object_id>/equipe/<int:team_id>/elenco/remover/<int:player_id>/',
+                self.admin_site.admin_view(self._view_team_roster_remove),
+                name='%s_%s_team_roster_remove' % info,
+            ),
+            path(
+                '<path:object_id>/categoria/<int:cat_id>/partidas/',
+                self.admin_site.admin_view(self._view_cat_matches),
+                name='%s_%s_cat_matches' % info,
+            ),
+            path(
+                '<path:object_id>/categoria/<int:cat_id>/partidas/<int:match_id>/salvar/',
+                self.admin_site.admin_view(self._view_cat_match_save),
+                name='%s_%s_cat_match_save' % info,
+            ),
         ]
         return custom_urls + urls
+
+    def _view_cat_options(self, request, object_id, cat_id):
+        from django.http import JsonResponse
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        cat = Category.objects.filter(pk=cat_id, tournament=tournament).first()
+        if not cat:
+            return JsonResponse({'ok': False, 'error': 'Categoria não encontrada.'}, status=404)
+
+        is_team = cat.modality in ('duplas', 'equipes')
+        if is_team:
+            enrolled_ids = set(cat.players.filter(team__isnull=False).values_list('team_id', flat=True))
+            teams = (
+                Team.objects.filter(club=tournament.club)
+                .exclude(pk__in=enrolled_ids)
+                .prefetch_related('team_memberships__player')
+                .select_related('captain')
+                .order_by('name')
+            )
+            items = []
+            for tm in teams:
+                members = [m.player.name for m in tm.team_memberships.all() if m.player_id]
+                if not members and tm.captain_id:
+                    members = [tm.captain.name]
+                extra = ', '.join(members) if members else 'Sem atletas'
+                items.append({'id': tm.pk, 'name': tm.name, 'extra': extra})
+        else:
+            enrolled_ids = set(cat.players.filter(player__isnull=False).values_list('player_id', flat=True))
+            players = (
+                Player.objects.filter(club=tournament.club)
+                .exclude(pk__in=enrolled_ids)
+                .order_by('name')
+            )
+            items = [{'id': p.pk, 'name': p.name, 'extra': ''} for p in players]
+
+        return JsonResponse({'ok': True, 'modality': cat.modality, 'is_team': is_team, 'items': items})
+
+    def _view_cat_add_participant(self, request, object_id, cat_id):
+        from django.http import JsonResponse
+        from django.urls import reverse
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'Método inválido.'}, status=405)
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        cat = Category.objects.filter(pk=cat_id, tournament=tournament).first()
+        if not cat:
+            return JsonResponse({'ok': False, 'error': 'Categoria não encontrada.'}, status=404)
+
+        pid_raw = (request.POST.get('participant_id') or '').strip()
+        new_name = (request.POST.get('new_name') or '').strip()
+        group_name = (request.POST.get('group_name') or '').strip().upper()[:20] or None
+        is_seed = request.POST.get('is_seed') in ('1', 'true', 'on', 'True')
+
+        if not pid_raw.isdigit() and not new_name:
+            return JsonResponse({'ok': False, 'error': 'Selecione um participante ou digite um novo nome.'}, status=400)
+
+        info = self.opts.app_label, self.opts.model_name
+        is_team = cat.modality in ('duplas', 'equipes')
+        roster_url = ''
+        roster_add_url = ''
+        team_id = None
+
+        if is_team:
+            if pid_raw.isdigit():
+                tm = Team.objects.filter(pk=int(pid_raw), club=tournament.club).prefetch_related('team_memberships__player').select_related('captain').first()
+                if not tm:
+                    return JsonResponse({'ok': False, 'error': 'Equipe/Dupla não encontrada neste clube.'}, status=404)
+            else:
+                tm = Team.objects.filter(club=tournament.club, name__iexact=new_name).prefetch_related('team_memberships__player').select_related('captain').first()
+                if not tm:
+                    tm = Team.objects.create(
+                        club=tournament.club,
+                        department=tournament.department,
+                        name=new_name,
+                        team_type='dupla' if cat.modality == 'duplas' else 'equipe',
+                    )
+            cp, created = CategoryPlayer.objects.get_or_create(
+                category=cat,
+                team=tm,
+                defaults={'payment_status': 'approved', 'group_name': group_name, 'is_seed': is_seed},
+            )
+            if not created:
+                return JsonResponse({'ok': False, 'error': 'Já está inscrito nesta categoria.'}, status=400)
+            members = [m.player.name for m in tm.team_memberships.all() if m.player_id]
+            if not members and tm.captain_id:
+                members = [tm.captain.name]
+            sub_text = ', '.join(members)
+            sub_missing = not bool(members)
+            entity_url = reverse('admin:clubs_team_change', args=[tm.pk])
+            entity_label = 'Editar Dupla' if (cat.modality == 'duplas' or tm.team_type == 'dupla') else 'Editar Equipe'
+            team_id = tm.pk
+            roster_url = reverse('admin:%s_%s_team_roster' % info, args=[tournament.pk, tm.pk])
+            roster_add_url = reverse('admin:%s_%s_team_roster_add' % info, args=[tournament.pk, tm.pk])
+        else:
+            if pid_raw.isdigit():
+                pl = Player.objects.filter(pk=int(pid_raw), club=tournament.club).first()
+                if not pl:
+                    return JsonResponse({'ok': False, 'error': 'Atleta não encontrado neste clube.'}, status=404)
+            else:
+                pl = Player.objects.filter(club=tournament.club, name__iexact=new_name).first()
+                if not pl:
+                    pl = Player.objects.create(
+                        club=tournament.club,
+                        department=tournament.department,
+                        name=new_name,
+                    )
+            cp, created = CategoryPlayer.objects.get_or_create(
+                category=cat,
+                player=pl,
+                defaults={'payment_status': 'approved', 'group_name': group_name, 'is_seed': is_seed},
+            )
+            if not created:
+                return JsonResponse({'ok': False, 'error': 'Este atleta já está inscrito nesta categoria.'}, status=400)
+            sub_text = ''
+            sub_missing = False
+            entity_url = reverse('admin:clubs_player_change', args=[pl.pk])
+            entity_label = 'Atleta'
+
+        edit_url = reverse('admin:%s_%s_cat_edit_participant' % info, args=[tournament.pk, cat.pk, cp.pk])
+        remove_url = reverse('admin:%s_%s_cat_remove_participant' % info, args=[tournament.pk, cat.pk, cp.pk])
+        cp_url = reverse('admin:clubs_categoryplayer_change', args=[cp.pk])
+        cat_count = cat.players.count()
+        t_count = CategoryPlayer.objects.filter(category__tournament=tournament, payment_status='approved').count()
+
+        return JsonResponse({
+            'ok': True,
+            'cat_count': cat_count,
+            'tournament_count': t_count,
+            'entry': {
+                'cp_id': cp.pk,
+                'team_id': team_id,
+                'name': cp.participant_name,
+                'group_name': cp.group_name or '',
+                'is_seed': bool(cp.is_seed),
+                'seed_number': cp.seed_number,
+                'payment_status': cp.payment_status,
+                'payment_status_display': cp.get_payment_status_display(),
+                'sub_text': sub_text,
+                'sub_missing': sub_missing,
+                'entity_url': entity_url,
+                'entity_label': entity_label,
+                'cp_url': cp_url,
+                'edit_url': edit_url,
+                'remove_url': remove_url,
+                'roster_url': roster_url,
+                'roster_add_url': roster_add_url,
+            },
+        })
+
+    def _view_cat_edit_participant(self, request, object_id, cat_id, cp_id):
+        from django.http import JsonResponse
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'Método inválido.'}, status=405)
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        cat = Category.objects.filter(pk=cat_id, tournament=tournament).first()
+        if not cat:
+            return JsonResponse({'ok': False, 'error': 'Categoria não encontrada.'}, status=404)
+        cp = CategoryPlayer.objects.filter(pk=cp_id, category=cat).first()
+        if not cp:
+            return JsonResponse({'ok': False, 'error': 'Inscrição não encontrada.'}, status=404)
+
+        update_fields = []
+        if 'is_seed' in request.POST:
+            cp.is_seed = request.POST.get('is_seed') in ('1', 'true', 'on', 'True')
+            if not cp.is_seed:
+                cp.seed_number = None
+                update_fields.append('seed_number')
+            update_fields.append('is_seed')
+        if 'group_name' in request.POST:
+            cp.group_name = (request.POST.get('group_name') or '').strip().upper()[:20] or None
+            update_fields.append('group_name')
+        if 'payment_status' in request.POST:
+            st = (request.POST.get('payment_status') or '').strip()
+            valid_statuses = {c[0] for c in CategoryPlayer.PAYMENT_STATUS_CHOICES}
+            if st in valid_statuses:
+                cp.payment_status = st
+                update_fields.append('payment_status')
+        if update_fields:
+            cp.save(update_fields=list(dict.fromkeys(update_fields)))
+
+        t_count = CategoryPlayer.objects.filter(category__tournament=tournament, payment_status='approved').count()
+        return JsonResponse({
+            'ok': True,
+            'is_seed': bool(cp.is_seed),
+            'seed_number': cp.seed_number,
+            'group_name': cp.group_name or '',
+            'payment_status': cp.payment_status,
+            'payment_status_display': cp.get_payment_status_display(),
+            'tournament_count': t_count,
+        })
+
+    def _serialize_team_roster(self, tournament, team):
+        from django.urls import reverse
+        info = self.opts.app_label, self.opts.model_name
+        memberships = list(
+            TeamMember.objects.filter(team=team).select_related('player').order_by('-role', 'player__name')
+        )
+        member_player_ids = set()
+        members_list = []
+        for m in memberships:
+            member_player_ids.add(m.player_id)
+            members_list.append({
+                'player_id': m.player_id,
+                'name': m.player.name,
+                'is_captain': (m.role == 'captain' or team.captain_id == m.player_id),
+                'remove_url': reverse('admin:%s_%s_team_roster_remove' % info, args=[tournament.pk, team.pk, m.player_id]),
+            })
+        if team.captain_id and team.captain_id not in member_player_ids:
+            member_player_ids.add(team.captain_id)
+            members_list.insert(0, {
+                'player_id': team.captain_id,
+                'name': team.captain.name,
+                'is_captain': True,
+                'remove_url': reverse('admin:%s_%s_team_roster_remove' % info, args=[tournament.pk, team.pk, team.captain_id]),
+            })
+
+        avail = list(
+            Player.objects.filter(club=tournament.club)
+            .exclude(pk__in=member_player_ids)
+            .order_by('name')
+            .values('id', 'name')
+        )
+        summary_text = ', '.join(m['name'] for m in members_list)
+        return {
+            'ok': True,
+            'team_id': team.pk,
+            'team_name': team.name,
+            'members': members_list,
+            'available_players': avail,
+            'summary_text': summary_text,
+            'is_empty': len(members_list) == 0,
+        }
+
+    def _view_team_roster(self, request, object_id, team_id):
+        from django.http import JsonResponse
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        team = Team.objects.filter(pk=team_id, club=tournament.club).select_related('captain').first()
+        if not team:
+            return JsonResponse({'ok': False, 'error': 'Equipe/Dupla não encontrada.'}, status=404)
+        return JsonResponse(self._serialize_team_roster(tournament, team))
+
+    def _view_team_roster_add(self, request, object_id, team_id):
+        from django.http import JsonResponse
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'Método inválido.'}, status=405)
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        team = Team.objects.filter(pk=team_id, club=tournament.club).select_related('captain').first()
+        if not team:
+            return JsonResponse({'ok': False, 'error': 'Equipe/Dupla não encontrada.'}, status=404)
+
+        pid_raw = (request.POST.get('player_id') or '').strip()
+        new_name = (request.POST.get('new_player_name') or '').strip()
+        if pid_raw.isdigit():
+            pl = Player.objects.filter(pk=int(pid_raw), club=tournament.club).first()
+            if not pl:
+                return JsonResponse({'ok': False, 'error': 'Atleta não encontrado.'}, status=404)
+        elif new_name:
+            pl = Player.objects.filter(club=tournament.club, name__iexact=new_name).first()
+            if not pl:
+                pl = Player.objects.create(club=tournament.club, department=tournament.department, name=new_name)
+        else:
+            return JsonResponse({'ok': False, 'error': 'Selecione ou digite o nome do atleta.'}, status=400)
+
+        is_first = not team.captain_id and not TeamMember.objects.filter(team=team).exists()
+        role = 'captain' if is_first else 'player'
+        TeamMember.objects.get_or_create(team=team, player=pl, defaults={'role': role})
+        if is_first:
+            team.captain = pl
+            team.save(update_fields=['captain'])
+
+        return JsonResponse(self._serialize_team_roster(tournament, team))
+
+    def _view_team_roster_remove(self, request, object_id, team_id, player_id):
+        from django.http import JsonResponse
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'Método inválido.'}, status=405)
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        team = Team.objects.filter(pk=team_id, club=tournament.club).select_related('captain').first()
+        if not team:
+            return JsonResponse({'ok': False, 'error': 'Equipe/Dupla não encontrada.'}, status=404)
+
+        TeamMember.objects.filter(team=team, player_id=player_id).delete()
+        if team.captain_id == player_id:
+            next_mem = TeamMember.objects.filter(team=team).select_related('player').first()
+            team.captain = next_mem.player if next_mem else None
+            team.save(update_fields=['captain'])
+            if next_mem:
+                next_mem.role = 'captain'
+                next_mem.save(update_fields=['role'])
+
+        return JsonResponse(self._serialize_team_roster(tournament, team))
+
+    def _serialize_category_matches(self, tournament, cat):
+        from django.urls import reverse
+        from django.utils import timezone
+        info = self.opts.app_label, self.opts.model_name
+        flag_filters = {}
+        if tournament.tournament_type == 'ranking':
+            flag_filters['is_ranking_court'] = True
+        else:
+            flag_filters['is_knockout_court'] = True
+        courts = list(
+            Court.for_context(tournament.club, department=tournament.department, **flag_filters)
+            .order_by('name')
+            .values('id', 'name')
+        )
+        if not courts:
+            courts = list(Court.objects.filter(club=tournament.club).order_by('name').values('id', 'name'))
+
+        qs = (
+            Match.objects.filter(category=cat, tournament=tournament, is_bye=False)
+            .exclude(status='cancelled')
+            .select_related('player_a', 'player_a2', 'player_b', 'player_b2', 'team_a', 'team_b', 'court')
+            .order_by('stage', 'group_name', 'round_number', 'position_in_bracket', 'id')
+        )
+        matches_data = []
+        for m in qs:
+            sched_str = ''
+            if m.scheduled_datetime:
+                sched_str = timezone.localtime(m.scheduled_datetime).strftime('%Y-%m-%dT%H:%M')
+            winner_side = ''
+            if m.winner_team_id:
+                if m.winner_team_id == m.team_a_id:
+                    winner_side = 'a'
+                elif m.winner_team_id == m.team_b_id:
+                    winner_side = 'b'
+            elif m.winner_id:
+                if m.winner_id == m.player_a_id:
+                    winner_side = 'a'
+                elif m.winner_id == m.player_b_id:
+                    winner_side = 'b'
+
+            has_a = bool(m.team_a_id or m.player_a_id)
+            has_b = bool(m.team_b_id or m.player_b_id)
+            matches_data.append({
+                'id': m.pk,
+                'stage': m.stage,
+                'group_name': m.group_name or '',
+                'round_number': m.round_number,
+                'phase': m.phase or f'Rodada {m.round_number}',
+                'participant_a': m.participant_a_name,
+                'participant_b': m.participant_b_name,
+                'has_both': has_a and has_b,
+                'status': m.status,
+                'status_display': m.get_status_display(),
+                'winner_side': winner_side,
+                'score_a': '' if m.score_a is None else m.score_a,
+                'score_b': '' if m.score_b is None else m.score_b,
+                'penalties_a': '' if m.penalties_a is None else m.penalties_a,
+                'penalties_b': '' if m.penalties_b is None else m.penalties_b,
+                'sets_a': '' if m.sets_a is None else m.sets_a,
+                'sets_b': '' if m.sets_b is None else m.sets_b,
+                'set1_a': '' if m.set1_a is None else m.set1_a,
+                'set1_b': '' if m.set1_b is None else m.set1_b,
+                'set2_a': '' if m.set2_a is None else m.set2_a,
+                'set2_b': '' if m.set2_b is None else m.set2_b,
+                'set3_a': '' if m.set3_a is None else m.set3_a,
+                'set3_b': '' if m.set3_b is None else m.set3_b,
+                'set4_a': '' if m.set4_a is None else m.set4_a,
+                'set4_b': '' if m.set4_b is None else m.set4_b,
+                'set5_a': '' if m.set5_a is None else m.set5_a,
+                'set5_b': '' if m.set5_b is None else m.set5_b,
+                'wo_a': bool(m.wo_a),
+                'wo_b': bool(m.wo_b),
+                'court_id': m.court_id or '',
+                'scheduled_local': sched_str,
+                'admin_url': reverse('admin:clubs_match_change', args=[m.pk]),
+                'save_url': reverse('admin:%s_%s_cat_match_save' % info, args=[tournament.pk, cat.pk, m.pk]),
+            })
+        sets_to_win = tournament.sets_to_win
+        if tournament.is_direct_score:
+            format_label = 'Placar Direto (Gols / Pontos)'
+        else:
+            raw_fmt = (tournament.get_set_format_display() or 'Melhor de 3 Sets').split('–')[0].strip()
+            set_word = 'set' if sets_to_win == 1 else 'sets'
+            format_label = f'{raw_fmt} — vence com {sets_to_win} {set_word}'
+        return {
+            'ok': True,
+            'is_direct_score': tournament.is_direct_score,
+            'is_knockout': tournament.tournament_type == 'knockout',
+            'sets_to_win': sets_to_win,
+            'format_label': format_label,
+            'courts': courts,
+            'matches': matches_data,
+            'matches_count': len(matches_data),
+        }
+
+    def _view_cat_matches(self, request, object_id, cat_id):
+        from django.http import JsonResponse
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        cat = Category.objects.filter(pk=cat_id, tournament=tournament).first()
+        if not cat:
+            return JsonResponse({'ok': False, 'error': 'Categoria não encontrada.'}, status=404)
+        return JsonResponse(self._serialize_category_matches(tournament, cat))
+
+    def _view_cat_match_save(self, request, object_id, cat_id, match_id):
+        from datetime import datetime
+        from django.http import JsonResponse
+        from django.utils import timezone
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'Método inválido.'}, status=405)
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        cat = Category.objects.filter(pk=cat_id, tournament=tournament).first()
+        if not cat:
+            return JsonResponse({'ok': False, 'error': 'Categoria não encontrada.'}, status=404)
+        match = Match.objects.filter(pk=match_id, category=cat, tournament=tournament).first()
+        if not match:
+            return JsonResponse({'ok': False, 'error': 'Partida não encontrada.'}, status=404)
+
+        def _opt_int(key):
+            raw = (request.POST.get(key) or '').strip()
+            if raw == '':
+                return None
+            try:
+                return int(raw)
+            except ValueError:
+                return None
+
+        # 1. Agendamento (Quadra e Data/Hora)
+        if 'court_id' in request.POST:
+            cid = (request.POST.get('court_id') or '').strip()
+            if cid.isdigit():
+                court = Court.objects.filter(pk=int(cid), club=tournament.club).first()
+                match.court = court
+            else:
+                match.court = None
+        if 'scheduled_local' in request.POST:
+            dt_raw = (request.POST.get('scheduled_local') or '').strip()
+            if dt_raw:
+                try:
+                    naive = datetime.strptime(dt_raw, '%Y-%m-%dT%H:%M')
+                    match.scheduled_datetime = timezone.make_aware(naive, timezone.get_current_timezone())
+                    match.schedule_status = 'agendado'
+                except ValueError:
+                    return JsonResponse({'ok': False, 'error': 'Data/hora inválida.'}, status=400)
+            else:
+                match.scheduled_datetime = None
+                match.schedule_status = 'nao_agendado'
+
+        # 2. Placar / Sets / W.O.
+        wo_val = (request.POST.get('wo') or '').strip()
+        match.wo_a = (wo_val == 'a')
+        match.wo_b = (wo_val == 'b')
+
+        if tournament.is_direct_score:
+            match.score_a = _opt_int('score_a')
+            match.score_b = _opt_int('score_b')
+            match.penalties_a = _opt_int('penalties_a')
+            match.penalties_b = _opt_int('penalties_b')
+        else:
+            match.sets_a = _opt_int('sets_a')
+            match.sets_b = _opt_int('sets_b')
+            for i in (1, 2, 3, 4, 5):
+                if f'set{i}_a' in request.POST:
+                    setattr(match, f'set{i}_a', _opt_int(f'set{i}_a'))
+                if f'set{i}_b' in request.POST:
+                    setattr(match, f'set{i}_b', _opt_int(f'set{i}_b'))
+
+        match.save()
+        payload = self._serialize_category_matches(tournament, cat)
+        payload['saved_match_id'] = match.pk
+        if match.status == 'completed':
+            if match.winner_team_id:
+                wname = match.winner_team.name
+            elif match.winner_id:
+                wname = match.winner.name
+            else:
+                wname = ''
+            payload['saved_notice'] = f'✓ Finalizado! ({wname})' if wname else '✓ Finalizado!'
+            payload['saved_notice_level'] = 'success'
+        elif not tournament.is_direct_score and (
+            match.sets_a is not None or match.sets_b is not None or match.set1_a is not None or match.set1_b is not None
+        ):
+            stw = tournament.sets_to_win
+            sw = 'set' if stw == 1 else 'sets'
+            payload['saved_notice'] = f'⚠ Parcial salvo: precisa de {stw} {sw} para encerrar'
+            payload['saved_notice_level'] = 'warning'
+        else:
+            payload['saved_notice'] = '✓ Salvo!'
+            payload['saved_notice_level'] = 'success'
+        payload['tournament_matches_count'] = Match.objects.filter(
+            tournament=tournament, is_bye=False
+        ).exclude(status='cancelled').count()
+        return JsonResponse(payload)
+
+    def _view_cat_remove_participant(self, request, object_id, cat_id, cp_id):
+        from django.http import JsonResponse
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'error': 'Método inválido.'}, status=405)
+        tournament = self.get_queryset(request).filter(pk=object_id).first()
+        if not tournament or not self.has_change_permission(request, tournament):
+            return JsonResponse({'ok': False, 'error': 'Sem permissão.'}, status=403)
+        cat = Category.objects.filter(pk=cat_id, tournament=tournament).first()
+        if not cat:
+            return JsonResponse({'ok': False, 'error': 'Categoria não encontrada.'}, status=404)
+        deleted, _ = CategoryPlayer.objects.filter(pk=cp_id, category=cat).delete()
+        if not deleted:
+            return JsonResponse({'ok': False, 'error': 'Inscrição não encontrada.'}, status=404)
+        cat_count = cat.players.count()
+        t_count = CategoryPlayer.objects.filter(category__tournament=tournament, payment_status='approved').count()
+        return JsonResponse({'ok': True, 'cat_count': cat_count, 'tournament_count': t_count})
 
     def _get_scoped_tournament_or_redirect(self, request, object_id):
         from django.shortcuts import redirect
@@ -1992,7 +2656,29 @@ class MatchAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
     quadra_info.short_description = 'Quadra'
     quadra_info.admin_order_field = 'court__name'
 
-    list_display = ('match_name', 'is_friendly', 'stage', 'group_name', 'round_number', 'phase', 'quadra_info', 'agendamento_info', 'status', 'winner_display', 'tournament', 'category')
+    def stage_short(self, obj):
+        from django.utils.html import format_html
+        if obj.is_friendly:
+            lbl = "Amistoso"
+        elif obj.tournament_id and obj.tournament.tournament_type == 'knockout':
+            lbl = "Mata-Mata"
+        elif obj.stage == 'knockout':
+            lbl = "2ª Fase"
+        elif obj.tournament_id and obj.tournament.is_two_phase:
+            lbl = "1ª Fase"
+        else:
+            lbl = "Ranking"
+        return format_html('<span style="white-space: nowrap;">{}</span>', lbl)
+    stage_short.short_description = 'Etapa'
+    stage_short.admin_order_field = 'stage'
+
+    def phase_short(self, obj):
+        from django.utils.html import format_html
+        return format_html('<span style="white-space: nowrap;">{}</span>', obj.phase or '-')
+    phase_short.short_description = 'Fase'
+    phase_short.admin_order_field = 'phase'
+
+    list_display = ('match_name', 'is_friendly', 'stage_short', 'group_name', 'round_number', 'phase_short', 'quadra_info', 'agendamento_info', 'status', 'winner_display', 'tournament', 'category')
     list_filter = (
         ('club', admin.RelatedOnlyFieldListFilter),
         ('department', admin.RelatedOnlyFieldListFilter),

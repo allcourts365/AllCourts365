@@ -103,17 +103,21 @@
         {% for match in date_group.list %}
         <table>
             <tr class="match-info-row">
-                <td class="player-name" style="width: 70%;">
+                <td class="player-name" style="width: {% if tournament.sets_to_win == 3 %}55%{% else %}70%{% endif %};">
                     {{ match.scheduled_datetime|date:"H:i" }} · Jogo {{ match.match_number|default:match.id }} · {{ match.category.name }} · {{ match.phase|default:"Fase" }} · {{ match.court.name|default:"-" }}
                 </td>
-                <td style="width: 10%;">1º set</td>
-                <td style="width: 10%;">2º set</td>
-                <td style="width: 10%;">3º set</td>
+                <td style="width: {% if tournament.sets_to_win == 3 %}9%{% else %}10%{% endif %};">1º set</td>
+                <td style="width: {% if tournament.sets_to_win == 3 %}9%{% else %}10%{% endif %};">2º set</td>
+                <td style="width: {% if tournament.sets_to_win == 3 %}9%{% else %}10%{% endif %};">3º set</td>
+                {% if tournament.sets_to_win == 3 %}
+                <td style="width: 9%;">4º set</td>
+                <td style="width: 9%;">5º set</td>
+                {% endif %}
             </tr>
             <tr class="player-row">
                 <td class="player-name">
-                    {% if match.player_a %}
-                        {{ match.player_a.name }}
+                    {% if match.team_a or match.player_a %}
+                        {{ match.participant_a_name }}
                     {% else %}
                         A definir
                     {% endif %}
@@ -121,11 +125,15 @@
                 <td>{% if match.set1_a != None %}{{ match.set1_a }}{% endif %}</td>
                 <td>{% if match.set2_a != None %}{{ match.set2_a }}{% endif %}</td>
                 <td>{% if match.set3_a != None %}{{ match.set3_a }}{% endif %}</td>
+                {% if tournament.sets_to_win == 3 %}
+                <td>{% if match.set4_a != None %}{{ match.set4_a }}{% endif %}</td>
+                <td>{% if match.set5_a != None %}{{ match.set5_a }}{% endif %}</td>
+                {% endif %}
             </tr>
             <tr class="player-row">
                 <td class="player-name">
-                    {% if match.player_b %}
-                        {{ match.player_b.name }}
+                    {% if match.team_b or match.player_b %}
+                        {{ match.participant_b_name }}
                     {% else %}
                         A definir
                     {% endif %}
@@ -133,6 +141,10 @@
                 <td>{% if match.set1_b != None %}{{ match.set1_b }}{% endif %}</td>
                 <td>{% if match.set2_b != None %}{{ match.set2_b }}{% endif %}</td>
                 <td>{% if match.set3_b != None %}{{ match.set3_b }}{% endif %}</td>
+                {% if tournament.sets_to_win == 3 %}
+                <td>{% if match.set4_b != None %}{{ match.set4_b }}{% endif %}</td>
+                <td>{% if match.set5_b != None %}{{ match.set5_b }}{% endif %}</td>
+                {% endif %}
             </tr>
         </table>
         {% endfor %}

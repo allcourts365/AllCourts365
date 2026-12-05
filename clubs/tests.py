@@ -1018,6 +1018,121 @@ class CollectiveSportsArchitectureTests(TestCase):
         self.assertIn('Editar Dupla', html_cd)
         self.assertIn('Rafael Nadal', html_cd)
 
+        # 3. AJAX inline: listar opções, adicionar e remover participante direto no drawer da categoria
+        p2 = Player.objects.create(club=self.club, name='Novak Djokovic')
+        resp_opt = self.client.get(reverse('admin:clubs_knockouttournament_cat_options', args=[t.id, cat_s.id]))
+        self.assertEqual(resp_opt.status_code, 200)
+        opt_data = resp_opt.json()
+        self.assertTrue(opt_data['ok'])
+        self.assertTrue(any(it['name'] == 'Novak Djokovic' for it in opt_data['items']))
+        self.assertFalse(any(it['name'] == 'Rafael Nadal' for it in opt_data['items']))
+
+        resp_add = self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_add_participant', args=[t.id, cat_s.id]),
+            {'participant_id': p2.id, 'group_name': 'B', 'is_seed': '1'},
+        )
+        self.assertEqual(resp_add.status_code, 200)
+        add_data = resp_add.json()
+        self.assertTrue(add_data['ok'])
+        self.assertEqual(add_data['cat_count'], 2)
+        self.assertEqual(add_data['entry']['name'], 'Novak Djokovic')
+        self.assertEqual(add_data['entry']['group_name'], 'B')
+        self.assertTrue(add_data['entry']['is_seed'])
+        new_cp_id = add_data['entry']['cp_id']
+
+        resp_rem = self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_remove_participant', args=[t.id, cat_s.id, new_cp_id])
+        )
+        self.assertEqual(resp_rem.status_code, 200)
+        rem_data = resp_rem.json()
+        self.assertTrue(rem_data['ok'])
+        self.assertEqual(rem_data['cat_count'], 1)
+        self.assertFalse(CategoryPlayer.objects.filter(pk=new_cp_id).exists())
+
+        # 4. Cadastrar NOVO atleta e NOVA dupla na hora + editar badges (CS, Grupo, Pagamento)
+        resp_new_p = self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_add_participant', args=[t.id, cat_s.id]),
+            {'new_name': 'Carlos Alcaraz', 'group_name': 'C'},
+        )
+        self.assertEqual(resp_new_p.status_code, 200)
+        d_new_p = resp_new_p.json()
+        self.assertTrue(d_new_p['ok'])
+        self.assertEqual(d_new_p['entry']['name'], 'Carlos Alcaraz')
+        cp_alcaraz_id = d_new_p['entry']['cp_id']
+
+        resp_edit = self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_edit_participant', args=[t.id, cat_s.id, cp_alcaraz_id]),
+            {'is_seed': '1', 'group_name': 'A', 'payment_status': 'pending'},
+        )
+        self.assertEqual(resp_edit.status_code, 200)
+        ed = resp_edit.json()
+        self.assertTrue(ed['is_seed'])
+        self.assertEqual(ed['group_name'], 'A')
+        self.assertEqual(ed['payment_status'], 'pending')
+
+        # Volta pagamento para approved para poder gerar chave
+        self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_edit_participant', args=[t.id, cat_s.id, cp_alcaraz_id]),
+            {'payment_status': 'approved'},
+        )
+
+        # 5. Criar nova dupla sem atletas e montar o Elenco inline (adicionar + remover)
+        resp_new_d = self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_add_participant', args=[t.id, cat_d.id]),
+            {'new_name': 'Dupla Relâmpago'},
+        )
+        self.assertEqual(resp_new_d.status_code, 200)
+        d_new_d = resp_new_d.json()
+        self.assertTrue(d_new_d['ok'])
+        self.assertTrue(d_new_d['entry']['sub_missing'])
+        new_team_id = d_new_d['entry']['team_id']
+
+        resp_r_add = self.client.post(
+            reverse('admin:clubs_knockouttournament_team_roster_add', args=[t.id, new_team_id]),
+            {'new_player_name': 'Jannik Sinner'},
+        )
+        self.assertEqual(resp_r_add.status_code, 200)
+        r_data = resp_r_add.json()
+        self.assertTrue(r_data['ok'])
+        self.assertFalse(r_data['is_empty'])
+        self.assertIn('Jannik Sinner', r_data['summary_text'])
+        sinner_pid = r_data['members'][0]['player_id']
+
+        resp_r_rem = self.client.post(
+            reverse('admin:clubs_knockouttournament_team_roster_remove', args=[t.id, new_team_id, sinner_pid])
+        )
+        self.assertEqual(resp_r_rem.status_code, 200)
+        self.assertTrue(resp_r_rem.json()['is_empty'])
+
+        # 6. Gerar chave + listar e salvar placar/agendamento inline no drawer de Partidas
+        self.client.post(reverse('admin:clubs_knockouttournament_gerar_chaves', args=[t.id]))
+        resp_m_list = self.client.get(reverse('admin:clubs_knockouttournament_cat_matches', args=[t.id, cat_s.id]))
+        self.assertEqual(resp_m_list.status_code, 200)
+        m_data = resp_m_list.json()
+        self.assertTrue(m_data['ok'])
+        self.assertEqual(len(m_data['matches']), 1)
+        m_id = m_data['matches'][0]['id']
+
+        resp_m_save = self.client.post(
+            reverse('admin:clubs_knockouttournament_cat_match_save', args=[t.id, cat_s.id, m_id]),
+            {
+                'sets_a': '2',
+                'sets_b': '0',
+                'set1_a': '6',
+                'set1_b': '3',
+                'set2_a': '6',
+                'set2_b': '4',
+                'court_id': str(self.court.id),
+                'scheduled_local': '2026-06-10T18:30',
+            },
+        )
+        self.assertEqual(resp_m_save.status_code, 200)
+        ms = resp_m_save.json()
+        self.assertTrue(ms['ok'])
+        self.assertEqual(ms['matches'][0]['status'], 'completed')
+        self.assertEqual(ms['matches'][0]['winner_side'], 'a')
+        self.assertEqual(ms['matches'][0]['scheduled_local'], '2026-06-10T18:30')
+
     def test_manual_tournament_admin_buttons_knockout_and_ranking(self):
         from .models import KnockoutTournament, RankingTournament
         from datetime import date, time
