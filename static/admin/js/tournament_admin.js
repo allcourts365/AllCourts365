@@ -385,4 +385,52 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+
+    // ── Drawer full-width para Inscritos de cada Categoria no CategoryInline ──
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.cat-inscritos-toggle');
+        if (!btn) return;
+        e.preventDefault();
+
+        var tr = btn.closest('tr');
+        if (!tr) return;
+
+        var chev = btn.querySelector('.cat-chev');
+        var next = tr.nextElementSibling;
+        if (next && next.classList.contains('cat-inscritos-drawer-row')) {
+            var isHidden = (next.style.display === 'none');
+            next.style.display = isHidden ? '' : 'none';
+            if (chev) chev.textContent = isHidden ? '▴' : '▾';
+            btn.style.borderColor = isHidden ? 'rgba(59,130,246,.7)' : 'rgba(148,163,184,.32)';
+            btn.style.background = isHidden ? 'rgba(59,130,246,.22)' : 'rgba(148,163,184,.14)';
+            return;
+        }
+
+        var container = btn.parentElement;
+        var tpl = container ? container.querySelector('template.cat-inscritos-tpl') : null;
+        if (!tpl) return;
+
+        var drawerTr = document.createElement('tr');
+        drawerTr.className = 'cat-inscritos-drawer-row';
+        var td = document.createElement('td');
+        td.colSpan = Math.max(tr.cells.length, 10);
+        td.style.cssText = 'padding: 2px 10px 14px 10px !important; border-top: none !important; background: transparent !important; text-align: left;';
+        td.appendChild(tpl.content.cloneNode(true));
+        drawerTr.appendChild(td);
+
+        tr.parentNode.insertBefore(drawerTr, tr.nextSibling);
+        if (chev) chev.textContent = '▴';
+        btn.style.borderColor = 'rgba(59,130,246,.7)';
+        btn.style.background = 'rgba(59,130,246,.22)';
+    });
+
+    // ── Integra a barra de geração no rodapé da caixa CATEGORIAS ──
+    var catActionsBar = document.getElementById('ac-cat-actions-bar');
+    var catGroup = document.getElementById('categories-group');
+    if (catActionsBar && catGroup) {
+        var catModule = catGroup.querySelector('.tabular.inline-related fieldset.module') || catGroup.querySelector('.inline-related');
+        if (catModule) {
+            catModule.appendChild(catActionsBar);
+        }
+    }
 });

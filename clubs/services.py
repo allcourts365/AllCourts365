@@ -641,8 +641,9 @@ def generate_team_knockout_bracket(category, reset_existing=True):
         ).select_related('team').order_by('seed_number', 'id')
     )
     teams = [e.team for e in entries]
+    entity_lbl = "duplas" if category.modality == "duplas" else "equipes"
     if len(teams) < 2:
-        return False, f"Categoria '{category.name}' precisa de pelo menos 2 equipes confirmadas."
+        return False, f"Categoria '{category.name}' precisa de pelo menos 2 {entity_lbl} confirmadas."
 
     seeds = [e.team for e in entries if e.is_seed]
     unseeded = [t for t in teams if t not in seeds]
@@ -708,7 +709,7 @@ def generate_team_knockout_bracket(category, reset_existing=True):
                     nm.save()
         match.save()
 
-    return True, f"Chave coletiva gerada para '{category.name}' com {len(teams)} equipes ({num_rounds} fases)."
+    return True, f"Chave gerada para '{category.name}' com {len(teams)} {entity_lbl} ({num_rounds} fases)."
 
 
 @transaction.atomic
@@ -725,8 +726,9 @@ def generate_team_round_robin(category, reset_existing=True):
         ).select_related('team').order_by('id')
     )
     teams = [e.team for e in entries]
+    entity_lbl = "duplas" if category.modality == "duplas" else "equipes"
     if len(teams) < 2:
-        return False, f"Categoria '{category.name}' precisa de pelo menos 2 equipes confirmadas."
+        return False, f"Categoria '{category.name}' precisa de pelo menos 2 {entity_lbl} confirmadas."
 
     if reset_existing:
         Match.objects.filter(category=category, tournament=category.tournament).delete()
@@ -759,7 +761,179 @@ def generate_team_round_robin(category, reset_existing=True):
             created_count += 1
         rotation = [rotation[0]] + [rotation[-1]] + rotation[1:-1]
 
-    return True, f"Tabela coletiva gerada para '{category.name}': {created_count} partidas em {num_rounds} rodadas."
+    return True, f"Rodadas geradas para '{category.name}' ({len(teams)} {entity_lbl}): {created_count} partidas em {num_rounds} rodadas."
+
+
+@transaction.atomic
+def generate_individual_knockout_bracket(category, reset_existing=True):
+    """
+    Gera chaveamento eliminatório (mata-mata) para atletas individuais (Simples)
+    inscritos em uma Category (payment_status='approved'), respeitando cabeças de chave.
+    """
+    entries = list(
+        CategoryPlayer.objects.filter(
+            category=category,
+            player__isnull=False,
+            payment_status='approved',
+        )
+        .exclude(player__name__icontains='bye')
+        .exclude(player__name__icontains='folga')
+        .select_related('player')
+        .order_by('seed_number', 'id')
+    )
+    players = [e.player for e in entries]
+    if len(players) < 2:
+        return False, f"Categoria '{category.name}' precisa de pelo menos 2 atletas confirmados."
+
+    seeds = [e.player for e in entries if e.is_seed]
+    unseeded = [p for p in players if p not in seeds]
+    random.shuffle(unseeded)
+
+    bracket_size = 2 ** math.ceil(math.log2(max(2, len(players))))
+    padded = seeds + unseeded
+    while len(padded) < bracket_size:
+        padded.append(None)
+
+    seed_pattern = _seed_order(bracket_size)
+    slots = [padded[rank - 1] for rank in seed_pattern]
+
+    if reset_existing:
+        Match.objects.filter(category=category, tournament=category.tournament).delete()
+
+    num_rounds = int(math.log2(bracket_size))
+
+    def build_tree(round_num, max_rounds, match_pos, next_m):
+        m = Match.objects.create(
+            tournament=category.tournament,
+            category=category,
+            round_number=round_num,
+            phase=_phase_name(round_num, max_rounds),
+            next_match=next_m,
+            position_in_bracket=match_pos,
+            status='pending',
+        )
+        if round_num > 1:
+            build_tree(round_num - 1, max_rounds, match_pos * 2 - 1, m)
+            build_tree(round_num - 1, max_rounds, match_pos * 2, m)
+        return m
+
+    build_tree(num_rounds, num_rounds, 1, None)
+
+    r1_matches = list(
+        Match.objects.filter(
+            tournament=category.tournament,
+            category=category,
+            round_number=1,
+        ).order_by('position_in_bracket')
+    )
+
+    for i, match in enumerate(r1_matches):
+        p1 = slots[i * 2]
+        p2 = slots[i * 2 + 1]
+        match.player_a = p1
+        match.player_b = p2
+
+        if not p1 or not p2:
+            if not p1 and not p2:
+                match.status = 'cancelled'
+            else:
+                match.status = 'completed'
+                match.winner = p1 if p1 else p2
+                match.is_bye = True
+                if match.next_match:
+                    nm = match.next_match
+                    if match.position_in_bracket % 2 != 0:
+                        nm.player_a = match.winner
+                    else:
+                        nm.player_b = match.winner
+                    nm.save()
+        match.save()
+
+    return True, f"Chave individual gerada para '{category.name}' com {len(players)} atletas ({num_rounds} fases)."
+
+
+@transaction.atomic
+def generate_individual_round_robin(category, reset_existing=True):
+    """
+    Gera tabela todos-contra-todos (sistema de Berger) para atletas individuais (Simples)
+    inscritos em uma Category de torneio sazonal/ranking.
+    """
+    entries = list(
+        CategoryPlayer.objects.filter(
+            category=category,
+            player__isnull=False,
+            payment_status='approved',
+        )
+        .exclude(player__name__icontains='bye')
+        .exclude(player__name__icontains='folga')
+        .select_related('player')
+        .order_by('id')
+    )
+    players = [e.player for e in entries]
+    if len(players) < 2:
+        return False, f"Categoria '{category.name}' precisa de pelo menos 2 atletas confirmados."
+
+    if reset_existing:
+        Match.objects.filter(category=category, tournament=category.tournament).delete()
+
+    rotation = list(players)
+    random.shuffle(rotation)
+    if len(rotation) % 2 != 0:
+        rotation.append(None)
+
+    num_rounds = len(rotation) - 1
+    half = len(rotation) // 2
+    created_count = 0
+
+    for round_idx in range(1, num_rounds + 1):
+        for i in range(half):
+            p_a = rotation[i]
+            p_b = rotation[len(rotation) - 1 - i]
+            if p_a is None or p_b is None:
+                continue
+            if round_idx % 2 == 0 and i == 0:
+                p_a, p_b = p_b, p_a
+            Match.objects.create(
+                tournament=category.tournament,
+                category=category,
+                round_number=round_idx,
+                phase=f"Rodada {round_idx}",
+                player_a=p_a,
+                player_b=p_b,
+                status='pending',
+            )
+            created_count += 1
+        rotation = [rotation[0]] + [rotation[-1]] + rotation[1:-1]
+
+    return True, f"Rodadas geradas para '{category.name}' ({len(players)} atletas): {created_count} partidas em {num_rounds} rodadas."
+
+
+def generate_category_draw(category, reset_existing=True, skip_if_started=True):
+    """
+    Dispatcher unificado para gerar chaveamento (Eliminatório) ou rodadas/1ª fase (Sazonal)
+    para qualquer categoria (Simples, Duplas ou Equipes), a partir dos inscritos já cadastrados.
+    """
+    tournament = category.tournament
+    if skip_if_started and Match.objects.filter(category=category, status='completed', is_bye=False).exists():
+        return False, f"Categoria '{category.name}' ignorada: já possui jogos finalizados."
+
+    uses_team = (
+        category.modality in ('duplas', 'equipes')
+        or category.players.filter(team__isnull=False, payment_status='approved').exists()
+        or (getattr(tournament, 'is_team_based', False) and category.modality != 'simples')
+    )
+
+    if tournament.tournament_type == 'knockout':
+        if uses_team:
+            return generate_team_knockout_bracket(category, reset_existing=reset_existing)
+        return generate_individual_knockout_bracket(category, reset_existing=reset_existing)
+
+    # Torneio Sazonal / Ranking
+    if tournament.is_two_phase:
+        return generate_two_phase_group_stage(category, reset_existing=reset_existing)
+    if uses_team:
+        return generate_team_round_robin(category, reset_existing=reset_existing)
+    return generate_individual_round_robin(category, reset_existing=reset_existing)
 
 
 def _group_labels(num_groups):

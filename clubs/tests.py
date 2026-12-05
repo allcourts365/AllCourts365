@@ -1017,3 +1017,93 @@ class CollectiveSportsArchitectureTests(TestCase):
         html_cd = resp_cd.content.decode('utf-8')
         self.assertIn('Editar Dupla', html_cd)
         self.assertIn('Rafael Nadal', html_cd)
+
+    def test_manual_tournament_admin_buttons_knockout_and_ranking(self):
+        from .models import KnockoutTournament, RankingTournament
+        from datetime import date, time
+
+        self.club.weekday_open = time(8, 0)
+        self.club.weekday_close = time(22, 0)
+        self.club.saturday_open = time(8, 0)
+        self.club.saturday_close = time(22, 0)
+        self.club.sunday_open = time(8, 0)
+        self.club.sunday_close = time(22, 0)
+        self.club.save()
+
+        self.client.force_login(self.admin_user)
+
+        # Garante quadra de tênis/eliminatório vinculada ao esporte
+        tennis_dept = Department.objects.create(
+            club=self.club, name='Tênis Manual', sport_type='individual', is_active=True
+        )
+        Court.objects.create(
+            club=self.club, department=tennis_dept, name='Quadra Manual 1',
+            is_ranking_court=True, is_knockout_court=True, is_friendly_court=True,
+        )
+
+        # 1. Eliminatório manual (Simples + Duplas)
+        ko = KnockoutTournament.objects.create(
+            club=self.club,
+            department=tennis_dept,
+            name='Eliminatório Manual Misto',
+            tournament_type='knockout',
+            competition_type=['simples', 'duplas'],
+            scoring_system='sets_games',
+            set_format='3_super',
+            start_date=date(2026, 6, 6),
+            end_date=date(2026, 6, 7),
+            match_duration=60,
+        )
+        cat_ko_s = Category.objects.create(tournament=ko, modality='simples', name='A')
+        cat_ko_d = Category.objects.create(tournament=ko, modality='duplas', name='A')
+        players_ko = [Player.objects.create(club=self.club, name=f'Atleta KO {i}') for i in range(1, 5)]
+        for idx, p in enumerate(players_ko):
+            CategoryPlayer.objects.create(category=cat_ko_s, player=p, is_seed=(idx == 0), seed_number=(1 if idx == 0 else None))
+        teams_ko = [
+            Team.objects.create(club=self.club, department=tennis_dept, name=f'Dupla KO {i}', team_type='dupla')
+            for i in range(1, 5)
+        ]
+        for tm in teams_ko:
+            CategoryPlayer.objects.create(category=cat_ko_d, team=tm)
+
+        # Tela do torneio exibe botões rápidos
+        resp_ko_get = self.client.get(reverse('admin:clubs_knockouttournament_change', args=[ko.id]))
+        self.assertEqual(resp_ko_get.status_code, 200)
+        html_ko = resp_ko_get.content.decode('utf-8')
+        self.assertIn('Gerar Chaveamento', html_ko)
+        self.assertIn('Gerar Chave + Programação', html_ko)
+
+        # POST Gerar Chave + Programação gera chaves de Simples e Duplas + agenda jogos!
+        resp_ko_post = self.client.post(reverse('admin:clubs_knockouttournament_gerar_tudo', args=[ko.id]))
+        self.assertEqual(resp_ko_post.status_code, 302)
+        self.assertEqual(Match.objects.filter(category=cat_ko_s).count(), 3)
+        self.assertEqual(Match.objects.filter(category=cat_ko_d).count(), 3)
+        self.assertGreaterEqual(Match.objects.filter(tournament=ko, scheduled_datetime__isnull=False).count(), 4)
+
+        # 2. Sazonal (Pontos Corridos) manual (Simples + Duplas)
+        rk = RankingTournament.objects.create(
+            club=self.club,
+            department=tennis_dept,
+            name='Ranking Manual Misto',
+            tournament_type='ranking',
+            season_format='pontos_corridos',
+            competition_type=['simples', 'duplas'],
+            scoring_system='sets_games',
+            set_format='3_super',
+        )
+        cat_rk_s = Category.objects.create(tournament=rk, modality='simples', name='A')
+        cat_rk_d = Category.objects.create(tournament=rk, modality='duplas', name='A')
+        for p in players_ko:
+            CategoryPlayer.objects.create(category=cat_rk_s, player=p)
+        for tm in teams_ko:
+            CategoryPlayer.objects.create(category=cat_rk_d, team=tm)
+
+        resp_rk_get = self.client.get(reverse('admin:clubs_rankingtournament_change', args=[rk.id]))
+        self.assertEqual(resp_rk_get.status_code, 200)
+        self.assertIn('Gerar Rodadas', resp_rk_get.content.decode('utf-8'))
+
+        resp_rk_post = self.client.post(reverse('admin:clubs_rankingtournament_gerar_rodadas', args=[rk.id]))
+        self.assertEqual(resp_rk_post.status_code, 302)
+        # 4 participantes todos-contra-todos = 6 jogos cada categoria!
+        self.assertEqual(Match.objects.filter(category=cat_rk_s).count(), 6)
+        self.assertEqual(Match.objects.filter(category=cat_rk_d).count(), 6)

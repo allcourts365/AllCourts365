@@ -375,25 +375,25 @@ class CategoryInline(admin.TabularInline):
             )
 
         rows_html = []
-        for cp in entries:
+        for idx, cp in enumerate(entries, start=1):
             cp_url = reverse('admin:clubs_categoryplayer_change', args=[cp.pk])
             badges = []
             if cp.group_name:
                 badges.append(format_html(
-                    '<span style="padding:1px 6px;border-radius:4px;background:rgba(99,102,241,.22);'
+                    '<span style="padding:1px 7px;border-radius:4px;background:rgba(99,102,241,.22);'
                     'color:#a5b4fc;font-size:11px;font-weight:600;white-space:nowrap;">Grupo {}</span>',
                     cp.group_name,
                 ))
             if cp.is_seed:
                 seed_lbl = f'CS #{cp.seed_number}' if cp.seed_number else 'CS'
                 badges.append(format_html(
-                    '<span style="padding:1px 6px;border-radius:4px;background:rgba(245,158,11,.22);'
+                    '<span style="padding:1px 7px;border-radius:4px;background:rgba(245,158,11,.22);'
                     'color:#fbbf24;font-size:11px;font-weight:600;white-space:nowrap;">★ {}</span>',
                     seed_lbl,
                 ))
             if cp.payment_status and cp.payment_status != 'approved':
                 badges.append(format_html(
-                    '<span style="padding:1px 6px;border-radius:4px;background:rgba(239,68,68,.18);'
+                    '<span style="padding:1px 7px;border-radius:4px;background:rgba(239,68,68,.18);'
                     'color:#fca5a5;font-size:11px;white-space:nowrap;">{}</span>',
                     cp.get_payment_status_display(),
                 ))
@@ -407,41 +407,48 @@ class CategoryInline(admin.TabularInline):
                     members = [cp.team.captain.name]
                 if members:
                     sub_info = format_html(
-                        '<div style="font-size:11px;opacity:.72;margin-top:1px;">{}</div>',
+                        '<span style="font-size:12px;opacity:.75;">— {}</span>',
                         ', '.join(members),
                     )
                 else:
                     sub_info = mark_safe(
-                        '<div style="font-size:11px;color:#fbbf24;margin-top:1px;">⚠ Sem atletas vinculados</div>'
+                        '<span style="font-size:12px;color:#fbbf24;">⚠ Sem atletas vinculados</span>'
                     )
-                lbl_btn = 'Editar Dupla' if cp.team.team_type == 'dupla' else 'Editar Equipe'
+                is_dupla_ctx = (obj.modality == 'duplas' or cp.team.team_type == 'dupla')
+                lbl_btn = 'Editar Dupla' if is_dupla_ctx else 'Editar Equipe'
                 entity_link = format_html(
-                    '<a href="{}" style="font-size:11px;color:#38bdf8;text-decoration:none;white-space:nowrap;">{}</a>',
+                    '<a href="{}" style="padding:3px 9px;border-radius:5px;background:rgba(56,189,248,.14);'
+                    'border:1px solid rgba(56,189,248,.35);font-size:12px;font-weight:600;color:#38bdf8;'
+                    'text-decoration:none;white-space:nowrap;">✏ {}</a>',
                     team_url,
                     lbl_btn,
                 )
             elif cp.player_id:
                 player_url = reverse('admin:clubs_player_change', args=[cp.player_id])
                 entity_link = format_html(
-                    '<a href="{}" style="font-size:11px;color:#38bdf8;text-decoration:none;white-space:nowrap;">Atleta</a>',
+                    '<a href="{}" style="padding:3px 9px;border-radius:5px;background:rgba(56,189,248,.14);'
+                    'border:1px solid rgba(56,189,248,.35);font-size:12px;font-weight:600;color:#38bdf8;'
+                    'text-decoration:none;white-space:nowrap;">✏ Editar Atleta</a>',
                     player_url,
                 )
 
             badges_html = format_html_join(' ', '{}', ((b,) for b in badges))
             rows_html.append(format_html(
-                '<li style="display:flex;align-items:center;justify-content:space-between;gap:10px;'
-                'padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.07);">'
-                '<div style="min-width:0;">'
-                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
-                '<span style="font-weight:600;font-size:12px;">{}</span> {}'
-                '</div>'
-                '{}'
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;'
+                'padding:7px 14px;border-bottom:1px solid rgba(255,255,255,.07);width:100%;box-sizing:border-box;">'
+                '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1;">'
+                '<span style="font-size:11px;opacity:.5;min-width:22px;font-variant-numeric:tabular-nums;">#{}</span>'
+                '<span style="font-weight:600;font-size:13px;">{}</span>'
+                '{} {}'
                 '</div>'
                 '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">'
                 '{}'
-                '<a href="{}" style="font-size:11px;color:#93c5fd;text-decoration:none;white-space:nowrap;">Inscrição</a>'
+                '<a href="{}" style="padding:3px 9px;border-radius:5px;background:rgba(148,163,184,.14);'
+                'border:1px solid rgba(148,163,184,.3);font-size:12px;color:#cbd5e1;'
+                'text-decoration:none;white-space:nowrap;">⚙ Inscrição</a>'
                 '</div>'
-                '</li>',
+                '</div>',
+                idx,
                 cp.participant_name,
                 badges_html,
                 sub_info,
@@ -451,28 +458,37 @@ class CategoryInline(admin.TabularInline):
 
         items_markup = format_html_join('', '{}', ((r,) for r in rows_html))
         return format_html(
-            '<div style="min-width:260px;">'
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
-            '<details style="flex:1;min-width:210px;">'
-            '<summary style="cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;'
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">'
+            '<button type="button" class="cat-inscritos-toggle" data-cat-id="{}" '
+            'style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;'
             'padding:4px 10px;border-radius:6px;background:rgba(148,163,184,.14);'
-            'border:1px solid rgba(148,163,184,.3);font-size:12px;font-weight:600;user-select:none;">'
-            '👥 {} inscrito(s) <span style="opacity:.75;">▾</span>'
-            '</summary>'
-            '<ul style="list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow-y:auto;'
-            'border:1px solid rgba(148,163,184,.25);border-radius:6px;background:rgba(15,23,42,.45);">'
-            '{}'
-            '</ul>'
-            '</details>'
+            'border:1px solid rgba(148,163,184,.32);color:inherit;font-size:12px;font-weight:600;white-space:nowrap;">'
+            '👥 {} inscrito(s) <span class="cat-chev" style="opacity:.75;">▾</span>'
+            '</button>'
             '<a href="{}" style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;'
             'background:rgba(59,130,246,.2);border:1px solid rgba(59,130,246,.45);color:#60a5fa;'
-            'font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;align-self:flex-start;">'
+            'font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;">'
             '✏ Gerenciar</a>'
+            '<template class="cat-inscritos-tpl">'
+            '<div style="width:100%;box-sizing:border-box;border:1px solid rgba(148,163,184,.28);'
+            'border-left:3px solid #3b82f6;border-radius:8px;background:rgba(15,23,42,.55);overflow:hidden;">'
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;'
+            'padding:7px 14px;background:rgba(59,130,246,.12);border-bottom:1px solid rgba(148,163,184,.2);">'
+            '<span style="font-size:12px;font-weight:700;color:#93c5fd;">👥 Inscritos — {} ({})</span>'
+            '<a href="{}" style="font-size:12px;font-weight:600;color:#60a5fa;text-decoration:none;">'
+            '✏ Abrir gerenciamento completo →</a>'
             '</div>'
+            '<div>{}</div>'
+            '</div>'
+            '</template>'
             '</div>',
+            obj.pk,
             total,
-            items_markup,
             cat_url,
+            f"{obj.get_modality_display()} - {obj.name}",
+            total,
+            cat_url,
+            items_markup,
         )
     inscritos_panel.short_description = "Inscritos (Clique para listar / editar)"
 
@@ -481,12 +497,150 @@ class TournamentFeeInline(admin.TabularInline):
     extra = 1
 
 class TournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
+    change_form_template = 'admin/clubs/tournament/change_form.html'
+
     class Media:
         js = ('admin/js/tournament_admin.js',)
     list_display = ('name', 'club', 'tournament_type', 'is_active', 'is_finished')
     list_filter = (('club', admin.RelatedOnlyFieldListFilter), 'tournament_type', 'is_active')
     search_fields = ('name',)
     inlines = [CategoryInline, TournamentFeeInline]
+
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        info = self.opts.app_label, self.opts.model_name
+        custom_urls = [
+            path(
+                '<path:object_id>/gerar-chaves/',
+                self.admin_site.admin_view(self._view_gerar_chaves),
+                name='%s_%s_gerar_chaves' % info,
+            ),
+            path(
+                '<path:object_id>/gerar-programacao/',
+                self.admin_site.admin_view(self._view_gerar_programacao),
+                name='%s_%s_gerar_programacao' % info,
+            ),
+            path(
+                '<path:object_id>/gerar-tudo/',
+                self.admin_site.admin_view(self._view_gerar_chaves_e_programacao),
+                name='%s_%s_gerar_tudo' % info,
+            ),
+            path(
+                '<path:object_id>/gerar-rodadas/',
+                self.admin_site.admin_view(self._view_gerar_rodadas),
+                name='%s_%s_gerar_rodadas' % info,
+            ),
+            path(
+                '<path:object_id>/gerar-segunda-fase/',
+                self.admin_site.admin_view(self._view_gerar_segunda_fase),
+                name='%s_%s_gerar_segunda_fase' % info,
+            ),
+        ]
+        return custom_urls + urls
+
+    def _get_scoped_tournament_or_redirect(self, request, object_id):
+        from django.shortcuts import redirect
+        from django.urls import reverse
+        info = self.opts.app_label, self.opts.model_name
+        change_url = reverse('admin:%s_%s_change' % info, args=[object_id])
+        if request.method != 'POST':
+            return None, redirect(change_url)
+        obj = self.get_queryset(request).filter(pk=object_id).first()
+        if not obj or not self.has_change_permission(request, obj):
+            messages.error(request, 'Você não tem permissão para executar esta ação neste torneio.')
+            return None, redirect(reverse('admin:%s_%s_changelist' % info))
+        return obj, redirect(change_url)
+
+    def _run_draw_for_tournament(self, request, tournament):
+        from .services import generate_category_draw
+        cats = list(tournament.categories.all())
+        if not cats:
+            messages.warning(request, 'Cadastre pelo menos uma categoria com inscritos antes de gerar.')
+            return False
+        any_ok = False
+        for cat in cats:
+            ok, msg = generate_category_draw(cat, reset_existing=True, skip_if_started=True)
+            if ok:
+                any_ok = True
+                messages.success(request, msg)
+            else:
+                messages.warning(request, msg)
+        return any_ok
+
+    def _view_gerar_chaves(self, request, object_id):
+        obj, resp = self._get_scoped_tournament_or_redirect(request, object_id)
+        if obj is not None:
+            self._run_draw_for_tournament(request, obj)
+        return resp
+
+    def _view_gerar_programacao(self, request, object_id):
+        from .scheduling import generate_knockout_schedule
+        obj, resp = self._get_scoped_tournament_or_redirect(request, object_id)
+        if obj is not None:
+            ok, msg = generate_knockout_schedule(obj.pk, reset_pending=True)
+            if ok:
+                messages.success(request, f'Programação gerada — {msg}')
+            else:
+                messages.warning(request, msg)
+        return resp
+
+    def _view_gerar_chaves_e_programacao(self, request, object_id):
+        from .scheduling import generate_knockout_schedule
+        obj, resp = self._get_scoped_tournament_or_redirect(request, object_id)
+        if obj is not None:
+            any_ok = self._run_draw_for_tournament(request, obj)
+            if any_ok or Match.objects.filter(tournament=obj, status='pending').exists():
+                ok_s, msg_s = generate_knockout_schedule(obj.pk, reset_pending=True)
+                if ok_s:
+                    messages.success(request, f'Programação gerada — {msg_s}')
+                else:
+                    messages.warning(request, msg_s)
+        return resp
+
+    def _view_gerar_rodadas(self, request, object_id):
+        obj, resp = self._get_scoped_tournament_or_redirect(request, object_id)
+        if obj is not None:
+            self._run_draw_for_tournament(request, obj)
+        return resp
+
+    def _view_gerar_segunda_fase(self, request, object_id):
+        from .services import generate_second_phase_knockout
+        obj, resp = self._get_scoped_tournament_or_redirect(request, object_id)
+        if obj is not None:
+            if not obj.is_two_phase:
+                messages.warning(request, f"{obj.name}: não está configurado como 'Duas Fases'.")
+            else:
+                cats = list(obj.categories.all())
+                if not cats:
+                    messages.warning(request, 'Nenhuma categoria cadastrada neste torneio.')
+                for cat in cats:
+                    ok, msg = generate_second_phase_knockout(cat, reset_existing=True, require_group_complete=True)
+                    if ok:
+                        messages.success(request, msg)
+                    else:
+                        messages.warning(request, msg)
+        return resp
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        from django.urls import reverse
+        extra_context = extra_context or {}
+        obj = self.get_queryset(request).filter(pk=object_id).first()
+        if obj is not None:
+            info = self.opts.app_label, self.opts.model_name
+            extra_context['tournament_action_urls'] = {
+                'gerar_chaves': reverse('admin:%s_%s_gerar_chaves' % info, args=[obj.pk]),
+                'gerar_programacao': reverse('admin:%s_%s_gerar_programacao' % info, args=[obj.pk]),
+                'gerar_tudo': reverse('admin:%s_%s_gerar_tudo' % info, args=[obj.pk]),
+                'gerar_rodadas': reverse('admin:%s_%s_gerar_rodadas' % info, args=[obj.pk]),
+                'gerar_segunda_fase': reverse('admin:%s_%s_gerar_segunda_fase' % info, args=[obj.pk]),
+            }
+            extra_context['tournament_quick_stats'] = {
+                'categories_count': obj.categories.count(),
+                'participants_count': CategoryPlayer.objects.filter(category__tournament=obj, payment_status='approved').count(),
+                'matches_count': Match.objects.filter(tournament=obj, is_bye=False).exclude(status='cancelled').count(),
+            }
+        return super().change_view(request, object_id, form_url=form_url, extra_context=extra_context)
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -588,19 +742,16 @@ class RankingTournamentAdmin(TournamentAdmin):
     form = RankingTournamentForm
     actions = ['gerar_tabela_primeira_fase', 'gerar_segunda_fase_mata_mata']
 
-    @admin.action(description="Gerar / Regerar 1ª Fase (Grupos / Rodadas todos-contra-todos)")
+    @admin.action(description="Gerar / Regerar Rodadas / 1ª Fase (Simples / Duplas / Equipes)")
     def gerar_tabela_primeira_fase(self, request, queryset):
-        from .services import generate_team_round_robin, generate_two_phase_group_stage, generate_doubles_round_robin
+        from .services import generate_category_draw
         for tournament in queryset:
-            for cat in tournament.categories.all():
-                if tournament.is_two_phase:
-                    ok, msg = generate_two_phase_group_stage(cat, reset_existing=True)
-                elif cat.modality == 'duplas':
-                    ok, msg = generate_team_round_robin(cat, reset_existing=True)
-                elif tournament.is_team_based or cat.modality == 'equipes':
-                    ok, msg = generate_team_round_robin(cat, reset_existing=True)
-                else:
-                    ok, msg = False, f"Categoria '{cat.name}': para ranking individual padrão, utilize o upload da planilha."
+            cats = list(tournament.categories.all())
+            if not cats:
+                messages.warning(request, f"{tournament.name}: nenhuma categoria cadastrada.")
+                continue
+            for cat in cats:
+                ok, msg = generate_category_draw(cat, reset_existing=True, skip_if_started=True)
                 if ok:
                     messages.success(request, f"{tournament.name}: {msg}")
                 else:
@@ -1067,11 +1218,7 @@ class RankingTournamentAdmin(TournamentAdmin):
             messages.error(request, f"Erro ao processar planilha de histórico: {str(e)}")
 
 @admin.register(KnockoutTournament)
-class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
-    class Media:
-        js = ('admin/js/tournament_admin.js',)
-    inlines = [CategoryInline, TournamentFeeInline]
-
+class KnockoutTournamentAdmin(TournamentAdmin):
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)
         initial['allow_player_scheduling'] = False
@@ -1079,10 +1226,7 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
         return initial
 
     def get_queryset(self, request):
-        qs = super().get_queryset(request).filter(tournament_type='knockout')
-        if request.user.is_superuser:
-            return qs
-        return qs.filter(club__administrators=request.user).distinct()
+        return super().get_queryset(request).filter(tournament_type='knockout')
 
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
@@ -1141,17 +1285,18 @@ class KnockoutTournamentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
             return instance
 
     form = KnockoutForm
-    actions = ['refazer_programacao', 'gerar_chave_equipes']
+    actions = ['gerar_chave_equipes', 'refazer_programacao']
 
-    @admin.action(description="Gerar chave eliminatória para Equipes inscritas")
+    @admin.action(description="Gerar chaveamento para inscritos (Simples / Duplas / Equipes)")
     def gerar_chave_equipes(self, request, queryset):
-        from .services import generate_team_knockout_bracket
+        from .services import generate_category_draw
         for tournament in queryset:
-            if not tournament.is_team_based:
-                messages.warning(request, f"{tournament.name}: não está configurado como competição de Equipes.")
+            cats = list(tournament.categories.all())
+            if not cats:
+                messages.warning(request, f"{tournament.name}: nenhuma categoria cadastrada.")
                 continue
-            for cat in tournament.categories.all():
-                ok, msg = generate_team_knockout_bracket(cat, reset_existing=True)
+            for cat in cats:
+                ok, msg = generate_category_draw(cat, reset_existing=True, skip_if_started=True)
                 if ok:
                     messages.success(request, f"{tournament.name}: {msg}")
                 else:
@@ -1634,7 +1779,8 @@ class CategoryPlayerInline(admin.TabularInline):
             if not members and obj.team.captain_id:
                 members = [obj.team.captain.name]
             members_txt = ', '.join(members) if members else '⚠ Sem atletas'
-            lbl = 'Editar Dupla' if obj.team.team_type == 'dupla' else 'Editar Equipe'
+            is_dupla_ctx = (obj.category_id and obj.category.modality == 'duplas') or obj.team.team_type == 'dupla'
+            lbl = 'Editar Dupla' if is_dupla_ctx else 'Editar Equipe'
             return format_html(
                 '<div style="font-size:12px;">'
                 '<a href="{}" style="font-weight:600;color:#38bdf8;text-decoration:none;">✏ {}</a>'
