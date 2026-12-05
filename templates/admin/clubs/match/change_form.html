@@ -1,0 +1,218 @@
+{% extends "admin/change_form.html" %}
+
+{% block after_field_sets %}
+{{ block.super }}
+
+{% if sumula_teams %}
+<fieldset class="module aligned" style="margin-top: 16px;">
+    <h2>Súmula da Partida — Estatísticas por Equipe</h2>
+    <div class="description" style="padding: 10px 14px; font-size: 0.85rem; opacity: 0.85;">
+        Clique em uma das duas equipes do confronto para exibir os atletas e preencher gols/pontos, assistências e cartões. As alterações são gravadas ao clicar em <strong>Salvar</strong>.
+    </div>
+
+    <input type="hidden" name="has_sumula_form" value="1">
+
+    <style>
+        .ac-sumula-tabs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            padding: 12px 14px 14px;
+        }
+        .ac-sumula-team-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color, #334155);
+            background: var(--darkened-bg, rgba(255,255,255,0.03));
+            color: var(--body-fg, #fff);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-align: left;
+            transition: border-color 0.15s, background 0.15s, transform 0.1s;
+        }
+        .ac-sumula-team-btn:hover {
+            border-color: var(--link-fg, #60a5fa);
+        }
+        .ac-sumula-team-btn.active {
+            border-color: var(--link-fg, #38bdf8);
+            background: rgba(56, 189, 248, 0.14);
+        }
+        .ac-sumula-team-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .ac-sumula-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid var(--border-color, #475569);
+        }
+        .ac-sumula-badge {
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--link-fg, #38bdf8);
+            white-space: nowrap;
+        }
+        .ac-sumula-panel {
+            display: none;
+            padding: 0 14px 16px;
+        }
+        .ac-sumula-panel.open {
+            display: block;
+        }
+        .ac-sumula-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .ac-sumula-table th,
+        .ac-sumula-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--hairline-color, rgba(255,255,255,0.08));
+            vertical-align: middle;
+        }
+        .ac-sumula-table th {
+            text-align: left;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            opacity: 0.8;
+        }
+        .ac-sumula-table th.num,
+        .ac-sumula-table td.num {
+            text-align: center;
+            width: 120px;
+        }
+        .ac-sumula-num-input {
+            width: 68px !important;
+            text-align: center;
+            padding: 5px 6px !important;
+        }
+    </style>
+
+    <div class="ac-sumula-tabs">
+        {% for t in sumula_teams %}
+        <button type="button"
+                class="ac-sumula-team-btn"
+                id="sumula-btn-{{ t.team.id }}"
+                onclick="toggleSumulaTeam({{ t.team.id }})">
+            <span class="ac-sumula-team-meta">
+                {% if t.team.logo %}
+                    <img src="{{ t.team.logo.url }}" alt="" class="ac-sumula-logo">
+                {% endif %}
+                <span>
+                    {{ t.team.name }}<br>
+                    <small style="font-weight: 400; opacity: 0.75;">{{ t.athletes|length }} atleta(s) — clique para abrir</small>
+                </span>
+            </span>
+            <span class="ac-sumula-badge" id="sumula-total-{{ t.team.id }}">
+                {{ t.total_goals }} gol(s)/pt(s)
+            </span>
+        </button>
+        {% endfor %}
+    </div>
+
+    {% for t in sumula_teams %}
+    <div class="ac-sumula-panel" id="sumula-panel-{{ t.team.id }}">
+        <div style="overflow-x: auto;">
+            <table class="ac-sumula-table">
+                <thead>
+                    <tr>
+                        <th>Atleta — {{ t.team.name }}</th>
+                        <th class="num">Gols / Pontos</th>
+                        <th class="num">Assistências</th>
+                        <th class="num">Cartões Amarelos</th>
+                        <th class="num">Cartões Vermelhos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in t.athletes %}
+                    <tr>
+                        <td>
+                            <input type="hidden" name="sumula_entries" value="{{ t.team.id }}_{{ row.player.id }}">
+                            {% if row.jersey_number %}
+                                <strong style="margin-right: 6px; opacity: 0.85;">#{{ row.jersey_number }}</strong>
+                            {% endif %}
+                            <strong>{{ row.player.name }}</strong>
+                            {% if row.role_label %}
+                                <small style="opacity: 0.7; margin-left: 6px;">({{ row.role_label }})</small>
+                            {% endif %}
+                        </td>
+                        <td class="num">
+                            <input type="number" min="0" max="999"
+                                   class="ac-sumula-num-input sumula-goal-input"
+                                   data-team-id="{{ t.team.id }}"
+                                   name="sumula_goals_{{ t.team.id }}_{{ row.player.id }}"
+                                   value="{{ row.goals }}"
+                                   oninput="recalcSumulaTeam({{ t.team.id }})">
+                        </td>
+                        <td class="num">
+                            <input type="number" min="0" max="999"
+                                   class="ac-sumula-num-input"
+                                   name="sumula_assists_{{ t.team.id }}_{{ row.player.id }}"
+                                   value="{{ row.assists }}">
+                        </td>
+                        <td class="num">
+                            <input type="number" min="0" max="10"
+                                   class="ac-sumula-num-input"
+                                   name="sumula_yellow_{{ t.team.id }}_{{ row.player.id }}"
+                                   value="{{ row.yellow_cards }}">
+                        </td>
+                        <td class="num">
+                            <input type="number" min="0" max="10"
+                                   class="ac-sumula-num-input"
+                                   name="sumula_red_{{ t.team.id }}_{{ row.player.id }}"
+                                   value="{{ row.red_cards }}">
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; opacity: 0.7; padding: 14px;">
+                            Nenhum atleta cadastrado no elenco desta equipe.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endfor %}
+
+    <script>
+    function toggleSumulaTeam(teamId) {
+        var panel = document.getElementById('sumula-panel-' + teamId);
+        var btn = document.getElementById('sumula-btn-' + teamId);
+        if (!panel || !btn) return;
+        var wasOpen = panel.classList.contains('open');
+        document.querySelectorAll('.ac-sumula-panel').forEach(function(p) { p.classList.remove('open'); });
+        document.querySelectorAll('.ac-sumula-team-btn').forEach(function(b) { b.classList.remove('active'); });
+        if (!wasOpen) {
+            panel.classList.add('open');
+            btn.classList.add('active');
+        }
+    }
+
+    function recalcSumulaTeam(teamId) {
+        var inputs = document.querySelectorAll('.sumula-goal-input[data-team-id="' + teamId + '"]');
+        var total = 0;
+        inputs.forEach(function(inp) {
+            var v = parseInt(inp.value, 10);
+            if (!isNaN(v) && v > 0) total += v;
+        });
+        var badge = document.getElementById('sumula-total-' + teamId);
+        if (badge) {
+            badge.textContent = total + ' gol(s)/pt(s)';
+        }
+    }
+    </script>
+</fieldset>
+{% endif %}
+{% endblock %}

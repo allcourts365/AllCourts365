@@ -315,7 +315,7 @@
                     </div>
                     <div class="info-item">
                         <label style="color: #777; display: block; font-size: 0.8rem; text-transform: uppercase; font-weight: 600; margin-bottom: 5px;">Formato de Jogo</label>
-                        <span style="color: #333; font-weight: 600; font-size: 1.1rem;">{{ tournament.get_set_format_display }}</span>
+                        <span style="color: #333; font-weight: 600; font-size: 1.1rem;">{% if tournament.set_format %}{{ tournament.get_set_format_display }}{% else %}{{ tournament.get_scoring_system_display }}{% endif %}</span>
                     </div>
                     <div class="info-item">
                         <label style="color: #777; display: block; font-size: 0.8rem; text-transform: uppercase; font-weight: 600; margin-bottom: 5px;">Status</label>
@@ -483,17 +483,29 @@
 
 <!-- Tab: Inscritos -->
 <div id="tab-inscritos" class="tab-content">
-    <div style="margin-bottom: 20px;">
+    <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <h3 style="color: var(--title-color, #fff); font-size: 1.2rem; margin: 0;">Início: {{ tournament.start_date|date:"d/m/Y" }}</h3>
+        {% if show_modalities %}
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            {% for mg in modality_groups %}
+            <button type="button" class="ko-mod-pill-insc {% if forloop.first %}active{% endif %}" onclick="switchKoModality('insc', '{{ mg.key }}', this)" style="padding: 8px 18px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+                {{ mg.label }} ({{ mg.categories|length }})
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
     
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
         {% for cat in categories %}
-        <div class="glass-card" style="padding: 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 15px; position: relative; border: 1px solid rgba(255,255,255,0.1);">
+        <div class="glass-card ko-insc-card" data-modality="{{ cat.modality }}" style="padding: 20px; border-radius: 12px; display: {% if show_modalities and cat.modality != modality_groups.0.key %}none{% else %}flex{% endif %}; flex-direction: column; gap: 15px; position: relative; border: 1px solid rgba(255,255,255,0.1);">
             
             <!-- Top Section -->
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-                <h3 style="color: var(--title-color, #fff); font-size: 1.1rem; margin: 0; font-weight: 700; line-height: 1.3;">{{ cat.name }}</h3>
+                <div>
+                    {% if show_modalities %}<div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--highlight-color); font-weight: 800; margin-bottom: 3px;">{{ cat.get_modality_display }}</div>{% endif %}
+                    <h3 style="color: var(--title-color, #fff); font-size: 1.1rem; margin: 0; font-weight: 700; line-height: 1.3;">{{ cat.name }}</h3>
+                </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start;">
                     <span style="background: rgba(255,255,255,0.1); color: var(--subtitle-color, #ccc); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px;">{{ cat.players.count }} inscritos</span>
                     
@@ -531,11 +543,20 @@
     </div>
     {% else %}
     <div style="text-align: center; margin-bottom: 20px;">
-        <h3 style="color: var(--title-color, #fff);">Selecione a Categoria</h3>
+        <h3 style="color: var(--title-color, #fff); margin-bottom: 14px;">{% if show_modalities %}Selecione a Modalidade e a Categoria{% else %}Selecione a Categoria{% endif %}</h3>
+        {% if show_modalities %}
+        <div style="display: inline-flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+            {% for mg in modality_groups %}
+            <button type="button" class="ko-mod-pill-chaves {% if forloop.first %}active{% endif %}" onclick="switchKoModality('chaves', '{{ mg.key }}', this)" style="padding: 9px 22px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.92rem; cursor: pointer;">
+                {{ mg.label }} ({{ mg.categories|length }})
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
     <div class="ko-category-grid">
         {% for cat in categories %}
-        <a href="{% url 'clubs:knockout_bracket' club.id tournament.id cat.id %}" class="ko-category-card glass-card">
+        <a href="{% url 'clubs:knockout_bracket' club.id tournament.id cat.id %}" class="ko-category-card glass-card ko-chaves-card" data-modality="{{ cat.modality }}" {% if show_modalities and cat.modality != modality_groups.0.key %}style="display: none;"{% endif %}>
             <div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center;">
                     {% if cat.is_finished %}
@@ -604,7 +625,7 @@
                 <div class="schedule-item">
                     <div class="schedule-item-header">
                         <div>
-                            Jogo {{ match.match_number|default:match.id }} &bull; {{ match.scheduled_datetime|date:"H:i" }} &bull; {{ match.category.name }} &bull; {{ match.phase|default:"Fase" }}
+                            Jogo {{ match.match_number|default:match.id }} &bull; {{ match.scheduled_datetime|date:"H:i" }}{% if show_modalities and match.category %} &bull; {{ match.category.get_modality_display }}{% endif %} &bull; {{ match.category.name }} &bull; {{ match.phase|default:"Fase" }}
                         </div>
                         <div class="status-tag">{% if match.status == 'completed' %}Encerrado{% else %}Agendado{% endif %}</div>
                     </div>
@@ -612,30 +633,38 @@
                     
                     <div class="schedule-player-row">
                         <div class="player-name">
-                            {% if match.player_a %}
-                                {{ match.player_a.name }}
+                            {% if match.team_a or match.player_a %}
+                                {{ match.participant_a_name }}
                             {% else %}
                                 A definir
                             {% endif %}
                         </div>
                         <div class="player-score">
-                            {% if match.set1_a != None %}<div class="score-box">{{ match.set1_a }}</div>{% endif %}
-                            {% if match.set2_a != None %}<div class="score-box">{{ match.set2_a }}</div>{% endif %}
-                            {% if match.set3_a != None %}<div class="score-box">{{ match.set3_a }}</div>{% endif %}
+                            {% if tournament.is_direct_score and match.score_a != None %}
+                                <div class="score-box">{{ match.score_a }}</div>
+                            {% else %}
+                                {% if match.set1_a != None %}<div class="score-box">{{ match.set1_a }}</div>{% endif %}
+                                {% if match.set2_a != None %}<div class="score-box">{{ match.set2_a }}</div>{% endif %}
+                                {% if match.set3_a != None %}<div class="score-box">{{ match.set3_a }}</div>{% endif %}
+                            {% endif %}
                         </div>
                     </div>
                     <div class="schedule-player-row">
                         <div class="player-name">
-                            {% if match.player_b %}
-                                {{ match.player_b.name }}
+                            {% if match.team_b or match.player_b %}
+                                {{ match.participant_b_name }}
                             {% else %}
                                 A definir
                             {% endif %}
                         </div>
                         <div class="player-score">
-                            {% if match.set1_b != None %}<div class="score-box">{{ match.set1_b }}</div>{% endif %}
-                            {% if match.set2_b != None %}<div class="score-box">{{ match.set2_b }}</div>{% endif %}
-                            {% if match.set3_b != None %}<div class="score-box">{{ match.set3_b }}</div>{% endif %}
+                            {% if tournament.is_direct_score and match.score_b != None %}
+                                <div class="score-box">{{ match.score_b }}</div>
+                            {% else %}
+                                {% if match.set1_b != None %}<div class="score-box">{{ match.set1_b }}</div>{% endif %}
+                                {% if match.set2_b != None %}<div class="score-box">{{ match.set2_b }}</div>{% endif %}
+                                {% if match.set3_b != None %}<div class="score-box">{{ match.set3_b }}</div>{% endif %}
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -711,9 +740,9 @@
             <div style="display: flex; flex-direction: column;">
                 {% for cp in cat.players.all %}
                 <div style="padding: 12px 0; border-bottom: 1px solid #e2e8f0; {% if forloop.last %}border-bottom: none;{% endif %}">
-                    <div style="font-size: 1rem; font-weight: 600; color: #0f172a; margin-bottom: 2px;">{{ cp.player.name }}</div>
+                    <div style="font-size: 1rem; font-weight: 600; color: #0f172a; margin-bottom: 2px;">{{ cp.participant_name }}</div>
                     <div style="font-size: 0.85rem; color: #64748b;">
-                        {% if cp.player.club %}{{ cp.player.club.name }}{% else %}-{% endif %}
+                        {% if cp.team %}{% if cp.team.captain %}Capitão: {{ cp.team.captain.name }} • {% endif %}{{ cp.team.club.name }}{% elif cp.player and cp.player.club %}{{ cp.player.club.name }}{% else %}-{% endif %}
                     </div>
                 </div>
                 {% empty %}
@@ -727,6 +756,20 @@
 </div>
 {% endfor %}
 
-
-
+<script>
+function switchKoModality(scope, modKey, btnEl) {
+    document.querySelectorAll('.ko-mod-pill-' + scope).forEach(b => {
+        b.style.background = 'rgba(255,255,255,0.06)';
+        b.style.borderColor = 'rgba(255,255,255,0.2)';
+    });
+    if (btnEl) {
+        btnEl.style.background = 'var(--highlight-color)';
+        btnEl.style.borderColor = 'var(--highlight-color)';
+    }
+    const cardSelector = scope === 'insc' ? '.ko-insc-card' : '.ko-chaves-card';
+    document.querySelectorAll(cardSelector).forEach(card => {
+        card.style.display = (card.getAttribute('data-modality') === modKey) ? 'flex' : 'none';
+    });
+}
+</script>
 {% endblock %}

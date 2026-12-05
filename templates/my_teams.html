@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Meus Times - AllCourts365{% endblock %}
+
+{% block extra_head %}
+<style>
+    .teams-shell {
+        width: 100%;
+        margin: 10px auto 50px;
+        padding: 0;
+    }
+    .teams-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+    .teams-header h1 {
+        margin: 0;
+        font-size: 1.8rem;
+        color: var(--title-color, #fff);
+    }
+    .teams-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 20px;
+    }
+    .team-card {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        padding: 20px;
+        backdrop-filter: blur(12px);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .team-card-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .team-shield {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        object-fit: cover;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        color: var(--highlight-color, #ffb347);
+        flex-shrink: 0;
+    }
+    .team-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(255, 179, 71, 0.16);
+        color: #ffb347;
+        border: 1px solid rgba(255, 179, 71, 0.35);
+    }
+    .roster-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .roster-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: 0.88rem;
+    }
+    .invite-box {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+    .ac-input, .ac-select {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(15, 23, 42, 0.85);
+        color: #fff;
+        font-size: 0.9rem;
+    }
+    .ac-btn-sm {
+        padding: 7px 12px;
+        border-radius: 9px;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+    }
+    .ac-btn-primary {
+        background: var(--highlight-color, #ffb347);
+        color: #0f172a;
+    }
+    .ac-btn-ghost {
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .ac-btn-whatsapp {
+        background: #25D366;
+        color: #0b141a;
+    }
+    .ac-btn-danger {
+        background: rgba(239, 68, 68, 0.18);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="teams-shell">
+    <nav class="ac-breadcrumbs" aria-label="Navegação">
+        <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do Atleta</span></a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <span class="ac-bc-current">Meus Times</span>
+    </nav>
+
+    <div class="teams-header">
+        <div>
+            <h1><i class="fas fa-users" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Meus Times</h1>
+            <p style="margin: 4px 0 0; color: var(--subtitle-color, #cbd5e1); font-size: 0.92rem;">
+                Crie sua equipe, gerencie o elenco e desafie outros times em amistosos ou campeonatos coletivos.
+            </p>
+        </div>
+        <a href="{% url 'clubs:friendly_matches' %}" class="ac-btn-sm ac-btn-primary" style="padding: 10px 16px; font-size: 0.9rem;">
+            <i class="fas fa-handshake"></i> Ir para Amistosos
+        </a>
+    </div>
+
+    {% if my_clubs %}
+    <div class="glass-card" style="margin-bottom: 28px; padding: 20px;">
+        <h3 style="margin: 0 0 14px; font-size: 1.05rem;">
+            <i class="fas fa-plus-circle" style="color: var(--highlight-color, #ffb347); margin-right: 6px;"></i>Criar Nova Equipe / Dupla
+        </h3>
+        <form method="post" enctype="multipart/form-data" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; align-items: end;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_team">
+            <div>
+                <label style="display:block; font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">Tipo *</label>
+                <select name="team_type" class="ac-select">
+                    <option value="equipe">Equipe (Coletivo)</option>
+                    <option value="dupla">Dupla (Tênis / Beach / Padel)</option>
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">Clube / Liga *</label>
+                <select name="club_id" id="createTeamClub" class="ac-select" required onchange="filterCreateDepartments()">
+                    {% for c in my_clubs %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">Esporte</label>
+                <select name="department_id" id="createTeamDept" class="ac-select">
+                    <option value="">Geral / Sem esporte</option>
+                    {% for c in my_clubs %}
+                        {% for d in c.departments.all %}
+                            {% if d.is_active %}
+                            <option value="{{ d.id }}" data-club="{{ c.id }}">{{ d.name }} ({{ c.name }})</option>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">Nome da Equipe / Dupla *</label>
+                <input type="text" name="name" class="ac-input" placeholder="Ex: Boleiros FC ou Dupla Falta" required maxlength="150">
+            </div>
+            <div>
+                <label style="display:block; font-size:0.8rem; color:#cbd5e1; margin-bottom:4px;">Escudo / Brasão (opcional)</label>
+                <input type="file" name="logo" accept="image/*" class="ac-input" style="padding: 6px 10px;">
+            </div>
+            <div>
+                <button type="submit" class="ac-btn-sm ac-btn-primary" style="width: 100%; justify-content: center; padding: 10px 14px;">
+                    <i class="fas fa-shield-alt"></i> Criar Equipe
+                </button>
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <div class="glass-card" style="margin-bottom: 24px; padding: 20px; text-align: center;">
+        <p style="margin: 0 0 12px; color: #cbd5e1;">Você ainda não possui vínculo aprovado com nenhum clube. Vincule-se a um clube no Painel do Atleta para criar sua equipe.</p>
+        <a href="{% url 'athlete_dashboard' %}?tab=meu-clube" class="ac-btn-sm ac-btn-primary">Vincular a um Clube</a>
+    </div>
+    {% endif %}
+
+    {% if teams %}
+    <div class="teams-grid">
+        {% for team in teams %}
+        <div class="team-card">
+            <div class="team-card-head">
+                {% if team.logo %}
+                    <img src="{{ team.logo.url }}" alt="{{ team.name }}" class="team-shield">
+                {% else %}
+                    <div class="team-shield"><i class="fas fa-shield-alt"></i></div>
+                {% endif %}
+                <div style="flex: 1; min-width: 0;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h2 style="margin: 0; font-size: 1.15rem; color: #fff;">{{ team.name }}</h2>
+                        <span class="team-badge" style="background: rgba(56,189,248,0.16); color: #38bdf8; border-color: rgba(56,189,248,0.35);">{{ team.get_team_type_display }}</span>
+                        {% if team.user_is_captain %}
+                        <span class="team-badge"><i class="fas fa-crown"></i> Capitão</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size: 0.82rem; color: #94a3b8; margin-top: 3px;">
+                        {{ team.club.name }}{% if team.department %} • {{ team.department.name }}{% endif %}
+                    </div>
+                    <div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 2px;">
+                        Capitão: <strong>{{ team.captain.name|default:"A definir" }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="{% url 'clubs:team_detail' team.club_id team.id %}" class="ac-btn-sm ac-btn-ghost">
+                    <i class="fas fa-eye"></i> Página da Equipe
+                </a>
+                <a href="{% url 'clubs:club_friendlies' team.club_id %}" class="ac-btn-sm ac-btn-ghost">
+                    <i class="fas fa-handshake"></i> Amistosos
+                </a>
+            </div>
+
+            <div>
+                <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 6px; font-weight: 700;">
+                    Elenco ({{ team.team_memberships.count }})
+                </div>
+                <ul class="roster-list">
+                    {% for m in team.team_memberships.all %}
+                    <li class="roster-item">
+                        <div>
+                            {% if m.jersey_number %}<strong style="color: var(--highlight-color, #ffb347); margin-right: 4px;">#{{ m.jersey_number }}</strong>{% endif %}
+                            <span>{{ m.player.name }}</span>
+                            <span style="font-size: 0.74rem; color: #94a3b8; margin-left: 4px;">({{ m.get_role_display }})</span>
+                        </div>
+                        {% if team.user_is_captain and m.player_id != team.captain_id %}
+                        <form method="post" style="margin: 0; display: inline-flex; gap: 4px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="team_id" value="{{ team.id }}">
+                            <input type="hidden" name="member_id" value="{{ m.id }}">
+                            <button type="submit" name="action" value="remove_member" class="ac-btn-sm ac-btn-danger" style="padding: 4px 8px;" title="Remover atleta">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            {% if team.user_is_captain %}
+            <div class="invite-box">
+                <div style="flex: 1; min-width: 180px;">
+                    <div style="font-size: 0.74rem; color: #94a3b8;">Código de Convite</div>
+                    <strong style="font-size: 0.9rem; letter-spacing: 1px; color: #fff;">{{ team.invite_code }}</strong>
+                </div>
+                <button type="button" class="ac-btn-sm ac-btn-ghost" onclick="copyInviteLink('{{ team.invite_url|escapejs }}', this)">
+                    <i class="fas fa-copy"></i> Copiar Link
+                </button>
+                <a class="ac-btn-sm ac-btn-whatsapp" target="_blank" rel="noopener" href="{{ team.whatsapp_invite_url }}">
+                    <i class="fab fa-whatsapp"></i> WhatsApp
+                </a>
+            </div>
+
+            {% if team.available_players %}
+            <form method="post" style="display: grid; grid-template-columns: 1fr 78px auto; gap: 8px; align-items: center;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_member">
+                <input type="hidden" name="team_id" value="{{ team.id }}">
+                <select name="player_id" class="ac-select" required>
+                    <option value="">Adicionar atleta do clube...</option>
+                    {% for p in team.available_players %}
+                    <option value="{{ p.id }}">{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="number" name="jersey_number" class="ac-input" placeholder="Nº" min="0" max="999">
+                <button type="submit" class="ac-btn-sm ac-btn-primary" style="padding: 9px 12px;">
+                    <i class="fas fa-user-plus"></i>
+                </button>
+            </form>
+            {% endif %}
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="glass-card" style="padding: 36px 20px; text-align: center;">
+        <i class="fas fa-shield-alt" style="font-size: 2.2rem; color: var(--highlight-color, #ffb347); margin-bottom: 10px;"></i>
+        <h3 style="margin: 0 0 6px;">Você ainda não participa de nenhuma equipe</h3>
+        <p style="margin: 0; color: #94a3b8; font-size: 0.92rem;">Crie uma equipe acima ou peça ao capitão do seu time o link de convite.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function filterCreateDepartments() {
+    const clubSel = document.getElementById('createTeamClub');
+    const deptSel = document.getElementById('createTeamDept');
+    if (!clubSel || !deptSel) return;
+    const clubId = clubSel.value;
+    Array.from(deptSel.options).forEach(opt => {
+        if (!opt.dataset.club) {
+            opt.style.display = '';
+        } else {
+            opt.style.display = (opt.dataset.club === clubId) ? '' : 'none';
+        }
+    });
+    if (deptSel.selectedOptions[0] && deptSel.selectedOptions[0].style.display === 'none') {
+        deptSel.value = '';
+    }
+}
+function copyInviteLink(url, btn) {
+    navigator.clipboard.writeText(url).then(() => {
+        const prev = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check"></i> Copiado!';
+        setTimeout(() => { btn.innerHTML = prev; }, 2000);
+    });
+}
+document.addEventListener('DOMContentLoaded', filterCreateDepartments);
+</script>
+{% endblock %}

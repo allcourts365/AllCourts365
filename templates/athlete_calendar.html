@@ -1001,6 +1001,7 @@
                                     data-adversary="{{ sm.adversary }}" 
                                     data-duration="{{ sm.duration }}" 
                                     data-club="{{ sm.club_id }}" 
+                                    data-dept="{{ sm.department_id|default:'' }}" 
                                     data-allow-scheduling="{{ sm.allow_player_scheduling|yesno:'true,false' }}" 
                                     style="background: #1e1e1e; color: {% if sm.allow_player_scheduling %}white{% else %}#555{% endif %};"
                                     {% if not sm.allow_player_scheduling %}disabled{% endif %}>
@@ -1033,8 +1034,8 @@
                         <select name="court" id="modal-court" onchange="syncFromInputs()" required style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
                             <option value="" style="background: #1e1e1e;">Procurar um local</option>
                             {% for court in courts %}
-                            <option value="{{ court.id }}" data-club="{{ court.club_id }}" style="background: #1e1e1e; color: white;">
-                                {{ court.name }} ({{ court.club.name }})
+                            <option value="{{ court.id }}" data-club="{{ court.club_id }}" data-dept="{{ court.department_id|default:'' }}" style="background: #1e1e1e; color: white;">
+                                {{ court.name }} ({{ court.club.name }}{% if court.department %} — {{ court.department.name }}{% endif %})
                             </option>
                             {% endfor %}
                         </select>
@@ -1433,6 +1434,7 @@
             const adversary = opt.getAttribute('data-adversary');
             const duration = parseInt(opt.getAttribute('data-duration') || 90);
             const clubId = opt.getAttribute('data-club');
+            const deptId = opt.getAttribute('data-dept') || '';
             
             document.getElementById('modal-adversary').value = adversary;
             
@@ -1446,13 +1448,31 @@
                 syncFromInputs();
             }
             
-            // Filter Courts by club
+            // Filter Courts by club and department
             const courtSel = document.getElementById('modal-court');
+            let hasDeptCourts = false;
+            if (deptId) {
+                for (let i = 0; i < courtSel.options.length; i++) {
+                    const cOpt = courtSel.options[i];
+                    if (cOpt.value !== "" && cOpt.getAttribute('data-club') === clubId && (cOpt.getAttribute('data-dept') || '') === deptId) {
+                        hasDeptCourts = true;
+                        break;
+                    }
+                }
+            }
             let firstValid = null;
             for(let i=0; i<courtSel.options.length; i++) {
                 const cOpt = courtSel.options[i];
                 if(cOpt.value === "") continue;
-                if(cOpt.getAttribute('data-club') === clubId) {
+                const sameClub = (cOpt.getAttribute('data-club') === clubId);
+                const cDept = cOpt.getAttribute('data-dept') || '';
+                let deptMatches = true;
+                if (hasDeptCourts) {
+                    deptMatches = (cDept === deptId);
+                } else if (deptId) {
+                    deptMatches = (cDept === '');
+                }
+                if(sameClub && deptMatches) {
                     cOpt.style.display = 'block';
                     if(!firstValid) firstValid = cOpt.value;
                 } else {
@@ -2333,22 +2353,22 @@
                 var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} - <strong>${statusText}</strong></span>`;
                 if (ev.status === 'unagendado') {
                     if (ev.is_completed) {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E FINALIZADO</span>${scoreHtml}`;
+                        let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E FINALIZADO</span>${scoreHtml}`;
                     } else {
                         htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E AGUARDANDO REALIZAÇÃO</span>`;
                     }
                 } else if (ev.status === 'agendado') {
                     if (ev.is_completed) {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E FINALIZADO</span>${scoreHtml}`;
+                        let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E FINALIZADO</span>${scoreHtml}`;
                     } else {
                         htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E AGUARDANDO REALIZAÇÃO</span>`;
                     }
                 } else if (ev.status === 'aguardando_adversario') {
                     if (ev.is_completed) {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO</span>${scoreHtml}`;
+                        let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO</span>${scoreHtml}`;
                     } else {
                         htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E REALIZAÇÃO</span>`;
                     }
@@ -2357,18 +2377,22 @@
                         htmlContent = `<span style="display:block;">${middleText} - <strong>${statusText}</strong></span>`;
                     }
                     if (ev.is_completed && ev.score_str && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                        let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
                         htmlContent += scoreHtml;
                     }
                 }
                 
-                const dynamicFontSize = Math.min(0.85, Math.max(0.65, 0.75 * (height / 90)));
+                const isMobileDay = window.innerWidth <= 768;
+                const dynamicFontSize = isMobileDay
+                    ? Math.min(0.72, Math.max(0.60, 0.68 * (height / 90)))
+                    : Math.min(0.85, Math.max(0.65, 0.75 * (height / 90)));
                 evDiv.style.fontSize = `${dynamicFontSize.toFixed(2)}rem`;
-                evDiv.style.lineHeight = '1.25';
+                evDiv.style.lineHeight = isMobileDay ? '1.18' : '1.25';
                 evDiv.style.wordBreak = 'break-word';
                 evDiv.style.whiteSpace = 'normal';
-                evDiv.style.overflow = 'hidden';
-                evDiv.style.padding = '2px 4px';
+                evDiv.style.overflowX = 'hidden';
+                evDiv.style.overflowY = 'auto';
+                evDiv.style.padding = '4px 6px';
                 
                 evDiv.innerHTML = htmlContent;
                 evDiv.id = 'ev-div-' + ev.id;
@@ -2561,19 +2585,19 @@
                 var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} - <strong>${statusText}</strong></span>`;
                 if (ev.status === 'unagendado') {
                     if (ev.is_completed) {
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
+                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
                     } else {
                         htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E AGUARDANDO REALIZAÇÃO</span>`;
                     }
                 } else if (ev.status === 'agendado') {
                     if (ev.is_completed) {
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
+                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
                     } else {
                         htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E AGUARDANDO REALIZAÇÃO</span>`;
                     }
                 } else if (ev.status === 'aguardando_adversario') {
                     if (ev.is_completed) {
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
+                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
                     } else {
                         htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E REALIZAÇÃO</span>`;
                     }

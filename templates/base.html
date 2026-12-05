@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- CSS Customizado -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.2">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.3">
     
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -49,9 +49,51 @@
             --bg-color: var(--global-bg-color);
             --overlay-color: var(--global-overlay-color);
             --overlay-opacity: var(--global-overlay-opacity);
-            --highlight-color: var(--global-highlight-color);
+            --highlight-color: {% if club_context and club_context.highlight_color %}{{ club_context.highlight_color }}{% else %}var(--global-highlight-color){% endif %};
             --title-color: var(--global-title-color);
             --subtitle-color: var(--global-subtitle-color);
+        }
+
+        /* Ícones de calendário e relógio em campos date/time usando a cor de destaque parametrizada */
+        input[type="date"],
+        input[type="time"],
+        input[type="datetime-local"] {
+            color-scheme: dark;
+            accent-color: var(--highlight-color, var(--global-highlight-color, #3b82f6));
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 1;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            background-image: none;
+            background-color: var(--highlight-color, var(--global-highlight-color, #3b82f6));
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E") no-repeat center / contain;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E") no-repeat center / contain;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 1;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            background-image: none;
+            background-color: var(--highlight-color, var(--global-highlight-color, #3b82f6));
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E") no-repeat center / contain;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpolyline points='12 6 12 12 16 14'/%3E%3C/svg%3E") no-repeat center / contain;
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator:hover,
+        input[type="time"]::-webkit-calendar-picker-indicator:hover,
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+            transform: scale(1.1);
+            opacity: 0.9;
         }
         
         body {
@@ -317,7 +359,7 @@
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            max-width: 1200px;
+            max-width: 1480px;
             gap: 20px;
         }
         .cookie-content p {
@@ -907,6 +949,8 @@
                     </a>
                     <div id="mobileAthleteSubmenu" style="display: {% if url_name in 'athlete_dashboard,athlete_calendar,athlete_stats' %}block{% else %}none{% endif %}; background: rgba(0,0,0,0.2);">
                         <a href="{% url 'athlete_dashboard' %}?tab=meu-clube" style="padding-left: 45px; font-size: 0.9rem; {% if url_name == 'athlete_dashboard' and tab == 'meu-clube' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-users"></i> Meu(s) Clube(s)/Liga(s)</a>
+                        <a href="{% url 'clubs:my_teams' %}" style="padding-left: 45px; font-size: 0.9rem; {% if url_name == 'my_teams' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-shield-alt"></i> Meus Times</a>
+                        <a href="{% url 'clubs:friendly_matches' %}" style="padding-left: 45px; font-size: 0.9rem; {% if url_name in 'friendly_matches,club_friendlies' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-handshake"></i> Amistosos</a>
                         <a href="{% url 'athlete_dashboard' %}?tab=meu-perfil" style="padding-left: 45px; font-size: 0.9rem; {% if url_name == 'athlete_dashboard' and tab == 'meu-perfil' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-user"></i> Meu Perfil</a>
                         <a href="{% url 'athlete_calendar' %}" style="padding-left: 45px; font-size: 0.9rem; {% if url_name == 'athlete_calendar' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-calendar-alt"></i> Calendário</a>
                         <a href="{% url 'athlete_stats' %}" style="padding-left: 45px; font-size: 0.9rem; {% if url_name == 'athlete_stats' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-chart-bar"></i> Estatística</a>
@@ -930,7 +974,7 @@
                             <a href="{% url 'clubs:detail' c.id %}" style="padding-left: 65px; font-size: 0.85rem; {% if url_name == 'detail' and club_context.id == c.id %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-home"></i> Clube</a>
                             {% if c.has_departments %}
                             <a href="#" onclick="toggleSubmenu('mobileDeptSubmenu_{{ c.id }}', this); return false;" style="padding-left: 65px; font-size: 0.85rem; {% if url_name == 'department_detail' and club_context.id == c.id %}color: var(--global-highlight-color);{% endif %}">
-                                <i class="fas fa-sitemap"></i> Departamentos <i class="fas fa-caret-down submenu-caret {% if url_name == 'department_detail' and club_context.id == c.id %}is-open{% endif %}" style="float: right; margin-top: 4px; margin-right: 15px;"></i>
+                                <i class="fas fa-sitemap"></i> Esportes <i class="fas fa-caret-down submenu-caret {% if url_name == 'department_detail' and club_context.id == c.id %}is-open{% endif %}" style="float: right; margin-top: 4px; margin-right: 15px;"></i>
                             </a>
                             <div id="mobileDeptSubmenu_{{ c.id }}" style="display: {% if url_name == 'department_detail' and club_context.id == c.id %}block{% else %}none{% endif %}; background: rgba(0,0,0,0.2);">
                                 {% for dept in c.departments.all %}
@@ -939,8 +983,11 @@
                                         <i class="fas fa-angle-right"></i> {{ dept.name }} <i class="fas fa-caret-down submenu-caret {% if url_name == 'department_detail' and club_context.id == c.id and department and department.id == dept.id %}is-open{% endif %}" style="float: right; margin-top: 3px; margin-right: 15px;"></i>
                                     </a>
                                     <div id="mobileDeptItems_{{ c.id }}_{{ dept.id }}" style="display: {% if url_name == 'department_detail' and club_context.id == c.id and department and department.id == dept.id %}block{% else %}none{% endif %}; background: rgba(0,0,0,0.18);">
-                                        <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=rankings" style="padding-left: 98px; font-size: 0.78rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab != 'knockouts' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-list-ol"></i> Torneios Sazonais</a>
+                                        <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=rankings" style="padding-left: 98px; font-size: 0.78rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab != 'knockouts' and tab != 'friendlies' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-list-ol"></i> Torneios Sazonais</a>
                                         <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=knockouts" style="padding-left: 98px; font-size: 0.78rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab == 'knockouts' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-trophy"></i> Torneios Eliminatórios</a>
+                                        {% if dept.supports_friendlies %}
+                                        <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=friendlies" style="padding-left: 98px; font-size: 0.78rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab == 'friendlies' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-handshake"></i> Amistosos</a>
+                                        {% endif %}
                                     </div>
                                     {% endif %}
                                 {% endfor %}
@@ -948,6 +995,9 @@
                             {% else %}
                             <a href="{% url 'clubs:detail' c.id %}?tab=rankings#club-content" style="padding-left: 65px; font-size: 0.85rem; {% if url_name == 'detail' and club_context.id == c.id and tab == 'rankings' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-list-ol"></i> Torneios Sazonais</a>
                             <a href="{% url 'clubs:detail' c.id %}?tab=knockouts#club-content" style="padding-left: 65px; font-size: 0.85rem; {% if url_name == 'detail' and club_context.id == c.id and tab == 'knockouts' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-trophy"></i> Torneios Eliminatórios</a>
+                            {% if c.allow_friendly_matches %}
+                            <a href="{% url 'clubs:detail' c.id %}?tab=friendlies#club-content" style="padding-left: 65px; font-size: 0.85rem; {% if url_name == 'detail' and club_context.id == c.id and tab == 'friendlies' %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-handshake"></i> Amistosos</a>
+                            {% endif %}
                             {% endif %}
                             <a href="{% url 'clubs:news_list' c.id %}" style="padding-left: 65px; font-size: 0.85rem; {% if url_name == 'news_list' and club_context.id == c.id %}color: var(--global-highlight-color);{% endif %}"><i class="fas fa-newspaper"></i> Notícias do Clube</a>
                         </div>
@@ -1052,6 +1102,8 @@
                             </a>
                             <div id="desktopAthleteSubmenu" style="display: {% if url_name in 'athlete_dashboard,athlete_calendar,athlete_stats' %}block{% else %}none{% endif %}; background: rgba(0,0,0,0.2); border-radius: 8px; margin: 4px 0;">
                                 <a href="{% url 'athlete_dashboard' %}?tab=meu-clube" style="padding-left: 35px; font-size: 0.85rem; {% if url_name == 'athlete_dashboard' and tab == 'meu-clube' %}color: var(--global-highlight-color) !important;{% endif %}">- Meu(s) Clube(s)/Liga(s)</a>
+                                <a href="{% url 'clubs:my_teams' %}" style="padding-left: 35px; font-size: 0.85rem; {% if url_name == 'my_teams' %}color: var(--global-highlight-color) !important;{% endif %}">- Meus Times</a>
+                                <a href="{% url 'clubs:friendly_matches' %}" style="padding-left: 35px; font-size: 0.85rem; {% if url_name in 'friendly_matches,club_friendlies' %}color: var(--global-highlight-color) !important;{% endif %}">- Amistosos</a>
                                 <a href="{% url 'athlete_dashboard' %}?tab=meu-perfil" style="padding-left: 35px; font-size: 0.85rem; {% if url_name == 'athlete_dashboard' and tab == 'meu-perfil' %}color: var(--global-highlight-color) !important;{% endif %}">- Meu Perfil</a>
                                 <a href="{% url 'athlete_calendar' %}" style="padding-left: 35px; font-size: 0.85rem; {% if url_name == 'athlete_calendar' %}color: var(--global-highlight-color) !important;{% endif %}">- Calendário</a>
                                 <a href="{% url 'athlete_stats' %}" style="padding-left: 35px; font-size: 0.85rem; {% if url_name == 'athlete_stats' %}color: var(--global-highlight-color) !important;{% endif %}">- Estatística</a>
@@ -1075,7 +1127,7 @@
                                     <a href="{% url 'clubs:detail' c.id %}" style="padding-left: 45px; font-size: 0.8rem; {% if url_name == 'detail' and club_context.id == c.id %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-home"></i> Clube</a>
                                     {% if c.has_departments %}
                                     <a href="#" onclick="toggleSubmenu('desktopDeptSubmenu_{{ c.id }}', this); return false;" style="padding-left: 45px; font-size: 0.8rem; {% if url_name == 'department_detail' and club_context.id == c.id %}color: var(--global-highlight-color) !important;{% endif %}">
-                                        <i class="fas fa-sitemap"></i> Departamentos <i class="fas fa-caret-down submenu-caret {% if url_name == 'department_detail' and club_context.id == c.id %}is-open{% endif %}" style="margin-left: auto;"></i>
+                                        <i class="fas fa-sitemap"></i> Esportes <i class="fas fa-caret-down submenu-caret {% if url_name == 'department_detail' and club_context.id == c.id %}is-open{% endif %}" style="margin-left: auto;"></i>
                                     </a>
                                     <div id="desktopDeptSubmenu_{{ c.id }}" style="display: {% if url_name == 'department_detail' and club_context.id == c.id %}block{% else %}none{% endif %}; background: rgba(0,0,0,0.2); border-radius: 6px; margin: 2px 4px;">
                                         {% for dept in c.departments.all %}
@@ -1084,8 +1136,11 @@
                                                 <i class="fas fa-angle-right"></i> {{ dept.name }} <i class="fas fa-caret-down submenu-caret {% if url_name == 'department_detail' and club_context.id == c.id and department and department.id == dept.id %}is-open{% endif %}" style="margin-left: auto;"></i>
                                             </a>
                                             <div id="desktopDeptItems_{{ c.id }}_{{ dept.id }}" style="display: {% if url_name == 'department_detail' and club_context.id == c.id and department and department.id == dept.id %}block{% else %}none{% endif %}; background: rgba(0,0,0,0.18); border-radius: 6px; margin: 2px 4px;">
-                                                <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=rankings" style="padding-left: 65px; font-size: 0.74rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab != 'knockouts' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-list-ol"></i> Torneios Sazonais</a>
+                                                <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=rankings" style="padding-left: 65px; font-size: 0.74rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab != 'knockouts' and tab != 'friendlies' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-list-ol"></i> Torneios Sazonais</a>
                                                 <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=knockouts" style="padding-left: 65px; font-size: 0.74rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab == 'knockouts' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-trophy"></i> Torneios Eliminatórios</a>
+                                                {% if dept.supports_friendlies %}
+                                                <a href="{% url 'clubs:department_detail' c.id dept.id %}?tab=friendlies" style="padding-left: 65px; font-size: 0.74rem; {% if url_name == 'department_detail' and department and department.id == dept.id and tab == 'friendlies' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-handshake"></i> Amistosos</a>
+                                                {% endif %}
                                             </div>
                                             {% endif %}
                                         {% endfor %}
@@ -1093,6 +1148,9 @@
                                     {% else %}
                                     <a href="{% url 'clubs:detail' c.id %}?tab=rankings#club-content" style="padding-left: 45px; font-size: 0.8rem; {% if url_name == 'detail' and club_context.id == c.id and tab == 'rankings' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-list-ol"></i> Torneios Sazonais</a>
                                     <a href="{% url 'clubs:detail' c.id %}?tab=knockouts#club-content" style="padding-left: 45px; font-size: 0.8rem; {% if url_name == 'detail' and club_context.id == c.id and tab == 'knockouts' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-trophy"></i> Torneios Eliminatórios</a>
+                                    {% if c.allow_friendly_matches %}
+                                    <a href="{% url 'clubs:detail' c.id %}?tab=friendlies#club-content" style="padding-left: 45px; font-size: 0.8rem; {% if url_name == 'detail' and club_context.id == c.id and tab == 'friendlies' %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-handshake"></i> Amistosos</a>
+                                    {% endif %}
                                     {% endif %}
                                     <a href="{% url 'clubs:news_list' c.id %}" style="padding-left: 45px; font-size: 0.8rem; {% if url_name == 'news_list' and club_context.id == c.id %}color: var(--global-highlight-color) !important;{% endif %}"><i class="fas fa-newspaper"></i> Notícias</a>
                                 </div>

@@ -534,7 +534,7 @@
 
     <h1 class="home-title" style="margin-top: 1rem; padding-right: 120px; font-size: 2.2rem; margin-bottom: 0.25rem; color: var(--title-color);">{{ category.name }}</h1>
     <p class="home-subtitle" style="margin-bottom: 0; color: var(--subtitle-color);">
-        {{ tournament.name }} &bull; Chave Eliminatória &bull; {{ tournament.get_competition_type_display }} &bull; {{ tournament.get_set_format_display }}
+        {{ tournament.name }} &bull; Chave Eliminatória &bull; {{ tournament.get_competition_type_display }} &bull; {% if tournament.set_format %}{{ tournament.get_set_format_display }}{% else %}{{ tournament.get_scoring_system_display }}{% endif %}
     </p>
 </div>
 
@@ -592,10 +592,22 @@
                             <span>Jogo {{ match.match_number }}</span>
                         </div>
                         <div class="matchup">
-                        <div class="team {% if match.winner and match.winner == match.player_a %}winner{% endif %}">
-                            <span class="team-name">{% if match.player_a %}{{ match.player_a.name }}{% elif match.round_number == 1 %}BYE{% elif match.prev_match_a %}<span style="font-size: 0.85em; font-style: italic; color: var(--text-muted);">Venc. Jogo {{ match.prev_match_a.match_number }}</span>{% else %}A definir{% endif %}</span>
+                        <div class="team {% if match.winner and match.winner == match.player_a or match.winner_team and match.winner_team == match.team_a %}winner{% endif %}">
+                            <span class="team-name" style="display:flex; align-items:center; gap:6px;">
+                                {% if match.team_a %}
+                                    {% if match.team_a.logo %}<img src="{{ match.team_a.logo.url }}" alt="" style="width:18px; height:18px; border-radius:4px; object-fit:cover; flex-shrink:0;">{% endif %}
+                                    <a href="{% url 'clubs:team_detail' club.id match.team_a.id %}?torneio={{ tournament.id }}" style="color:inherit; text-decoration:none;">{{ match.team_a.name }}</a>
+                                {% elif match.player_a %}{{ match.participant_a_name }}{% elif match.round_number == 1 %}BYE{% elif match.prev_match_a %}<span style="font-size: 0.85em; font-style: italic; color: var(--text-muted);">Venc. Jogo {{ match.prev_match_a.match_number }}</span>{% else %}A definir{% endif %}
+                            </span>
                             <span class="team-score">
-                                {% if match.set1_a != None %}
+                                {% if tournament.is_direct_score %}
+                                    {% if match.score_a != None %}
+                                        <span style="font-weight: 800;">{{ match.score_a }}</span>
+                                        {% if match.penalties_a != None %}<span style="font-size:0.78em; color: var(--text-muted);">({{ match.penalties_a }})</span>{% endif %}
+                                    {% elif match.status == 'completed' and match.wo_b %}
+                                        <span style="font-size: 0.8em; font-weight: bold; color: var(--success);">W.O.</span>
+                                    {% endif %}
+                                {% elif match.set1_a != None %}
                                     <span>{{ match.set1_a }}</span>
                                     {% if match.set2_a != None %}<span>{{ match.set2_a }}</span>{% endif %}
                                     {% if match.set3_a != None %}<span>{{ match.set3_a }}</span>{% endif %}
@@ -607,10 +619,22 @@
                             </span>
                         </div>
                         
-                        <div class="team {% if match.winner and match.winner == match.player_b %}winner{% endif %}">
-                            <span class="team-name">{% if match.player_b %}{{ match.player_b.name }}{% elif match.round_number == 1 %}BYE{% elif match.prev_match_b %}<span style="font-size: 0.85em; font-style: italic; color: var(--text-muted);">Venc. Jogo {{ match.prev_match_b.match_number }}</span>{% else %}A definir{% endif %}</span>
+                        <div class="team {% if match.winner and match.winner == match.player_b or match.winner_team and match.winner_team == match.team_b %}winner{% endif %}">
+                            <span class="team-name" style="display:flex; align-items:center; gap:6px;">
+                                {% if match.team_b %}
+                                    {% if match.team_b.logo %}<img src="{{ match.team_b.logo.url }}" alt="" style="width:18px; height:18px; border-radius:4px; object-fit:cover; flex-shrink:0;">{% endif %}
+                                    <a href="{% url 'clubs:team_detail' club.id match.team_b.id %}?torneio={{ tournament.id }}" style="color:inherit; text-decoration:none;">{{ match.team_b.name }}</a>
+                                {% elif match.player_b %}{{ match.participant_b_name }}{% elif match.round_number == 1 %}BYE{% elif match.prev_match_b %}<span style="font-size: 0.85em; font-style: italic; color: var(--text-muted);">Venc. Jogo {{ match.prev_match_b.match_number }}</span>{% else %}A definir{% endif %}
+                            </span>
                             <span class="team-score">
-                                {% if match.set1_b != None %}
+                                {% if tournament.is_direct_score %}
+                                    {% if match.score_b != None %}
+                                        <span style="font-weight: 800;">{{ match.score_b }}</span>
+                                        {% if match.penalties_b != None %}<span style="font-size:0.78em; color: var(--text-muted);">({{ match.penalties_b }})</span>{% endif %}
+                                    {% elif match.status == 'completed' and match.wo_a %}
+                                        <span style="font-size: 0.8em; font-weight: bold; color: var(--success);">W.O.</span>
+                                    {% endif %}
+                                {% elif match.set1_b != None %}
                                     <span>{{ match.set1_b }}</span>
                                     {% if match.set2_b != None %}<span>{{ match.set2_b }}</span>{% endif %}
                                     {% if match.set3_b != None %}<span>{{ match.set3_b }}</span>{% endif %}

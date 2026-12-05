@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Departamentos - {{ club.name }}{% endblock %}
+{% block title %}Esportes - {{ club.name }}{% endblock %}
 
 {% block desktop_club_links %}
     {% if user_is_member or user.is_staff or request.user.is_superuser or request.user in club.administrators.all %}
@@ -95,7 +95,7 @@
     
     <div style="padding: 80px 20px 30px 20px; text-align: center;">
         <h1 style="font-size: clamp(2rem, 5vw, 2.5rem); margin-bottom: 5px; font-weight: 900; line-height: 1.2;">
-            <span style="color: var(--title-color);">Departamentos do {{ club.name }}</span>
+            <span style="color: var(--title-color);">Esportes do {{ club.name }}</span>
         </h1>
     </div>
 </div>
@@ -128,12 +128,12 @@
             <div style="padding: 60px 20px 30px 20px; text-align: center; display: flex; flex-direction: column; flex-grow: 1;">
                 <h3 style="margin-bottom: 15px; font-size: 1.5rem; font-weight: 800; color: #fff; text-transform: uppercase;">{{ dept.name }}</h3>
                 <div style="margin-top: auto; padding-top: 10px; text-align: left;">
-                    <a href="{% url 'clubs:department_detail' club.id dept.id %}" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px; color: var(--highlight-color); font-size: 1.05rem; font-weight: 700;">Ver Departamento &rarr;</a>
+                    <a href="{% url 'clubs:department_detail' club.id dept.id %}" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px; color: var(--highlight-color); font-size: 1.05rem; font-weight: 700;">Ver Esporte &rarr;</a>
                 </div>
             </div>
         </div>
         {% empty %}
-        <p style="text-align: center; grid-column: 1 / -1;">Nenhum departamento ativo no momento.</p>
+        <p style="text-align: center; grid-column: 1 / -1;">Nenhum esporte ativo no momento.</p>
         {% endfor %}
     </div>
 </div>

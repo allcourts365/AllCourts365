@@ -197,7 +197,12 @@ def athlete_dashboard(request):
                 from core.models import Message
                 Message.objects.filter(related_match=match, recipient=user, is_read=False).update(is_read=True)
                 
-                court = Court.objects.get(id=court_id)
+                court = Court.objects.select_related('club', 'department').get(id=court_id)
+                eff_club = match.effective_club
+                eff_dept = match.effective_department
+                if eff_club and not Court.for_context(eff_club, department=eff_dept).filter(id=court.id).exists():
+                    messages.error(request, 'Este local de jogo pertence a outro esporte e não pode ser usado nesta partida.')
+                    return redirect('athlete_dashboard')
                 
                 # Checa se o usuário é realmente um dos jogadores
                 if active_profile not in [match.player_a, match.player_b]:
@@ -629,7 +634,10 @@ def athlete_dashboard(request):
     print(f'DEBUG: club_id_str={club_id_str}, club_id={club_id}, active_profile={active_profile}, linked_club={linked_club}')
     
     if club_id_str == 'all' and my_profiles.exists():
-        my_matches = Match.objects.filter(Q(player_a__in=my_profiles) | Q(player_b__in=my_profiles)).exclude(tournament__hide_brackets=True).select_related('tournament', 'player_a', 'player_b', 'court').order_by('-tournament__current_round', 'round_number')
+        my_matches = Match.objects.filter(
+            Q(player_a__in=my_profiles) | Q(player_a2__in=my_profiles) |
+            Q(player_b__in=my_profiles) | Q(player_b2__in=my_profiles)
+        ).exclude(tournament__hide_brackets=True).select_related('tournament', 'player_a', 'player_a2', 'player_b', 'player_b2', 'court').order_by('-tournament__current_round', 'round_number')
         
         seen_t = set()
         for m in my_matches:
@@ -645,11 +653,13 @@ def athlete_dashboard(request):
         # This allows the schedule modal to pick any court.
         # However, the api_court_agenda relies on court.club
         clubs_of_user = my_profiles.values_list('club_id', flat=True)
-        courts = Court.objects.filter(club__in=clubs_of_user, is_ranking_court=True)
+        courts = Court.objects.filter(club__in=clubs_of_user, is_ranking_court=True).select_related('department')
         
     elif active_profile:
         p = active_profile
-        my_matches = Match.objects.filter(Q(player_a=p) | Q(player_b=p)).exclude(tournament__hide_brackets=True).select_related('tournament', 'player_a', 'player_b', 'court').order_by('-tournament__current_round', 'round_number')
+        my_matches = Match.objects.filter(
+            Q(player_a=p) | Q(player_a2=p) | Q(player_b=p) | Q(player_b2=p)
+        ).exclude(tournament__hide_brackets=True).select_related('tournament', 'player_a', 'player_a2', 'player_b', 'player_b2', 'court').order_by('-tournament__current_round', 'round_number')
         
         seen_t = set()
         for m in my_matches:
@@ -661,7 +671,7 @@ def athlete_dashboard(request):
                 elif m.tournament.tournament_type == 'knockout':
                     my_knockouts.append(m.tournament)
                 
-        courts = Court.objects.filter(club=linked_club, is_ranking_court=True)
+        courts = Court.objects.filter(club=linked_club, is_ranking_court=True).select_related('department')
 
     # Busca Mensagens
     from core.models import Message
@@ -896,7 +906,11 @@ def athlete_calendar(request):
 
     my_club_ids = list(set(p.club_id for p in my_profiles if p.club_id))
     my_clubs = Club.objects.filter(id__in=my_club_ids)
-    courts = Court.objects.filter(club_id__in=my_club_ids, is_ranking_court=True).select_related('club')
+    courts = Court.objects.filter(
+        club_id__in=my_club_ids
+    ).filter(
+        Q(is_ranking_court=True) | Q(is_friendly_court=True)
+    ).select_related('club', 'department')
 
     # ──────────────────────────────────────────────────────────
     # POST: handle schedule_match / delete_schedule / edit_schedule
@@ -926,10 +940,15 @@ def athlete_calendar(request):
                     messages.error(request, 'Não é possível agendar um jogo em um horário no passado.')
                     return redirect('athlete_calendar')
 
-                # Validação de Horário de Expediente
+                # Validação de Departamento / Horário de Expediente
                 if court_id:
                     try:
-                        court_obj = Court.objects.select_related('club').get(id=court_id)
+                        court_obj = Court.objects.select_related('club', 'department').get(id=court_id)
+                        eff_club = match.effective_club
+                        eff_dept = match.effective_department
+                        if eff_club and not Court.for_context(eff_club, department=eff_dept).filter(id=court_obj.id).exists():
+                            messages.error(request, 'Este local de jogo pertence a outro esporte e não pode ser usado nesta partida.')
+                            return redirect('athlete_calendar')
                         club = court_obj.club
                         d = scheduled_dt.weekday()  # 0=Mon, 6=Sun
                         if d == 6:
@@ -1301,54 +1320,108 @@ def athlete_calendar(request):
     # GET: build context
     # ──────────────────────────────────────────────────────────
     my_profile_ids = set(p.id for p in my_profiles)
+    from clubs.models import Team
+    my_team_ids = set(
+        Team.objects.filter(
+            Q(captain_id__in=my_profile_ids) | Q(team_memberships__player_id__in=my_profile_ids),
+            is_active=True
+        ).values_list('id', flat=True)
+    ) if my_profile_ids else set()
+    my_captained_team_ids = set(
+        Team.objects.filter(captain_id__in=my_profile_ids, is_active=True).values_list('id', flat=True)
+    ) if my_profile_ids else set()
 
-    # User's own matches (oculta jogos de chaveamento não publicado)
+    # User's own matches (simples + duplas + partidas das equipes do atleta; oculta chaveamento não publicado e amistosos recusados)
     my_matches = Match.objects.filter(
-        Q(player_a=active_profile) | Q(player_b=active_profile)
+        Q(player_a__in=my_profile_ids) | Q(player_a2__in=my_profile_ids) |
+        Q(player_b__in=my_profile_ids) | Q(player_b2__in=my_profile_ids) |
+        Q(team_a_id__in=my_team_ids) | Q(team_b_id__in=my_team_ids)
     ).exclude(
-        tournament__hide_brackets=True
-    ).select_related('tournament', 'player_a', 'player_b', 'court', 'proposed_court', 'winner').order_by('-tournament__current_round', 'round_number') if active_profile else Match.objects.none()
+        Q(tournament__hide_brackets=True) | Q(friendly_status='declined')
+    ).select_related(
+        'tournament', 'tournament__club', 'club', 'department', 'category',
+        'player_a', 'player_a2', 'player_b', 'player_b2', 'team_a', 'team_b', 'court', 'proposed_court', 'winner', 'winner_2', 'winner_team'
+    ).order_by('-tournament__current_round', 'round_number') if (my_profile_ids or my_team_ids) else Match.objects.none()
 
     # All scheduled matches at user's clubs (for occupation view; oculta programação/chaveamento não publicado)
     all_club_matches = Match.objects.filter(
-        Q(tournament__club_id__in=my_club_ids) &
+        (Q(tournament__club_id__in=my_club_ids) | Q(is_friendly=True, club_id__in=my_club_ids, friendly_status='accepted')) &
         (Q(scheduled_datetime__isnull=False) | Q(proposed_datetime__isnull=False))
     ).exclude(
         Q(tournament__hide_schedule=True) | Q(tournament__hide_brackets=True)
-    ).select_related('tournament', 'tournament__club', 'player_a', 'player_b', 'court', 'proposed_court', 'winner')
+    ).select_related(
+        'tournament', 'tournament__club', 'club', 'department', 'category',
+        'player_a', 'player_a2', 'player_b', 'player_b2', 'team_a', 'team_b', 'court', 'proposed_court', 'winner', 'winner_2', 'winner_team'
+    )
+
+    def _can_user_schedule_match(m):
+        if m.is_team_match:
+            is_cap = (m.team_a_id in my_captained_team_ids) or (m.team_b_id in my_captained_team_ids)
+            return is_cap and m.can_captains_schedule
+        return m.tournament.allow_player_scheduling if m.tournament else True
+
+    def _can_user_report_match(m):
+        if m.is_team_match:
+            is_cap = (m.team_a_id in my_captained_team_ids) or (m.team_b_id in my_captained_team_ids)
+            return is_cap and m.can_captains_report_result
+        return m.tournament.allow_player_results if m.tournament else True
 
     # Standby matches: current round, not scheduled, not Bye
     standby_matches = []
     future_matches = []
-    if active_profile:
+    if active_profile or my_team_ids:
         for m in my_matches:
+            if m.is_friendly and m.friendly_status != 'accepted':
+                continue
             if m.schedule_status not in ['pendente', 'unagendado']:
                 continue
             if m.status == 'completed' or (m.tournament and m.tournament.is_finished):
                 continue
-            p1_name = m.player_a.name if m.player_a else 'A definir'
-            p2_name = m.player_b.name if m.player_b else 'A definir'
+            p1_name = m.participant_a_name if (m.team_a_id or m.player_a_id) else 'A definir'
+            p2_name = m.participant_b_name if (m.team_b_id or m.player_b_id) else 'A definir'
             
             if 'bye' in p1_name.lower() or 'bye' in p2_name.lower():
                 continue
-            adversary = p2_name if m.player_a_id in my_profile_ids else p1_name
+            is_side_a = (m.team_a_id in my_team_ids) if m.is_team_match else (m.player_a_id in my_profile_ids or m.player_a2_id in my_profile_ids)
+            adversary = p2_name if is_side_a else p1_name
+            eff_club = m.effective_club
+            eff_dept = m.effective_department
             
             match_data = {
                 'id': m.id,
                 'title': f"{p1_name} vs {p2_name}",
                 'adversary': adversary,
-                'tournament': m.tournament.name if m.tournament else '',
+                'tournament': m.tournament.name if m.tournament else ('Amistoso' if m.is_friendly else ''),
                 'round': m.round_number if hasattr(m, 'round_number') else '',
-                'club_name': m.tournament.club.name if m.tournament and m.tournament.club else '',
+                'club_name': eff_club.name if eff_club else '',
                 'duration': m.tournament.match_duration if m.tournament and m.tournament.match_duration else 90,
-                'club_id': m.tournament.club_id if m.tournament else None,
-                'allow_player_scheduling': m.tournament.allow_player_scheduling if m.tournament else True,
+                'club_id': eff_club.id if eff_club else None,
+                'department_id': eff_dept.id if eff_dept else None,
+                'allow_player_scheduling': _can_user_schedule_match(m),
+                'is_team_match': m.is_team_match,
             }
             
             if m.tournament and m.round_number != m.tournament.current_round:
                 future_matches.append(match_data)
             else:
                 standby_matches.append(match_data)
+
+    def _format_direct_score_str(m, p1_name, p2_name):
+        winner_name = m.winner_team.name if m.winner_team else (m.winner.name if m.winner else None)
+        if m.wo_a or m.wo_b:
+            return f"VITÓRIA de {winner_name} por W.O." if winner_name else "Finalizado por W.O."
+        if m.score_a is not None and m.score_b is not None:
+            placar = f"{p1_name} {m.score_a} x {m.score_b} {p2_name}"
+            if m.penalties_a is not None and m.penalties_b is not None:
+                placar += f" ({m.penalties_a}-{m.penalties_b} pên.)"
+                if winner_name:
+                    return f"VITÓRIA de {winner_name} nos pênaltis | {placar}"
+            elif m.extra_time:
+                placar += " (prorr.)"
+            if winner_name:
+                return f"VITÓRIA de {winner_name} | {placar}"
+            return f"EMPATE | {placar}"
+        return m.score_display or "Finalizado"
 
     # Build matches_json (user's own matches for calendar display)
     matches_json = []
@@ -1361,7 +1434,8 @@ def athlete_calendar(request):
         court = m.court if m.court else m.proposed_court
         court_name_str = f' na {court.name}' if court else ''
         tourn_name = m.tournament.name if m.tournament else 'Amistoso'
-        club_name = m.tournament.club.name if m.tournament and m.tournament.club else (linked_club.name if linked_club else '')
+        eff_club = m.effective_club
+        club_name = eff_club.name if eff_club else (linked_club.name if linked_club else '')
         if m.schedule_status in ['agendado', 'aguardando_adversario']:
             status_display = m.schedule_status.upper().replace('_', ' ')
         else:
@@ -1374,8 +1448,8 @@ def athlete_calendar(request):
             elif getattr(m, 'round_number', None):
                 round_info = f" // Rodada {m.round_number}"
 
-        p1_name = m.player_a.name if m.player_a else 'A definir'
-        p2_name = m.player_b.name if m.player_b else 'A definir'
+        p1_name = m.participant_a_name if (m.team_a_id or m.player_a_id) else 'A definir'
+        p2_name = m.participant_b_name if (m.team_b_id or m.player_b_id) else 'A definir'
         title = f"{p1_name} vs {p2_name} // {tourn_name}{round_info} // {club_name}"
         duration = m.tournament.match_duration if m.tournament and m.tournament.match_duration else 90
         local_dt = timezone.localtime(dt)
@@ -1384,20 +1458,27 @@ def athlete_calendar(request):
         score_str = ""
         date_str_br = local_dt.strftime('%d/%m/%Y')
         if is_completed:
-            winner_name = m.winner.name if m.winner else "Desconhecido"
-            sets_scores = []
-            for a, b in [(m.set1_a, m.set1_b), (m.set2_a, m.set2_b), (m.set3_a, m.set3_b), (m.set4_a, m.set4_b), (m.set5_a, m.set5_b)]:
-                if a is not None and b is not None:
-                    sets_scores.append(f"{a}-{b}")
-            score_text = ", ".join(sets_scores)
-            
-            if score_text and m.sets_a is not None and m.sets_b is not None:
-                score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b} | {score_text}"
-            elif m.sets_a is not None and m.sets_b is not None:
-                score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b}"
+            if m.effective_scoring_system == 'direct_score':
+                score_str = _format_direct_score_str(m, p1_name, p2_name)
             else:
-                score_str = f"VITÓRIA de {winner_name} por W.O."
+                winner_name = (
+                    m.winner_team.name if m.winner_team
+                    else (f"{m.winner.name} / {m.winner_2.name}" if (m.winner and m.winner_2) else (m.winner.name if m.winner else "Desconhecido"))
+                )
+                sets_scores = []
+                for a, b in [(m.set1_a, m.set1_b), (m.set2_a, m.set2_b), (m.set3_a, m.set3_b), (m.set4_a, m.set4_b), (m.set5_a, m.set5_b)]:
+                    if a is not None and b is not None:
+                        sets_scores.append(f"{a}-{b}")
+                score_text = ", ".join(sets_scores)
+                
+                if score_text and m.sets_a is not None and m.sets_b is not None:
+                    score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b} | {score_text}"
+                elif m.sets_a is not None and m.sets_b is not None:
+                    score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b}"
+                else:
+                    score_str = f"VITÓRIA de {winner_name} por W.O."
             
+        is_side_a = (m.team_a_id in my_team_ids) if m.is_team_match else (m.player_a_id in my_profile_ids)
         matches_json.append({
             'id': m.id,
             'title': title,
@@ -1413,27 +1494,33 @@ def athlete_calendar(request):
             'court_id': court.id if court else None,
             'court_name': court.name if court else '',
             'tournament': tourn_name,
-            'club_id': m.tournament.club_id if m.tournament else None,
+            'club_id': eff_club.id if eff_club else None,
             'duration': duration,
-            'adversary': m.player_b.name if m.player_a_id in my_profile_ids else m.player_a.name,
-            'can_accept': m.schedule_status == 'aguardando_adversario' and m.proposed_by_id and m.proposed_by_id not in my_profile_ids,
-            'allow_player_scheduling': m.tournament.allow_player_scheduling if m.tournament else True,
-            'allow_player_results': m.tournament.allow_player_results if m.tournament else True,
+            'adversary': p2_name if is_side_a else p1_name,
+            'can_accept': m.schedule_status == 'aguardando_adversario' and m.proposed_by_id and m.proposed_by_id not in my_profile_ids and _can_user_schedule_match(m),
+            'allow_player_scheduling': _can_user_schedule_match(m),
+            'allow_player_results': _can_user_report_match(m),
             'is_tournament_finished': m.tournament.is_finished if m.tournament else False,
             'result_status': m.result_status,
             'reported_by_me': m.reported_by_id in my_profile_ids,
+            'is_team_match': m.is_team_match,
         })
 
     # Build all_matches_json (all club matches for occupation display)
     all_matches_json = []
     for m in all_club_matches:
-        is_mine = m.player_a_id in my_profile_ids or m.player_b_id in my_profile_ids
+        is_mine = (
+            m.player_a_id in my_profile_ids or m.player_a2_id in my_profile_ids or
+            m.player_b_id in my_profile_ids or m.player_b2_id in my_profile_ids or
+            m.team_a_id in my_team_ids or m.team_b_id in my_team_ids
+        )
         dt = m.scheduled_datetime if m.scheduled_datetime else m.proposed_datetime
         if not dt:
             continue
         court = m.court if m.court else m.proposed_court
         tourn_name = m.tournament.name if m.tournament else 'Amistoso'
-        club_name = m.tournament.club.name if m.tournament and m.tournament.club else ''
+        eff_club = m.effective_club
+        club_name = eff_club.name if eff_club else ''
         if m.schedule_status in ['agendado', 'aguardando_adversario']:
             status_display = m.schedule_status.upper().replace('_', ' ')
         else:
@@ -1445,8 +1532,8 @@ def athlete_calendar(request):
                 round_info = f" // {m.phase}"
             elif getattr(m, 'round_number', None):
                 round_info = f" // Rodada {m.round_number}"
-        pa_name = m.player_a.name if m.player_a else "A definir"
-        pb_name = m.player_b.name if m.player_b else "A definir"
+        pa_name = m.participant_a_name if (m.team_a_id or m.player_a_id) else "A definir"
+        pb_name = m.participant_b_name if (m.team_b_id or m.player_b_id) else "A definir"
         title = f"{pa_name} vs {pb_name} // {tourn_name}{round_info} // {club_name}"
         duration = m.tournament.match_duration if m.tournament and m.tournament.match_duration else 90
         local_dt = timezone.localtime(dt)
@@ -1455,19 +1542,25 @@ def athlete_calendar(request):
         score_str = ""
         date_str_br = local_dt.strftime('%d/%m/%Y')
         if is_completed:
-            winner_name = m.winner.name if m.winner else "Desconhecido"
-            sets_scores = []
-            for a, b in [(m.set1_a, m.set1_b), (m.set2_a, m.set2_b), (m.set3_a, m.set3_b), (m.set4_a, m.set4_b), (m.set5_a, m.set5_b)]:
-                if a is not None and b is not None:
-                    sets_scores.append(f"{a}-{b}")
-            score_text = ", ".join(sets_scores)
-            
-            if score_text and m.sets_a is not None and m.sets_b is not None:
-                score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b} | {score_text}"
-            elif m.sets_a is not None and m.sets_b is not None:
-                score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b}"
+            if m.effective_scoring_system == 'direct_score':
+                score_str = _format_direct_score_str(m, pa_name, pb_name)
             else:
-                score_str = f"VITÓRIA de {winner_name} por W.O."
+                winner_name = (
+                    m.winner_team.name if m.winner_team
+                    else (f"{m.winner.name} / {m.winner_2.name}" if (m.winner and m.winner_2) else (m.winner.name if m.winner else "Desconhecido"))
+                )
+                sets_scores = []
+                for a, b in [(m.set1_a, m.set1_b), (m.set2_a, m.set2_b), (m.set3_a, m.set3_b), (m.set4_a, m.set4_b), (m.set5_a, m.set5_b)]:
+                    if a is not None and b is not None:
+                        sets_scores.append(f"{a}-{b}")
+                score_text = ", ".join(sets_scores)
+                
+                if score_text and m.sets_a is not None and m.sets_b is not None:
+                    score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b} | {score_text}"
+                elif m.sets_a is not None and m.sets_b is not None:
+                    score_str = f"VITÓRIA de {winner_name} por {m.sets_a}x{m.sets_b}"
+                else:
+                    score_str = f"VITÓRIA de {winner_name} por W.O."
             
         all_matches_json.append({
             'id': m.id,
@@ -1483,14 +1576,15 @@ def athlete_calendar(request):
             'date_str_br': date_str_br,
             'court_id': court.id if court else None,
             'court_name': court.name if court else '',
-            'club_id': m.tournament.club_id if m.tournament else None,
+            'club_id': eff_club.id if eff_club else None,
             'club_name': club_name,
             'duration': duration,
-            'can_accept': m.schedule_status == 'aguardando_adversario' and m.proposed_by_id and m.proposed_by_id not in my_profile_ids,
-            'allow_player_scheduling': m.tournament.allow_player_scheduling if m.tournament else True,
-            'allow_player_results': m.tournament.allow_player_results if m.tournament else True,
+            'can_accept': m.schedule_status == 'aguardando_adversario' and m.proposed_by_id and m.proposed_by_id not in my_profile_ids and _can_user_schedule_match(m),
+            'allow_player_scheduling': _can_user_schedule_match(m),
+            'allow_player_results': _can_user_report_match(m),
             'result_status': m.result_status,
             'reported_by_me': m.reported_by_id in my_profile_ids,
+            'is_team_match': m.is_team_match,
         })
 
     # Club opening hours for frontend validation

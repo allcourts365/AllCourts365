@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Amistosos entre Equipes - AllCourts365{% endblock %}
+
+{% block extra_head %}
+<style>
+    {% if club %}
+    :root {
+        {% if club.highlight_color %}--highlight-color: {{ club.highlight_color }};{% endif %}
+        {% if club.title_color %}--title-color: {{ club.title_color }};{% endif %}
+        {% if club.subtitle_color %}--subtitle-color: {{ club.subtitle_color }};{% endif %}
+    }
+    {% endif %}
+    .friendly-shell {
+        width: 100%;
+        margin: 10px auto 50px;
+        padding: 0;
+    }
+    .friendly-card {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
+        backdrop-filter: blur(12px);
+    }
+    .friendly-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+    .pill-pending { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pill-accepted { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .pill-declined { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .pill-info { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
+
+    .ac-input, .ac-select {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(15, 23, 42, 0.85);
+        color: #fff;
+        font-size: 0.88rem;
+    }
+    .ac-btn {
+        padding: 8px 14px;
+        border-radius: 9px;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.84rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+    }
+    .ac-btn-primary { background: var(--highlight-color, #ffb347); color: #0f172a; }
+    .ac-btn-success { background: #10b981; color: #052e16; }
+    .ac-btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .ac-btn-ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+    .action-panel {
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="friendly-shell">
+    <nav class="ac-breadcrumbs" aria-label="Navegação">
+        <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        {% if club %}
+        <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link ac-bc-parent"><span>{{ club.name }}</span></a>
+        {% else %}
+        <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do Atleta</span></a>
+        {% endif %}
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <span class="ac-bc-current">Amistosos</span>
+    </nav>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
+        <div>
+            <h1 style="margin:0; font-size:1.75rem; color: var(--title-color, #fff);">
+                <i class="fas fa-handshake" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Amistosos entre Equipes
+            </h1>
+            <p style="margin:4px 0 0; color: var(--subtitle-color, #cbd5e1); font-size:0.9rem;">
+                Capitães podem convidar outras equipes do clube para amistosos, combinar data/quadra e lançar placares quando habilitado pela administração.
+            </p>
+        </div>
+        <a href="{% url 'clubs:my_teams' %}" class="ac-btn ac-btn-ghost">
+            <i class="fas fa-users"></i> Meus Times
+        </a>
+    </div>
+
+    {% if captained_teams %}
+    <div class="glass-card" style="padding: 20px; margin-bottom: 26px;">
+        <h3 style="margin: 0 0 14px; font-size: 1.05rem;">
+            <i class="fas fa-paper-plane" style="color: var(--highlight-color, #ffb347); margin-right: 6px;"></i>Convidar Equipe para Amistoso
+        </h3>
+        <form method="post" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_friendly">
+            <div>
+                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Sua Equipe (Capitão) *</label>
+                <select name="team_a_id" id="friendlyTeamA" class="ac-select" required onchange="filterFriendlyOpponents()">
+                    {% for t in captained_teams %}
+                    <option value="{{ t.id }}" data-club="{{ t.club_id }}" data-dept="{{ t.department_id|default:'' }}">{{ t.name }} ({{ t.club.name }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Equipe Convidada *</label>
+                <select name="team_b_id" id="friendlyTeamB" class="ac-select" required>
+                    <option value="">Selecione a equipe...</option>
+                    {% for t in opponent_teams %}
+                    <option value="{{ t.id }}" data-club="{{ t.club_id }}" data-dept="{{ t.department_id|default:'' }}">{{ t.name }}{% if t.department %} — {{ t.department.name }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Tipo de Placar</label>
+                <select name="scoring_system" class="ac-select">
+                    <option value="direct_score">Placar Direto (Gols / Pontos)</option>
+                    <option value="sets_points">Sets por Pontos (Vôlei / Futevôlei)</option>
+                    <option value="sets_games">Sets com Games</option>
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Quadra / Campo (opcional)</label>
+                <select name="court_id" id="friendlyCourt" class="ac-select">
+                    <option value="">Combinar depois</option>
+                    {% for c in courts %}
+                    <option value="{{ c.id }}" data-club="{{ c.club_id }}" data-dept="{{ c.department_id|default:'' }}">{{ c.name }}{% if c.department %} ({{ c.department.name }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Data sugerida (opcional)</label>
+                <input type="date" name="date" class="ac-input">
+            </div>
+            <div>
+                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Horário sugerido (opcional)</label>
+                <input type="time" name="time" class="ac-input">
+            </div>
+            <div>
+                <button type="submit" class="ac-btn ac-btn-primary" style="width:100%; justify-content:center; padding:10px;">
+                    <i class="fas fa-paper-plane"></i> Enviar Convite
+                </button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <h2 style="font-size: 1.2rem; margin: 0 0 14px; color: #fff;">Partidas Amistosas</h2>
+    {% for m in friendlies %}
+    <div class="friendly-card">
+        <div class="friendly-top">
+            <div>
+                <div style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px;">
+                    {{ m.effective_club.name }}{% if m.department %} • {{ m.department.name }}{% endif %} • {{ m.get_friendly_scoring_system_display }}
+                </div>
+                <div style="font-size: 1.12rem; font-weight: 800; color: #fff;">
+                    {{ m.participant_a_name }} <span style="color:#94a3b8; font-weight:400;">vs</span> {{ m.participant_b_name }}
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                {% if m.status == 'completed' %}
+                    <span class="pill pill-accepted"><i class="fas fa-flag-checkered"></i> {{ m.score_display }}</span>
+                {% elif m.friendly_status == 'pending_invite' %}
+                    <span class="pill pill-pending"><i class="fas fa-clock"></i> Convite Pendente</span>
+                {% elif m.friendly_status == 'accepted' %}
+                    <span class="pill pill-accepted"><i class="fas fa-check"></i> Aceito</span>
+                {% elif m.friendly_status == 'declined' %}
+                    <span class="pill pill-declined"><i class="fas fa-times"></i> Recusado</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 8px;">
+            <i class="fas fa-calendar-day" style="color: var(--highlight-color, #ffb347); margin-right: 5px;"></i>
+            {% if m.scheduled_datetime %}
+                Confirmado: <strong>{{ m.scheduled_datetime|date:"d/m/Y \à\s H:i" }}</strong>{% if m.court %} — <strong>{{ m.court.name }}</strong>{% endif %}
+            {% elif m.schedule_status == 'aguardando_adversario' and m.proposed_datetime %}
+                Proposta pendente: <strong>{{ m.proposed_datetime|date:"d/m/Y \à\s H:i" }}</strong>{% if m.proposed_court %} — <strong>{{ m.proposed_court.name }}</strong>{% endif %}
+            {% else %}
+                Horário ainda não definido
+            {% endif %}
+        </div>
+
+        {# Ação 1: Aceitar / Recusar convite #}
+        {% if m.user_can_accept_invite %}
+        <form method="post" style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+            {% csrf_token %}
+            <input type="hidden" name="match_id" value="{{ m.id }}">
+            <button type="submit" name="action" value="accept_friendly" class="ac-btn ac-btn-success"><i class="fas fa-check"></i> Aceitar Convite</button>
+            <button type="submit" name="action" value="decline_friendly" class="ac-btn ac-btn-danger"><i class="fas fa-times"></i> Recusar</button>
+        </form>
+        {% endif %}
+
+        {# Ação 2: Confirmar horário proposto #}
+        {% if m.user_can_accept_schedule %}
+        <div class="action-panel">
+            <div style="font-size:0.84rem; margin-bottom:8px; color:#fbbf24;">
+                <i class="fas fa-clock"></i> O capitão adversário sugeriu <strong>{{ m.proposed_datetime|date:"d/m/Y às H:i" }}</strong>{% if m.proposed_court %} em <strong>{{ m.proposed_court.name }}</strong>{% endif %}.
+            </div>
+            <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:flex; gap:8px; flex-wrap:wrap;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" name="action" value="accept_schedule" class="ac-btn ac-btn-success"><i class="fas fa-check"></i> Confirmar Horário</button>
+                <button type="submit" name="action" value="decline_schedule" class="ac-btn ac-btn-danger"><i class="fas fa-times"></i> Recusar Horário</button>
+            </form>
+        </div>
+        {% elif m.user_can_schedule and not m.scheduled_datetime %}
+        <details class="action-panel">
+            <summary style="cursor:pointer; font-weight:700; font-size:0.86rem; color: var(--highlight-color, #ffb347);">
+                <i class="fas fa-calendar-plus"></i> Propor Data / Quadra
+            </summary>
+            <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:10px; align-items:end;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="propose_schedule">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <div><label style="font-size:0.75rem; color:#94a3b8;">Data</label><input type="date" name="date" class="ac-input" required></div>
+                <div><label style="font-size:0.75rem; color:#94a3b8;">Horário</label><input type="time" name="time" class="ac-input" required></div>
+                <div>
+                    <label style="font-size:0.75rem; color:#94a3b8;">Quadra / Campo</label>
+                    <select name="court_id" class="ac-select" required>
+                        {% for c in m.available_courts %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% empty %}
+                        <option value="" disabled>Nenhum local disponível neste esporte</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="ac-btn ac-btn-primary">Enviar Proposta</button>
+            </form>
+        </details>
+        {% endif %}
+
+        {# Ação 3: Aprovar resultado proposto #}
+        {% if m.user_can_approve_result %}
+        <div class="action-panel">
+            <div style="font-size:0.85rem; margin-bottom:8px; color:#38bdf8;">
+                <i class="fas fa-clipboard-check"></i> Resultado aguardando sua aprovação:
+                {% if m.effective_scoring_system == 'direct_score' %}
+                    <strong>{{ m.participant_a_name }} {{ m.proposed_result_json.score_a }} x {{ m.proposed_result_json.score_b }} {{ m.participant_b_name }}</strong>
+                    {% if m.proposed_result_json.penalties_a is not None %} (Pênaltis {{ m.proposed_result_json.penalties_a }}-{{ m.proposed_result_json.penalties_b }}){% endif %}
+                {% else %}
+                    <strong>Placar por sets enviado pelo adversário</strong>
+                {% endif %}
+            </div>
+            <form method="post" action="{% url 'clubs:team_match_result_action' m.id %}" style="display:flex; gap:8px; flex-wrap:wrap;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" name="action" value="approve_result" class="ac-btn ac-btn-success"><i class="fas fa-check"></i> Aprovar Resultado</button>
+                <button type="submit" name="action" value="reject_result" class="ac-btn ac-btn-danger"><i class="fas fa-times"></i> Contestar</button>
+            </form>
+        </div>
+        {% elif m.result_status == 'pending_approval' %}
+        <div style="margin-top:8px; font-size:0.82rem; color:#fbbf24;">
+            <i class="fas fa-hourglass-half"></i> Resultado enviado — aguardando aprovação do capitão adversário.
+        </div>
+        {% elif m.user_can_report_result %}
+        <details class="action-panel">
+            <summary style="cursor:pointer; font-weight:700; font-size:0.86rem; color: var(--highlight-color, #ffb347);">
+                <i class="fas fa-trophy"></i> Lançar Resultado
+            </summary>
+            {% include 'includes/team_result_form.html' with match=m %}
+        </details>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="glass-card" style="padding: 28px; text-align: center; margin-bottom: 26px;">
+        <p style="margin:0; color:#94a3b8;">Nenhum amistoso encontrado ainda. Use o formulário acima para convidar uma equipe!</p>
+    </div>
+    {% endfor %}
+
+    {% if seasonal_team_matches %}
+    <h2 style="font-size: 1.2rem; margin: 28px 0 14px; color: #fff;">
+        <i class="fas fa-list-ol" style="color: var(--highlight-color, #ffb347); margin-right: 6px;"></i>Meus Jogos em Torneios Sazonais Coletivos
+    </h2>
+    {% for m in seasonal_team_matches %}
+    <div class="friendly-card">
+        <div class="friendly-top">
+            <div>
+                <div style="font-size: 0.78rem; color: #94a3b8;">{{ m.tournament.name }} • {{ m.category.name }} • Rodada {{ m.round_number }}</div>
+                <div style="font-size: 1.08rem; font-weight: 800; color: #fff;">{{ m.participant_a_name }} vs {{ m.participant_b_name }}</div>
+            </div>
+            <div>
+                {% if m.status == 'completed' %}
+                    <span class="pill pill-accepted">{{ m.score_display }}</span>
+                {% else %}
+                    <span class="pill pill-info">{{ m.get_status_display }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% if m.user_can_accept_schedule %}
+        <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:flex; gap:8px; margin-top:8px;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" name="action" value="accept_schedule" class="ac-btn ac-btn-success">Confirmar Horário ({{ m.proposed_datetime|date:"d/m H:i" }})</button>
+            <button type="submit" name="action" value="decline_schedule" class="ac-btn ac-btn-danger">Recusar</button>
+        </form>
+        {% elif m.user_can_schedule and not m.scheduled_datetime %}
+        <details class="action-panel">
+            <summary style="cursor:pointer; font-weight:700; font-size:0.86rem; color: var(--highlight-color, #ffb347);"><i class="fas fa-calendar-plus"></i> Propor Data / Quadra</summary>
+            <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:10px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="propose_schedule">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="date" name="date" class="ac-input" required>
+                <input type="time" name="time" class="ac-input" required>
+                <select name="court_id" class="ac-select" required>
+                    {% for c in m.available_courts %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                    {% empty %}
+                    <option value="" disabled>Nenhum local disponível neste esporte</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="ac-btn ac-btn-primary">Enviar Proposta</button>
+            </form>
+        </details>
+        {% endif %}
+
+        {% if m.user_can_approve_result %}
+        <form method="post" action="{% url 'clubs:team_match_result_action' m.id %}" style="display:flex; gap:8px; margin-top:10px;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" name="action" value="approve_result" class="ac-btn ac-btn-success">Aprovar Resultado Proposto</button>
+            <button type="submit" name="action" value="reject_result" class="ac-btn ac-btn-danger">Contestar</button>
+        </form>
+        {% elif m.user_can_report_result %}
+        <details class="action-panel">
+            <summary style="cursor:pointer; font-weight:700; font-size:0.86rem; color: var(--highlight-color, #ffb347);"><i class="fas fa-trophy"></i> Lançar Resultado</summary>
+            {% include 'includes/team_result_form.html' with match=m %}
+        </details>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+</div>
+
+<script>
+function filterFriendlyOpponents() {
+    const teamASel = document.getElementById('friendlyTeamA');
+    const teamBSel = document.getElementById('friendlyTeamB');
+    const courtSel = document.getElementById('friendlyCourt');
+    if (!teamASel || !teamBSel) return;
+    const selectedOpt = teamASel.selectedOptions[0];
+    const clubId = selectedOpt ? selectedOpt.dataset.club : '';
+    const deptId = selectedOpt ? (selectedOpt.dataset.dept || '') : '';
+    const teamAId = teamASel.value;
+
+    Array.from(teamBSel.options).forEach(opt => {
+        if (!opt.value) { opt.style.display = ''; return; }
+        const sameClub = (opt.dataset.club === clubId && opt.value !== teamAId);
+        const compatibleDept = (!deptId || !opt.dataset.dept || opt.dataset.dept === deptId);
+        opt.style.display = (sameClub && compatibleDept) ? '' : 'none';
+    });
+    if (teamBSel.selectedOptions[0] && teamBSel.selectedOptions[0].style.display === 'none') {
+        teamBSel.value = '';
+    }
+    if (courtSel) {
+        const clubOpts = Array.from(courtSel.options).filter(o => o.value && o.dataset.club === clubId);
+        const hasDeptCourts = deptId && clubOpts.some(o => o.dataset.dept === deptId);
+        Array.from(courtSel.options).forEach(opt => {
+            if (!opt.value) { opt.style.display = ''; return; }
+            if (opt.dataset.club !== clubId) {
+                opt.style.display = 'none';
+                return;
+            }
+            if (hasDeptCourts) {
+                opt.style.display = (opt.dataset.dept === deptId) ? '' : 'none';
+            } else if (deptId) {
+                opt.style.display = (!opt.dataset.dept) ? '' : 'none';
+            } else {
+                opt.style.display = '';
+            }
+        });
+        if (courtSel.selectedOptions[0] && courtSel.selectedOptions[0].style.display === 'none') {
+            courtSel.value = '';
+        }
+    }
+}
+document.addEventListener('DOMContentLoaded', filterFriendlyOpponents);
+</script>
+{% endblock %}

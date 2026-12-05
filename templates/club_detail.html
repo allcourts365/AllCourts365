@@ -208,7 +208,7 @@
 <div id="club-content" style="padding-top: 20px; display: none;">
     {% if club.has_departments %}
         <div style="text-align: center; margin-bottom: 30px;">
-            <h2 style="font-size: 2rem; font-weight: 800; color: #fff;">Departamentos</h2>
+            <h2 style="font-size: 2rem; font-weight: 800; color: #fff;">Esportes</h2>
             <p style="color: var(--subtitle-color);">Escolha uma modalidade ou categoria</p>
         </div>
         <div class="desktop-3-cols" style="display: grid; gap: 20px; margin-bottom: 60px;">
@@ -218,7 +218,7 @@
                 <h3 style="color: #fff; font-size: 1.5rem; font-weight: 800; margin: 0;">{{ dept.name }}</h3>
             </a>
             {% empty %}
-            <p style="text-align: center; grid-column: 1 / -1; color: var(--subtitle-color);">Nenhum departamento ativo no momento.</p>
+            <p style="text-align: center; grid-column: 1 / -1; color: var(--subtitle-color);">Nenhum esporte ativo no momento.</p>
             {% endfor %}
         </div>
     {% else %}
@@ -226,6 +226,9 @@
         <div class="tabs-container" style="flex-wrap: wrap; justify-content: center; overflow-x: visible; gap: 10px;">
             <button id="tab-btn-rankings" class="tab-btn active" onclick="openTab('rankings', this)" style="flex: 1; min-width: 140px; max-width: 260px; padding: 12px 10px; border-radius: 30px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.8rem, 3.2vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Torneios Sazonais</button>
             <button id="tab-btn-knockouts" class="tab-btn" onclick="openTab('knockouts', this)" style="flex: 1; min-width: 140px; max-width: 260px; padding: 12px 10px; border-radius: 30px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.8rem, 3.2vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Torneios Eliminatórios</button>
+            {% if show_friendlies %}
+            <button id="tab-btn-friendlies" class="tab-btn" onclick="openTab('friendlies', this)" style="flex: 1; min-width: 140px; max-width: 260px; padding: 12px 10px; border-radius: 30px; border: none; background: rgba(255,255,255,0.1); color: #fff; font-weight: 600; font-size: clamp(0.8rem, 3.2vw, 1rem); line-height: 1.2; text-align: center; cursor: pointer; transition: all 0.2s;">Amistosos</button>
+            {% endif %}
         </div>
 
         <!-- Aba: Rankings -->
@@ -297,6 +300,13 @@
                 {% endfor %}
             </div>
         </div>
+
+        {% if show_friendlies %}
+        <!-- Aba: Amistosos -->
+        <div id="friendlies" class="tab-content" style="display: none; margin-bottom: 60px;">
+            {% include 'includes/public_friendlies_tab.html' %}
+        </div>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}
@@ -374,12 +384,14 @@ window.addEventListener('hashchange', function() {
     }
 });
 
-// Init active tab (suporta ?tab=knockouts ou ?tab=rankings)
+// Init active tab (suporta ?tab=knockouts, ?tab=friendlies ou ?tab=rankings)
 (function() {
     var params = new URLSearchParams(window.location.search);
     var requestedTab = params.get('tab');
     if (requestedTab === 'knockouts' && document.getElementById('knockouts')) {
         openTab('knockouts', document.getElementById('tab-btn-knockouts'));
+    } else if (requestedTab === 'friendlies' && document.getElementById('friendlies')) {
+        openTab('friendlies', document.getElementById('tab-btn-friendlies'));
     } else if (requestedTab === 'rankings' && document.getElementById('rankings')) {
         openTab('rankings', document.getElementById('tab-btn-rankings'));
     } else {

@@ -1,0 +1,46 @@
+<form method="post" action="{% url 'clubs:team_match_result_action' match.id %}" style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="report_result">
+    <input type="hidden" name="next" value="{{ request.path }}">
+
+    {% if match.effective_scoring_system == 'direct_score' %}
+    <div style="display:grid; grid-template-columns: 1fr auto 1fr; gap:10px; align-items:center;">
+        <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8;">{{ match.participant_a_name }}</label>
+            <input type="number" name="score_a" min="0" max="999" class="ac-input" placeholder="Gols / Pontos">
+        </div>
+        <strong style="color:#94a3b8; margin-top:16px;">x</strong>
+        <div>
+            <label style="display:block; font-size:0.75rem; color:#94a3b8;">{{ match.participant_b_name }}</label>
+            <input type="number" name="score_b" min="0" max="999" class="ac-input" placeholder="Gols / Pontos">
+        </div>
+    </div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; color:#cbd5e1;">
+            <input type="checkbox" name="extra_time"> Houve prorrogação
+        </label>
+        <input type="number" name="penalties_a" min="0" max="99" class="ac-input" style="width:120px;" placeholder="Pênaltis A">
+        <input type="number" name="penalties_b" min="0" max="99" class="ac-input" style="width:120px;" placeholder="Pênaltis B">
+    </div>
+    {% else %}
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:8px;">
+        <div><label style="font-size:0.72rem; color:#94a3b8;">Set 1 ({{ match.participant_a_name }})</label><input type="number" name="set1_a" min="0" max="99" class="ac-input"></div>
+        <div><label style="font-size:0.72rem; color:#94a3b8;">Set 1 ({{ match.participant_b_name }})</label><input type="number" name="set1_b" min="0" max="99" class="ac-input"></div>
+        <div><label style="font-size:0.72rem; color:#94a3b8;">Set 2 (A)</label><input type="number" name="set2_a" min="0" max="99" class="ac-input"></div>
+        <div><label style="font-size:0.72rem; color:#94a3b8;">Set 2 (B)</label><input type="number" name="set2_b" min="0" max="99" class="ac-input"></div>
+        <div><label style="font-size:0.72rem; color:#94a3b8;">Set 3 (A)</label><input type="number" name="set3_a" min="0" max="99" class="ac-input"></div>
+        <div><label style="font-size:0.72rem; color:#94a3b8;">Set 3 (B)</label><input type="number" name="set3_b" min="0" max="99" class="ac-input"></div>
+    </div>
+    {% endif %}
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <select name="wo_team" class="ac-select" style="max-width:220px;">
+            <option value="">Sem W.O.</option>
+            <option value="a">W.O. de {{ match.participant_a_name }}</option>
+            <option value="b">W.O. de {{ match.participant_b_name }}</option>
+        </select>
+        <button type="submit" class="ac-btn ac-btn-primary">
+            <i class="fas fa-paper-plane"></i> Enviar Resultado
+        </button>
+    </div>
+</form>

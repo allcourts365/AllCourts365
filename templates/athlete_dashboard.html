@@ -1583,7 +1583,7 @@
             <div style="display: flex; gap: 20px; align-items: center;">
                 <select id="schedule_court" onchange="renderCalendar()" style="background: rgba(0,0,0,0.5); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; outline: none;">
                     {% for court in courts %}
-                    <option value="{{ court.id }}">{{ court.name }}</option>
+                    <option value="{{ court.id }}" data-dept="{{ court.department_id|default:'' }}">{{ court.name }}{% if court.department %} ({{ court.department.name }}){% endif %}</option>
                     {% endfor %}
                 </select>
                 
