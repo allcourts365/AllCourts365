@@ -102,7 +102,7 @@ def department_detail(request, club_id, department_id):
             friendly_status='accepted'
         ).filter(
             Q(department=department) | Q(team_a__department=department) | Q(team_b__department=department)
-        ).select_related('team_a', 'team_b', 'winner_team', 'court').distinct()
+        ).select_related('team_a', 'team_b', 'player_a', 'player_b', 'winner_team', 'winner', 'court').distinct()
         .order_by('-scheduled_datetime', '-id')
     )
     show_friendlies = department.supports_friendlies or bool(friendlies)

@@ -8,7 +8,7 @@
         </p>
     </div>
     {% if user.is_authenticated and club.allow_friendly_matches %}
-    <a href="{% url 'clubs:club_friendlies' club.id %}" style="display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 30px; background: var(--highlight-color); color: #0f172a; font-weight: 700; font-size: 0.86rem; text-decoration: none;">
+    <a href="{% url 'clubs:club_friendlies' club.id %}{% if department %}?esporte={{ department.id }}{% endif %}" style="display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 30px; background: var(--highlight-color); color: #0f172a; font-weight: 700; font-size: 0.86rem; text-decoration: none;">
         <i class="fas fa-paper-plane"></i> Convidar / Gerenciar Amistosos
     </a>
     {% endif %}

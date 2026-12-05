@@ -26,14 +26,100 @@ def _is_captain_of(user, team):
 
 
 def _is_match_captain(user, match):
-    """Retorna (is_captain, my_team, opp_team, my_captain_player)."""
+    """
+    Retorna (is_authorized_participant, my_team, opp_team, my_player).
+    - Em partidas coletivas/duplas (team_a/team_b): apenas os capitães das equipes.
+    - Em amistosos individuais (player_a/player_b sem equipe): os próprios atletas.
+    """
     if not user.is_authenticated:
         return False, None, None, None
-    if match.team_a and match.team_a.captain and match.team_a.captain.user_id == user.id:
-        return True, match.team_a, match.team_b, match.team_a.captain
-    if match.team_b and match.team_b.captain and match.team_b.captain.user_id == user.id:
-        return True, match.team_b, match.team_a, match.team_b.captain
+    if match.team_a_id or match.team_b_id:
+        if match.team_a and match.team_a.captain and match.team_a.captain.user_id == user.id:
+            return True, match.team_a, match.team_b, match.team_a.captain
+        if match.team_b and match.team_b.captain and match.team_b.captain.user_id == user.id:
+            return True, match.team_b, match.team_a, match.team_b.captain
+        return False, None, None, None
+    if match.is_friendly:
+        if match.player_a and match.player_a.user_id == user.id:
+            return True, None, None, match.player_a
+        if match.player_b and match.player_b.user_id == user.id:
+            return True, None, None, match.player_b
     return False, None, None, None
+
+
+def _opponent_user_for_match(match, my_player, opp_team):
+    if opp_team and opp_team.captain:
+        return opp_team.captain.user
+    if match.player_a_id and match.player_b_id and my_player:
+        return match.player_b.user if my_player.id == match.player_a_id else match.player_a.user
+    return None
+
+
+def _actor_label_for_match(my_team, my_player):
+    if my_team:
+        return my_team.name
+    if my_player:
+        return my_player.name
+    return 'Seu adversário'
+
+
+def _check_schedule_conflict(court, dt, duration_minutes=90, exclude_match_id=None):
+    """
+    Verifica se a quadra/campo já possui partida agendada (torneio ou amistoso)
+    ou proposta pendente colidindo com [dt, dt + duration_minutes).
+    Retorna (has_conflict: bool, message: str).
+    """
+    if not court or not dt:
+        return False, ''
+
+    new_start = dt
+    new_end = dt + timedelta(minutes=duration_minutes)
+    window_start = new_start - timedelta(hours=4)
+    window_end = new_end + timedelta(hours=4)
+
+    # 1. Partidas já agendadas oficialmente (torneios + amistosos)
+    scheduled_qs = Match.objects.filter(
+        court=court,
+        scheduled_datetime__range=(window_start, window_end),
+    ).exclude(status='cancelled').exclude(friendly_status='declined')
+    if exclude_match_id:
+        scheduled_qs = scheduled_qs.exclude(id=exclude_match_id)
+
+    for other in scheduled_qs.select_related('tournament', 'player_a', 'player_b', 'team_a', 'team_b'):
+        other_dur = (other.tournament.match_duration if (other.tournament_id and other.tournament.match_duration) else 90)
+        other_start = other.scheduled_datetime
+        other_end = other_start + timedelta(minutes=other_dur)
+        if new_start < other_end and new_end > other_start:
+            local_s = timezone.localtime(other_start).strftime('%d/%m/%Y às %H:%M')
+            local_e = timezone.localtime(other_end).strftime('%H:%M')
+            origem = other.tournament.name if other.tournament_id else 'Amistoso'
+            return True, (
+                f'Conflito de horário: a quadra "{court.name}" já está reservada em {local_s}–{local_e} '
+                f'({other.participant_a_name} vs {other.participant_b_name} — {origem}). Escolha outro horário ou quadra.'
+            )
+
+    # 2. Propostas pendentes aguardando confirmação na mesma quadra
+    proposed_qs = Match.objects.filter(
+        proposed_court=court,
+        schedule_status='aguardando_adversario',
+        proposed_datetime__range=(window_start, window_end),
+    ).exclude(status='cancelled').exclude(friendly_status='declined')
+    if exclude_match_id:
+        proposed_qs = proposed_qs.exclude(id=exclude_match_id)
+
+    for other in proposed_qs.select_related('tournament', 'player_a', 'player_b', 'team_a', 'team_b'):
+        other_dur = (other.tournament.match_duration if (other.tournament_id and other.tournament.match_duration) else 90)
+        other_start = other.proposed_datetime
+        other_end = other_start + timedelta(minutes=other_dur)
+        if new_start < other_end and new_end > other_start:
+            local_s = timezone.localtime(other_start).strftime('%d/%m/%Y às %H:%M')
+            local_e = timezone.localtime(other_end).strftime('%H:%M')
+            return True, (
+                f'Conflito de horário: já existe uma reserva pendente na quadra "{court.name}" em {local_s}–{local_e}. '
+                f'Escolha outro horário ou quadra.'
+            )
+
+    return False, ''
 
 
 def _is_club_admin(user, club):
@@ -359,6 +445,22 @@ def friendly_matches(request, club_id=None):
     if club_id:
         club_filter = get_object_or_404(Club, id=club_id)
 
+    department_filter = None
+    esporte_raw = (request.GET.get('esporte') or request.POST.get('esporte') or '').strip()
+    if esporte_raw.isdigit():
+        dept_qs = Department.objects.filter(id=int(esporte_raw), is_active=True)
+        if club_filter:
+            dept_qs = dept_qs.filter(club=club_filter)
+        department_filter = dept_qs.select_related('club').first()
+        if department_filter and not club_filter:
+            club_filter = department_filter.club
+
+    def _redirect_here():
+        base_url = reverse('clubs:club_friendlies', args=[club_filter.id]) if club_filter else reverse('clubs:friendly_matches')
+        if department_filter:
+            return redirect(f"{base_url}?esporte={department_filter.id}")
+        return redirect(base_url)
+
     my_teams_qs = Team.objects.filter(
         Q(captain_id__in=my_profile_ids) | Q(team_memberships__player_id__in=my_profile_ids),
         is_active=True
@@ -367,13 +469,28 @@ def friendly_matches(request, club_id=None):
     if club_filter:
         my_teams_qs = my_teams_qs.filter(club=club_filter)
 
+    # Lista de esportes disponíveis para o usuário (para abas/filtro rápido)
+    user_departments_qs = Department.objects.filter(
+        is_active=True,
+        id__in=my_teams_qs.exclude(department__isnull=True).values_list('department_id', flat=True)
+    ).select_related('club').order_by('name')
+    if club_filter:
+        # Inclui também esportes ativos do clube que suportam amistosos ou já têm equipes
+        user_departments_qs = Department.objects.filter(
+            club=club_filter, is_active=True
+        ).order_by('name')
+    available_departments = list(user_departments_qs)
+
+    if department_filter:
+        my_teams_qs = my_teams_qs.filter(department=department_filter)
+
     my_teams_list = list(my_teams_qs)
     my_team_ids = [t.id for t in my_teams_list]
     captained_teams = [t for t in my_teams_list if _is_captain_of(user, t) or _is_club_admin(user, t.club)]
 
     if request.method == 'POST':
         action = request.POST.get('action')
-        redirect_target = redirect('clubs:club_friendlies', club_id=club_filter.id) if club_filter else redirect('clubs:friendly_matches')
+        redirect_target = _redirect_here()
 
         if action == 'create_friendly':
             team_a = get_object_or_404(Team, id=request.POST.get('team_a_id'), is_active=True)
@@ -384,6 +501,9 @@ def friendly_matches(request, club_id=None):
                 return redirect_target
             if team_a.club_id != team_b.club_id:
                 messages.error(request, 'As duas equipes precisam pertencer ao mesmo clube.')
+                return redirect_target
+            if team_a.department_id and team_b.department_id and team_a.department_id != team_b.department_id:
+                messages.error(request, 'As duas equipes/duplas precisam pertencer ao mesmo esporte.')
                 return redirect_target
             if not team_a.club.allow_friendly_matches:
                 messages.error(request, 'A seção de amistosos está desativada para este clube.')
@@ -396,6 +516,10 @@ def friendly_matches(request, club_id=None):
             if scoring not in ('direct_score', 'sets_points', 'sets_games'):
                 scoring = 'direct_score'
 
+            valid_set_formats = {code for _, opts in Tournament.SET_FORMATS for code, _ in opts}
+            raw_set_fmt = (request.POST.get('set_format') or '').strip()
+            set_format = raw_set_fmt if (scoring != 'direct_score' and raw_set_fmt in valid_set_formats) else None
+
             friendly = Match(
                 club=team_a.club,
                 department=team_a.department or team_b.department,
@@ -403,6 +527,7 @@ def friendly_matches(request, club_id=None):
                 friendly_status='pending_invite',
                 invited_by_team=team_a,
                 friendly_scoring_system=scoring,
+                friendly_set_format=set_format,
                 round_number=1,
                 phase='Amistoso',
                 team_a=team_a,
@@ -417,18 +542,28 @@ def friendly_matches(request, club_id=None):
             if date_str and time_str and court_id and friendly.can_captains_schedule:
                 try:
                     dt = timezone.make_aware(datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M"))
+                    if dt < timezone.now():
+                        messages.error(request, 'Não é possível agendar um amistoso no passado.')
+                        return redirect_target
                     court = Court.for_context(
                         team_a.club,
                         department=friendly.department,
                         is_friendly_court=True,
                     ).filter(id=court_id).first()
-                    if court and dt >= timezone.now():
-                        friendly.proposed_datetime = dt
-                        friendly.proposed_court = court
-                        friendly.proposed_by = team_a.captain
-                        friendly.schedule_status = 'aguardando_adversario'
+                    if not court:
+                        messages.error(request, 'Este local de jogo não pertence ao esporte selecionado.')
+                        return redirect_target
+                    has_conflict, conflict_msg = _check_schedule_conflict(court, dt, duration_minutes=90)
+                    if has_conflict:
+                        messages.error(request, conflict_msg)
+                        return redirect_target
+                    friendly.proposed_datetime = dt
+                    friendly.proposed_court = court
+                    friendly.proposed_by = team_a.captain
+                    friendly.schedule_status = 'aguardando_adversario'
                 except ValueError:
-                    pass
+                    messages.error(request, 'Data ou horário inválido.')
+                    return redirect_target
 
             friendly.save()
 
@@ -441,56 +576,190 @@ def friendly_matches(request, club_id=None):
             messages.success(request, f'Convite de amistoso enviado para {team_b.name}!')
             return redirect_target
 
-        elif action in ('accept_friendly', 'decline_friendly'):
-            match = get_object_or_404(Match, id=request.POST.get('match_id'), is_friendly=True)
-            is_opp_captain = match.team_b and _is_captain_of(user, match.team_b)
-            if not (is_opp_captain or _is_club_admin(user, match.effective_club)):
-                messages.error(request, 'Apenas o capitão da equipe convidada pode responder ao convite.')
+        elif action == 'create_friendly_individual':
+            target_club = club_filter
+            target_dept = department_filter
+            if not target_club and target_dept:
+                target_club = target_dept.club
+            if not target_club:
+                club_post_id = request.POST.get('club_id')
+                if club_post_id and str(club_post_id).isdigit():
+                    target_club = Club.objects.filter(id=int(club_post_id)).first()
+            if not target_club:
+                messages.error(request, 'Selecione um clube válido para criar o amistoso.')
+                return redirect_target
+            if not target_club.allow_friendly_matches:
+                messages.error(request, 'A seção de amistosos está desativada para este clube.')
                 return redirect_target
 
+            player_a = next((p for p in my_profiles if p.club_id == target_club.id), None)
+            if not player_a:
+                messages.error(request, 'Você precisa ter um perfil de atleta vinculado a este clube para convidar alguém.')
+                return redirect_target
+
+            player_b = Player.objects.filter(id=request.POST.get('player_b_id'), club=target_club).select_related('user').first()
+            if not player_b:
+                messages.error(request, 'Selecione um atleta válido deste clube.')
+                return redirect_target
+            if player_a.id == player_b.id:
+                messages.error(request, 'Escolha um adversário diferente de você mesmo.')
+                return redirect_target
+
+            if target_dept:
+                player_a.departments.add(target_dept)
+                player_b.departments.add(target_dept)
+
+            scoring = request.POST.get('scoring_system') or 'sets_games'
+            if scoring not in ('direct_score', 'sets_points', 'sets_games'):
+                scoring = 'sets_games'
+
+            valid_set_formats = {code for _, opts in Tournament.SET_FORMATS for code, _ in opts}
+            raw_set_fmt = (request.POST.get('set_format') or '').strip()
+            set_format = raw_set_fmt if (scoring != 'direct_score' and raw_set_fmt in valid_set_formats) else None
+
+            friendly = Match(
+                club=target_club,
+                department=target_dept,
+                is_friendly=True,
+                friendly_status='pending_invite',
+                friendly_scoring_system=scoring,
+                friendly_set_format=set_format,
+                round_number=1,
+                phase='Amistoso Individual',
+                player_a=player_a,
+                player_b=player_b,
+                status='pending',
+            )
+
+            date_str = (request.POST.get('date') or '').strip()
+            time_str = (request.POST.get('time') or '').strip()
+            court_id = request.POST.get('court_id') or None
+            if date_str and time_str and court_id and friendly.can_captains_schedule:
+                try:
+                    dt = timezone.make_aware(datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M"))
+                    if dt < timezone.now():
+                        messages.error(request, 'Não é possível agendar um amistoso no passado.')
+                        return redirect_target
+                    court = Court.for_context(
+                        target_club,
+                        department=target_dept,
+                        is_friendly_court=True,
+                    ).filter(id=court_id).first()
+                    if not court:
+                        messages.error(request, 'Este local de jogo não pertence ao esporte selecionado.')
+                        return redirect_target
+                    has_conflict, conflict_msg = _check_schedule_conflict(court, dt, duration_minutes=90)
+                    if has_conflict:
+                        messages.error(request, conflict_msg)
+                        return redirect_target
+                    friendly.proposed_datetime = dt
+                    friendly.proposed_court = court
+                    friendly.proposed_by = player_a
+                    friendly.schedule_status = 'aguardando_adversario'
+                except ValueError:
+                    messages.error(request, 'Data ou horário inválido.')
+                    return redirect_target
+
+            friendly.save()
+
+            _notify_user(
+                user, player_b.user,
+                f"Convite de Amistoso: {player_a.name} vs {player_b.name}",
+                f"{player_a.name} convidou você para um amistoso individual"
+                f"{(' de ' + target_dept.name) if target_dept else ''} no clube {target_club.name}. "
+                f"Acesse a seção Amistosos para aceitar ou recusar.",
+                match=friendly
+            )
+            messages.success(request, f'Convite de amistoso enviado para {player_b.name}!')
+            return redirect_target
+
+        elif action in ('accept_friendly', 'decline_friendly'):
+            match = get_object_or_404(
+                Match.objects.select_related('club', 'department', 'team_a__captain__user', 'team_b__captain__user', 'player_a__user', 'player_b__user'),
+                id=request.POST.get('match_id'),
+                is_friendly=True,
+            )
+            is_opp_captain = match.team_b and _is_captain_of(user, match.team_b)
+            is_opp_player = (not match.team_b_id) and match.player_b and match.player_b.user_id == user.id
+            if not (is_opp_captain or is_opp_player or _is_club_admin(user, match.effective_club)):
+                messages.error(request, 'Apenas o convidado (atleta ou capitão) pode responder ao convite.')
+                return redirect_target
+
+            inviter_user = (
+                match.team_a.captain.user if (match.team_a and match.team_a.captain)
+                else (match.player_a.user if match.player_a else None)
+            )
             if action == 'accept_friendly':
                 match.friendly_status = 'accepted'
+                schedule_conflict_warn = None
                 if match.proposed_datetime and match.proposed_court and match.can_captains_schedule:
-                    match.scheduled_datetime = match.proposed_datetime
-                    match.court = match.proposed_court
-                    match.schedule_status = 'agendado'
+                    has_conflict, conflict_msg = _check_schedule_conflict(
+                        match.proposed_court, match.proposed_datetime, duration_minutes=90, exclude_match_id=match.id
+                    )
+                    if has_conflict:
+                        match.proposed_datetime = None
+                        match.proposed_court = None
+                        match.proposed_by = None
+                        match.schedule_status = 'unagendado'
+                        schedule_conflict_warn = (
+                            f'Convite aceito! Porém o horário sugerido já foi ocupado ({conflict_msg}). '
+                            f'Por favor, proponham uma nova data/horário.'
+                        )
+                    else:
+                        match.scheduled_datetime = match.proposed_datetime
+                        match.court = match.proposed_court
+                        match.schedule_status = 'agendado'
                 match.save()
                 _notify_user(
-                    user, match.team_a.captain.user if match.team_a and match.team_a.captain else None,
-                    f"Amistoso Aceito: {match.team_a.name} vs {match.team_b.name}",
-                    f"{match.team_b.name} aceitou o convite de amistoso!",
+                    user, inviter_user,
+                    f"Amistoso Aceito: {match.participant_a_name} vs {match.participant_b_name}",
+                    f"{match.participant_b_name} aceitou o convite de amistoso!",
                     match=match
                 )
-                messages.success(request, 'Convite de amistoso aceito!')
+                if schedule_conflict_warn:
+                    messages.warning(request, schedule_conflict_warn)
+                else:
+                    messages.success(request, 'Convite de amistoso aceito!')
             else:
                 match.friendly_status = 'declined'
                 match.status = 'cancelled'
                 match.save()
                 _notify_user(
-                    user, match.team_a.captain.user if match.team_a and match.team_a.captain else None,
-                    f"Amistoso Recusado: {match.team_a.name} vs {match.team_b.name}",
-                    f"{match.team_b.name} recusou o convite de amistoso.",
+                    user, inviter_user,
+                    f"Amistoso Recusado: {match.participant_a_name} vs {match.participant_b_name}",
+                    f"{match.participant_b_name} recusou o convite de amistoso.",
                     match=match
                 )
                 messages.info(request, 'Convite de amistoso recusado.')
             return redirect_target
 
-    # Lista de amistosos das equipes do usuário (ou do clube selecionado)
+    # Lista de amistosos das equipes ou individuais do usuário (ou do clube/esporte selecionado)
     if club_filter and _is_club_admin(user, club_filter):
         friendlies_qs = Match.objects.filter(is_friendly=True, club=club_filter)
     else:
         friendlies_qs = Match.objects.filter(
             is_friendly=True
         ).filter(
-            Q(team_a_id__in=my_team_ids) | Q(team_b_id__in=my_team_ids)
+            Q(team_a_id__in=my_team_ids)
+            | Q(team_b_id__in=my_team_ids)
+            | Q(player_a_id__in=my_profile_ids)
+            | Q(player_b_id__in=my_profile_ids)
         )
         if club_filter:
             friendlies_qs = friendlies_qs.filter(club=club_filter)
 
+    if department_filter:
+        friendlies_qs = friendlies_qs.filter(
+            Q(department=department_filter)
+            | Q(department__isnull=True, team_a__department=department_filter)
+            | Q(department__isnull=True, team_b__department=department_filter)
+        )
+
     friendlies = list(
         friendlies_qs.select_related(
             'club', 'department', 'team_a__captain', 'team_b__captain',
-            'court', 'proposed_court', 'winner_team', 'proposed_by', 'reported_by'
+            'player_a__user', 'player_b__user',
+            'court', 'proposed_court', 'winner_team', 'winner', 'proposed_by', 'reported_by'
         ).prefetch_related('goal_scorers__player', 'goal_scorers__team').order_by('-id')
     )
 
@@ -499,9 +768,12 @@ def friendly_matches(request, club_id=None):
         is_adm = _is_club_admin(user, m.effective_club)
         m.user_is_captain = is_cap
         m.user_is_admin = is_adm
+        is_invited_target = (
+            (m.team_b and _is_captain_of(user, m.team_b))
+            or ((not m.team_b_id) and m.player_b and m.player_b.user_id == user.id)
+        )
         m.user_can_accept_invite = (
-            m.friendly_status == 'pending_invite' and
-            ((m.team_b and _is_captain_of(user, m.team_b)) or is_adm)
+            m.friendly_status == 'pending_invite' and (is_invited_target or is_adm)
         )
         m.user_can_schedule = (
             m.friendly_status == 'accepted' and m.status == 'pending' and
@@ -524,27 +796,40 @@ def friendly_matches(request, club_id=None):
             Court.for_context(m.effective_club, department=m.effective_department, is_friendly_court=True)
         )
 
-    # Equipes disponíveis para convidar por clube
+    # Equipes disponíveis para convidar por clube (e segregadas pelo esporte selecionado)
     eligible_clubs = [club_filter] if club_filter else list(Club.objects.filter(id__in=[t.club_id for t in captained_teams], allow_friendly_matches=True))
+    opponent_teams_qs = Team.objects.filter(club__in=eligible_clubs, is_active=True)
+    if department_filter:
+        opponent_teams_qs = opponent_teams_qs.filter(department=department_filter)
     opponent_teams = list(
-        Team.objects.filter(club__in=eligible_clubs, is_active=True)
+        opponent_teams_qs
         .select_related('club', 'department', 'captain')
         .order_by('club__name', 'name')
     )
-    courts = list(Court.objects.filter(club__in=eligible_clubs, is_friendly_court=True).select_related('club', 'department'))
+    if club_filter and department_filter:
+        courts = list(Court.for_context(club_filter, department=department_filter, is_friendly_court=True).select_related('club', 'department'))
+    else:
+        courts = list(Court.objects.filter(club__in=eligible_clubs, is_friendly_court=True).select_related('club', 'department'))
 
-    # Jogos coletivos de torneios onde o ADM liberou agendamento ou lançamento pelo capitão
+    # Jogos coletivos/duplas de torneios onde o ADM liberou agendamento ou lançamento pelo capitão
+    seasonal_qs = Match.objects.filter(
+        is_friendly=False,
+        tournament__is_active=True,
+        tournament__is_finished=False,
+    ).filter(
+        Q(tournament__allow_player_scheduling=True) | Q(tournament__allow_player_results=True)
+    ).filter(
+        Q(team_a__captain_id__in=my_profile_ids) | Q(team_b__captain_id__in=my_profile_ids)
+    )
+    if club_filter:
+        seasonal_qs = seasonal_qs.filter(tournament__club=club_filter)
+    if department_filter:
+        seasonal_qs = seasonal_qs.filter(
+            Q(tournament__department=department_filter) | Q(department=department_filter)
+        )
     seasonal_team_matches = list(
-        Match.objects.filter(
-            is_friendly=False,
-            tournament__is_active=True,
-            tournament__is_finished=False,
-        ).filter(
-            Q(tournament__allow_player_scheduling=True) | Q(tournament__allow_player_results=True)
-        ).filter(
-            Q(team_a__captain_id__in=my_profile_ids) | Q(team_b__captain_id__in=my_profile_ids)
-        ).select_related(
-            'tournament', 'tournament__club', 'category',
+        seasonal_qs.select_related(
+            'tournament', 'tournament__club', 'tournament__department', 'category',
             'team_a__captain', 'team_b__captain',
             'court', 'proposed_court', 'winner_team', 'proposed_by', 'reported_by'
         ).order_by('round_number', 'id')
@@ -570,8 +855,36 @@ def friendly_matches(request, club_id=None):
             Court.for_context(m.effective_club, department=m.effective_department, is_ranking_court=True)
         )
 
+    default_scoring = 'sets_games' if (department_filter and department_filter.sport_type == 'individual') else 'direct_score'
+
+    # Suporte a Amistosos Individuais (Simples) em esportes individuais
+    is_individual_sport = bool(department_filter and department_filter.sport_type == 'individual')
+    my_club_player = next((p for p in my_profiles if club_filter and p.club_id == club_filter.id), None)
+    sport_athletes = []
+    if is_individual_sport and club_filter and club_filter.allow_friendly_matches:
+        athletes_qs = Player.for_department(club_filter, department_filter).exclude(
+            name__icontains='bye'
+        ).exclude(name__icontains='folga')
+        if my_club_player:
+            athletes_qs = athletes_qs.exclude(id=my_club_player.id)
+        sport_athletes = list(athletes_qs)
+
+    can_create_individual = bool(is_individual_sport and club_filter and club_filter.allow_friendly_matches and my_club_player)
+    can_create_team = bool(captained_teams and (not club_filter or club_filter.allow_friendly_matches))
+    default_modality = 'simples' if can_create_individual else 'duplas'
+
     return render(request, 'friendly_matches.html', {
         'club': club_filter,
+        'department': department_filter,
+        'available_departments': available_departments,
+        'default_scoring': default_scoring,
+        'set_format_groups': Tournament.SET_FORMATS,
+        'is_individual_sport': is_individual_sport,
+        'my_club_player': my_club_player,
+        'sport_athletes': sport_athletes,
+        'can_create_individual': can_create_individual,
+        'can_create_team': can_create_team,
+        'default_modality': default_modality,
         'captained_teams': captained_teams,
         'opponent_teams': opponent_teams,
         'courts': courts,
@@ -592,7 +905,14 @@ def team_match_schedule_action(request, match_id):
     if request.method != 'POST':
         return redirect('clubs:friendly_matches')
 
-    match = get_object_or_404(Match.objects.select_related('tournament__club', 'club', 'department', 'team_a__captain', 'team_b__captain'), id=match_id)
+    match = get_object_or_404(
+        Match.objects.select_related(
+            'tournament__club', 'club', 'department',
+            'team_a__captain__user', 'team_b__captain__user',
+            'player_a__user', 'player_b__user',
+        ),
+        id=match_id
+    )
     next_url = request.POST.get('next') or 'clubs:friendly_matches'
     user = request.user
     is_cap, my_team, opp_team, my_cap_player = _is_match_captain(user, match)
@@ -625,12 +945,13 @@ def team_match_schedule_action(request, match_id):
             messages.error(request, 'Este local de jogo não pertence ao esporte desta partida.')
             return redirect(next_url)
 
-        # Valida conflito de quadra (90 min)
+        # Valida conflito de quadra (jogos de torneio + amistosos + propostas pendentes)
         duration = match.tournament.match_duration if match.tournament and match.tournament.match_duration else 90
-        conflict_start = scheduled_dt - timedelta(minutes=duration - 1)
-        conflict_end = scheduled_dt + timedelta(minutes=duration - 1)
-        if Match.objects.filter(court=court, scheduled_datetime__range=(conflict_start, conflict_end)).exclude(id=match.id).exists():
-            messages.error(request, 'Esta quadra/campo já possui um jogo reservado próximo a este horário.')
+        has_conflict, conflict_msg = _check_schedule_conflict(
+            court, scheduled_dt, duration_minutes=duration, exclude_match_id=match.id
+        )
+        if has_conflict:
+            messages.error(request, conflict_msg)
             return redirect(next_url)
 
         if is_adm and not is_cap:
@@ -646,19 +967,27 @@ def team_match_schedule_action(request, match_id):
             match.schedule_status = 'aguardando_adversario'
             match.save()
             _notify_user(
-                user, opp_team.captain.user if opp_team and opp_team.captain else None,
+                user, _opponent_user_for_match(match, my_cap_player, opp_team),
                 f"Proposta de Horário: {match.participant_a_name} vs {match.participant_b_name}",
-                f"{my_team.name} propôs o jogo para {scheduled_dt.strftime('%d/%m/%Y às %H:%M')} em {court.name}. Acesse para aceitar ou recusar.",
+                f"{_actor_label_for_match(my_team, my_cap_player)} propôs o jogo para {scheduled_dt.strftime('%d/%m/%Y às %H:%M')} em {court.name}. Acesse para aceitar ou recusar.",
                 match=match
             )
-            messages.success(request, 'Proposta de horário enviada ao capitão adversário!')
+            messages.success(request, 'Proposta de horário enviada ao adversário!')
 
     elif action == 'accept_schedule':
         if match.schedule_status != 'aguardando_adversario' or not match.proposed_datetime:
             messages.error(request, 'Não há proposta de agendamento pendente.')
             return redirect(next_url)
         if not is_adm and match.proposed_by_id == (my_cap_player.id if my_cap_player else None):
-            messages.error(request, 'Aguarde o capitão adversário confirmar sua proposta.')
+            messages.error(request, 'Aguarde o adversário confirmar sua proposta.')
+            return redirect(next_url)
+
+        duration = match.tournament.match_duration if match.tournament and match.tournament.match_duration else 90
+        has_conflict, conflict_msg = _check_schedule_conflict(
+            match.proposed_court, match.proposed_datetime, duration_minutes=duration, exclude_match_id=match.id
+        )
+        if has_conflict:
+            messages.error(request, conflict_msg)
             return redirect(next_url)
 
         match.scheduled_datetime = match.proposed_datetime
@@ -695,7 +1024,11 @@ def team_match_result_action(request, match_id):
         return redirect('clubs:friendly_matches')
 
     match = get_object_or_404(
-        Match.objects.select_related('tournament__club', 'club', 'department', 'team_a__captain', 'team_b__captain'),
+        Match.objects.select_related(
+            'tournament__club', 'club', 'department',
+            'team_a__captain__user', 'team_b__captain__user',
+            'player_a__user', 'player_b__user',
+        ),
         id=match_id
     )
     next_url = request.POST.get('next') or 'clubs:friendly_matches'
@@ -756,12 +1089,12 @@ def team_match_result_action(request, match_id):
             match.reported_by = my_cap_player
             match.save()
             _notify_user(
-                user, opp_team.captain.user if opp_team and opp_team.captain else None,
+                user, _opponent_user_for_match(match, my_cap_player, opp_team),
                 f"Resultado Proposto: {match.participant_a_name} vs {match.participant_b_name}",
-                f"{my_team.name} lançou o resultado da partida. Acesse para aprovar ou contestar.",
+                f"{_actor_label_for_match(my_team, my_cap_player)} lançou o resultado da partida. Acesse para aprovar ou contestar.",
                 match=match
             )
-            messages.success(request, 'Resultado enviado! Aguardando aprovação do capitão adversário.')
+            messages.success(request, 'Resultado enviado! Aguardando aprovação do adversário.')
 
     elif action == 'approve_result':
         if match.result_status != 'pending_approval' or not match.proposed_result_json:

@@ -260,9 +260,9 @@
         padding: 4px 8px;
         font-size: 0.8rem;
         overflow: hidden;
-        color: white;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-        border: 1px solid #ffffff;
+        color: #ffffff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+        border: 1px solid rgba(255, 255, 255, 0.35);
         box-sizing: border-box;
     }
     .ol-event.mine {
@@ -270,32 +270,22 @@
         border-left: 4px solid #1e40af;
     }
     .ol-event.occupied {
-        background-color: #4b5563;
-        border-left: 4px solid #374151;
-        opacity: 0.7;
+        background-color: #374151;
+        border-left: 4px solid #6b7280;
     }
     .ol-event.aguardando {
-        background-color: rgba(220, 38, 38, 0.4) !important; /* Red transparent */
-        border-left: 4px solid #dc2626 !important;
+        background-color: rgba(220, 38, 38, 0.86); /* Vermelho alto contraste para pendentes */
+        border-left: 4px solid #f87171;
+        color: #ffffff;
     }
-    .ol-event.agendado {
-        background-color: rgba(34, 197, 94, 0.4) !important; /* Verde transparente */
-        border-left: 4px solid #16a34a !important;
-    }
-    .ol-event.unagendado {
-        background-color: rgba(56, 189, 248, 0.4) !important; /* Azul claro transparente */
-        border-left: 4px solid #0284c7 !important;
-    }
+    .ol-event.agendado,
+    .ol-event.unagendado,
     .ol-event.finalizado {
-        background-color: rgba(34, 197, 94, 0.4) !important;
-        border-left: 4px solid #16a34a !important;
-        opacity: 1 !important;
+        opacity: 1;
     }
 
-    #modal-drag-time-label,
-    #modal-drag-block,
-    #modal-drag-block * {
-        color: white !important;
+    #modal-drag-block {
+        color: #ffffff;
     }
 
     .ol-current-time-line {
@@ -981,7 +971,11 @@
             <div class="ol-modal-left" style="flex: 1; padding: 20px; overflow-y: auto;">
                 <form id="scheduleForm" method="post" action="{% url 'athlete_calendar' %}">
                     {% csrf_token %}
-                    <input type="hidden" name="schedule_match" value="1">
+                    <input type="hidden" name="schedule_match" id="modal-schedule-match-flag" value="1">
+                    <input type="hidden" name="create_calendar_friendly" id="modal-create-friendly-flag" value="1" disabled>
+                    <input type="hidden" name="friendly_club_id" id="modal-friendly-club-id" value="">
+                    <input type="hidden" name="friendly_department_id" id="modal-friendly-dept-id" value="">
+                    <input type="hidden" name="friendly_mode" id="modal-friendly-mode-input" value="simples">
                     
                     <div id="modal-accept-helper" style="display: none; background: rgba(16,185,129,0.15); border-left: 4px solid #10b981; padding: 10px; margin-bottom: 15px; border-radius: 4px; font-size: 0.9rem; color: #a7f3d0;">
                         Você pode clicar em <strong>Aceitar</strong> para confirmar este horário, ou escolher um novo horário e clicar em <strong>Salvar Alteração</strong> para fazer uma contra-proposta.
@@ -990,33 +984,122 @@
                     <div id="modal-edit-helper" style="display: none; background: rgba(15,108,189,0.15); border-left: 4px solid #0f6cbd; padding: 10px; margin-bottom: 15px; border-radius: 4px; font-size: 0.9rem; color: #93c5fd;">
                         Ao alterar os dados e salvar, o agendamento atual será cancelado e uma <strong>nova proposta</strong> será enviada para o seu adversário.
                     </div>
-                    
-                    <!-- Adicionar Jogo -->
-                    <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
-                        <i class="fas fa-trophy" style="width: 30px; text-align: center; color: #888;"></i>
-                        <select name="match_id" id="modal-match-id" onchange="onMatchSelected()" required style="flex: 1; background: transparent; border: none; color: white; font-size: 1.2rem; outline: none;">
-                            <option value="" style="background: #1e1e1e; color: #888;">Adicionar jogo (Rodada Atual)</option>
-                            {% for sm in standby_matches %}
-                            <option value="{{ sm.id }}" 
-                                    data-adversary="{{ sm.adversary }}" 
-                                    data-duration="{{ sm.duration }}" 
-                                    data-club="{{ sm.club_id }}" 
-                                    data-dept="{{ sm.department_id|default:'' }}" 
-                                    data-allow-scheduling="{{ sm.allow_player_scheduling|yesno:'true,false' }}" 
-                                    style="background: #1e1e1e; color: {% if sm.allow_player_scheduling %}white{% else %}#555{% endif %};"
-                                    {% if not sm.allow_player_scheduling %}disabled{% endif %}>
-                                {{ sm.title }} ({{ sm.tournament }}) {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}
-                            </option>
-                            {% empty %}
-                            <option value="" disabled style="background: #1e1e1e; color: #888;">Nenhum jogo da rodada atual disponível</option>
-                            {% endfor %}
-                        </select>
+
+                    {% if calendar_friendly_contexts %}
+                    <!-- Seletor de Tipo de Agendamento (Torneio / Jogo Pendente vs Novo Amistoso) -->
+                    <div id="modal-type-switcher" style="display: flex; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #333;">
+                        <button type="button" id="tab-mode-existing" onclick="setCalendarModalType('existing')"
+                                style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #0f6cbd; background: #0f6cbd; color: white; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                            <i class="fas fa-trophy"></i> Jogo Pendente
+                        </button>
+                        <button type="button" id="tab-mode-friendly" onclick="setCalendarModalType('friendly')"
+                                style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #444; background: #262626; color: #cbd5e1; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                            <i class="fas fa-handshake"></i> Novo Amistoso
+                        </button>
                     </div>
+                    {% endif %}
                     
-                    <!-- Adversário -->
-                    <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
-                        <i class="far fa-user" style="width: 30px; text-align: center; color: #888;"></i>
-                        <input type="text" id="modal-adversary" readonly placeholder="Adversário" style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
+                    <!-- BLOCO 1: Agendar Jogo Pendente (Torneio ou Amistoso Aceito) -->
+                    <div id="modal-existing-match-fields">
+                        <!-- Adicionar Jogo -->
+                        <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="fas fa-trophy" style="width: 30px; text-align: center; color: #888;"></i>
+                            <select name="match_id" id="modal-match-id" onchange="onMatchSelected()" required style="flex: 1; background: transparent; border: none; color: white; font-size: 1.08rem; outline: none;">
+                                <option value="" style="background: #1e1e1e; color: #888;">Selecionar jogo pendente (Torneio / Amistoso)</option>
+                                {% for sm in standby_matches %}
+                                <option value="{{ sm.id }}" 
+                                        data-adversary="{{ sm.adversary }}" 
+                                        data-duration="{{ sm.duration }}" 
+                                        data-club="{{ sm.club_id }}" 
+                                        data-dept="{{ sm.department_id|default:'' }}" 
+                                        data-allow-scheduling="{{ sm.allow_player_scheduling|yesno:'true,false' }}" 
+                                        style="background: #1e1e1e; color: {% if sm.allow_player_scheduling %}white{% else %}#555{% endif %};"
+                                        {% if not sm.allow_player_scheduling %}disabled{% endif %}>
+                                    {{ sm.title }} ({{ sm.tournament }}) {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}
+                                </option>
+                                {% empty %}
+                                <option value="" disabled style="background: #1e1e1e; color: #888;">Nenhum jogo pendente disponível</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Adversário -->
+                        <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="far fa-user" style="width: 30px; text-align: center; color: #888;"></i>
+                            <input type="text" id="modal-adversary" readonly placeholder="Adversário" style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
+                        </div>
+                    </div>
+
+                    <!-- BLOCO 2: Criar Novo Amistoso direto pelo Calendário (Simples / Duplas / Equipes) -->
+                    <div id="modal-new-friendly-fields" style="display: none;">
+                        <!-- Clube / Esporte -->
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="fas fa-running" style="width: 24px; text-align: center; color: #60a5fa;"></i>
+                            <label for="modal-friendly-ctx" style="font-size: 0.78rem; color: #94a3b8; white-space: nowrap; font-weight: 600;">Esporte:</label>
+                            <select id="modal-friendly-ctx" onchange="onFriendlyContextChanged()" style="flex: 1; background: #262626; border: 1px solid #4b5563; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; font-weight: 600; outline: none; cursor: pointer;">
+                                {% for ctx in calendar_friendly_contexts %}
+                                <option value="{{ ctx.key }}" style="background: #1e1e1e; color: white;">{{ ctx.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Modalidade (Simples / Duplas / Equipes) -->
+                        <div id="modal-friendly-modality-row" style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px; flex-wrap: wrap;">
+                            <i class="fas fa-users" style="width: 24px; text-align: center; color: #888;"></i>
+                            <button type="button" id="modal-fmode-simples" onclick="setFriendlySubMode('simples')" style="padding: 5px 12px; border-radius: 999px; border: 1px solid #0f6cbd; background: #0f6cbd; color: white; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Simples (Individual)</button>
+                            <button type="button" id="modal-fmode-team" onclick="setFriendlySubMode('team')" style="padding: 5px 12px; border-radius: 999px; border: 1px solid #444; background: #262626; color: #cbd5e1; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Duplas / Equipes</button>
+                        </div>
+
+                        <!-- Simples: Atleta Adversário -->
+                        <div id="modal-friendly-simples-box" style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="far fa-user" style="width: 24px; text-align: center; color: #888;"></i>
+                            <select name="friendly_player_b_id" id="modal-friendly-player-b" onchange="syncFromInputs()" style="flex: 1; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; outline: none; cursor: pointer;">
+                                <option value="" style="background: #1e1e1e;">Selecione o atleta adversário...</option>
+                            </select>
+                        </div>
+
+                        <!-- Duplas / Equipes: Sua Equipe + Adversário -->
+                        <div id="modal-friendly-team-box" style="display: none;">
+                            <div id="modal-friendly-no-team-hint" style="display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.82rem; color: #fde68a;">
+                                <div id="modal-friendly-no-team-text" style="margin-bottom: 6px;">Você ainda não possui dupla/equipe como capitão neste esporte.</div>
+                                <a id="modal-friendly-my-teams-link" href="#" style="display: inline-flex; align-items: center; gap: 6px; background: #0f6cbd; color: white; text-decoration: none; padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 0.78rem;">
+                                    <i class="fas fa-users-cog"></i> Criar / Gerenciar em Meus Times
+                                </a>
+                            </div>
+                            <div id="modal-friendly-team-selects">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 9px;">
+                                    <i class="fas fa-shield-alt" style="width: 24px; text-align: center; color: #60a5fa;"></i>
+                                    <select name="friendly_team_a_id" id="modal-friendly-team-a" onchange="filterModalFriendlyTeamB()" style="flex: 1; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; outline: none; cursor: pointer;">
+                                        <option value="" style="background: #1e1e1e;">Sua Equipe / Dupla...</option>
+                                    </select>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 9px;">
+                                    <i class="fas fa-user-friends" style="width: 24px; text-align: center; color: #888;"></i>
+                                    <select name="friendly_team_b_id" id="modal-friendly-team-b" onchange="syncFromInputs()" style="flex: 1; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; outline: none; cursor: pointer;">
+                                        <option value="" style="background: #1e1e1e;">Selecione o adversário...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tipo de Placar + Formato de Sets -->
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px; flex-wrap: wrap;">
+                            <i class="fas fa-sliders-h" style="width: 24px; text-align: center; color: #888;"></i>
+                            <select name="friendly_scoring_system" id="modal-friendly-scoring" onchange="syncModalFriendlySetFormat()" style="flex: 1; min-width: 145px; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 8px; color: white; font-size: 0.88rem; outline: none; cursor: pointer;">
+                                <option value="sets_games" style="background: #1e1e1e;">Sets com Games</option>
+                                <option value="sets_points" style="background: #1e1e1e;">Sets por Pontos</option>
+                                <option value="direct_score" style="background: #1e1e1e;">Placar Direto (Gols/Pontos)</option>
+                            </select>
+                            <select name="friendly_set_format" id="modal-friendly-set-format" style="flex: 1; min-width: 165px; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 8px; color: #93c5fd; font-size: 0.85rem; outline: none; cursor: pointer;">
+                                {% for group_label, group_opts in set_format_groups %}
+                                <optgroup label="{{ group_label }}" style="background: #1e1e1e; color: #94a3b8;">
+                                    {% for code, label in group_opts %}
+                                    <option value="{{ code }}" style="background: #1e1e1e; color: white;"{% if code == '3_super' %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                                {% endfor %}
+                            </select>
+                        </div>
                     </div>
                     
                     <!-- Data/Hora -->
@@ -1034,7 +1117,7 @@
                         <select name="court" id="modal-court" onchange="syncFromInputs()" required style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
                             <option value="" style="background: #1e1e1e;">Procurar um local</option>
                             {% for court in courts %}
-                            <option value="{{ court.id }}" data-club="{{ court.club_id }}" data-dept="{{ court.department_id|default:'' }}" style="background: #1e1e1e; color: white;">
+                            <option value="{{ court.id }}" data-club="{{ court.club_id }}" data-dept="{{ court.department_id|default:'' }}" data-friendly="{{ court.is_friendly_court|yesno:'true,false' }}" data-ranking="{{ court.is_ranking_court|yesno:'true,false' }}" style="background: #1e1e1e; color: white;">
                                 {{ court.name }} ({{ court.club.name }}{% if court.department %} — {{ court.department.name }}{% endif %})
                             </option>
                             {% endfor %}
@@ -1106,7 +1189,69 @@
     const standbyMatchesJson = {{ standby_matches_json|safe }};
     const futureMatchesJson = {{ future_matches_json|safe }};
     const clubsHours = {{ clubs_hours_json|safe }};
+    const defaultHighlightColor = "{{ default_highlight_color|default:'#3b82f6' }}";
     const activeClubIdStr = "{{ linked_club.id|default_if_none:'' }}";
+    const calendarFriendlyContexts = {{ calendar_friendly_contexts_json|safe }};
+    let currentCalendarModalType = 'existing'; // 'existing' | 'friendly'
+
+    function parseHexRgb(hexStr) {
+        if (!hexStr || typeof hexStr !== 'string') return null;
+        let h = hexStr.trim().replace(/^#/, '');
+        if (h.length === 3) {
+            h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        }
+        if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+        return {
+            r: parseInt(h.slice(0, 2), 16),
+            g: parseInt(h.slice(2, 4), 16),
+            b: parseInt(h.slice(4, 6), 16),
+            hex: '#' + h,
+        };
+    }
+
+    function getEventVisualStyle(ev) {
+        // Jogos ainda não confirmados mantêm o vermelho com ótimo contraste
+        if (ev && ev.status === 'aguardando_adversario') {
+            return {
+                bg: 'rgba(220, 38, 38, 0.86)',
+                borderLeft: '4px solid #f87171',
+                color: '#ffffff',
+                borderColor: 'rgba(254, 202, 202, 0.45)',
+            };
+        }
+
+        // Jogos confirmados / marcados pelo ADM / finalizados usam a Cor de Destaque do Clube
+        const rawHex = (ev && ev.highlight_color)
+            || (ev && ev.club_id && clubsHours[ev.club_id] && clubsHours[ev.club_id].highlight_color)
+            || defaultHighlightColor
+            || '#3b82f6';
+        const rgb = parseHexRgb(rawHex) || { r: 59, g: 130, b: 246, hex: '#3b82f6' };
+        const alpha = (ev && ev.is_mine) ? 0.94 : 0.78;
+        // Calcula luminância real sobre o fundo escuro (#141414 = 20,20,20) para contraste automático das letras
+        const compR = Math.round(rgb.r * alpha + 20 * (1 - alpha));
+        const compG = Math.round(rgb.g * alpha + 20 * (1 - alpha));
+        const compB = Math.round(rgb.b * alpha + 20 * (1 - alpha));
+        const lum = (0.299 * compR + 0.587 * compG + 0.114 * compB) / 255;
+        const textColor = lum > 0.56 ? '#0f172a' : '#ffffff';
+        const borderAccent = lum > 0.56
+            ? `rgb(${Math.max(0, rgb.r - 45)}, ${Math.max(0, rgb.g - 45)}, ${Math.max(0, rgb.b - 45)})`
+            : `rgb(${Math.min(255, rgb.r + 45)}, ${Math.min(255, rgb.g + 45)}, ${Math.min(255, rgb.b + 45)})`;
+        return {
+            bg: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`,
+            borderLeft: `4px solid ${borderAccent}`,
+            color: textColor,
+            borderColor: lum > 0.56 ? 'rgba(15, 23, 42, 0.25)' : 'rgba(255, 255, 255, 0.35)',
+        };
+    }
+
+    function applyEventVisualStyle(el, ev) {
+        if (!el) return;
+        const st = getEventVisualStyle(ev);
+        el.style.backgroundColor = st.bg;
+        el.style.borderColor = st.borderColor;
+        el.style.borderLeft = st.borderLeft;
+        el.style.color = st.color;
+    }
 
     function validateOpeningHours(dateStr, timeStr, clubId, endTimeStr = null) {
         if (!dateStr || !timeStr || !clubId) return { valid: true };
@@ -1158,7 +1303,7 @@
         const now = new Date();
         
         let isEditingAcceptedPendingMatch = false;
-        if (matchSel && matchSel.value) {
+        if (currentCalendarModalType !== 'friendly' && matchSel && matchSel.value) {
             const matchId = matchSel.value;
             const match = allMatchesJson.find(m => m.id == matchId) || matchesJson.find(m => m.id == matchId);
             if (match && match.status === 'agendado' && match.match_status === 'pending') {
@@ -1172,9 +1317,18 @@
         }
         
         let clubId = activeClubIdStr; // default to active club if none selected
-        if (matchSel && matchSel.selectedIndex > 0) {
+        if (currentCalendarModalType === 'friendly') {
+            const fClub = document.getElementById('modal-friendly-club-id');
+            if (fClub && fClub.value) clubId = fClub.value;
+        } else if (matchSel && matchSel.selectedIndex > 0) {
             const optClub = matchSel.options[matchSel.selectedIndex].getAttribute('data-club');
             if (optClub) clubId = optClub;
+        } else {
+            const courtSel = document.getElementById('modal-court');
+            if (courtSel && courtSel.selectedIndex > 0) {
+                const cClub = courtSel.options[courtSel.selectedIndex].getAttribute('data-club');
+                if (cClub) clubId = cClub;
+            }
         }
         
         const validation = validateOpeningHours(dateStr, timeStr, clubId, endTimeStr);
@@ -1273,32 +1427,14 @@
             // Show all events, but we could optionally filter by court if desired
             if (courtVal && ev.court_id && ev.court_id != courtVal) return;
             
-            const currentEditingMatchId = document.getElementById('modal-match-id').value;
+            const currentEditingMatchId = (currentCalendarModalType === 'friendly') ? '' : document.getElementById('modal-match-id').value;
             if (currentEditingMatchId && ev.id == currentEditingMatchId) return;
             
             const evDate = new Date(ev.start);
             const top = (evDate.getHours() * 60) + evDate.getMinutes();
             const height = ev.duration || 90;
             
-            let bg = '#4b5563'; // Occupied gray
-            let borderLeft = '4px solid #374151';
-            let color = 'white';
-            
-            if (ev.status === 'aguardando_adversario') {
-                bg = 'rgba(220, 38, 38, 0.4)';
-                borderLeft = '4px solid #dc2626';
-            } else if (ev.status === 'agendado') {
-                bg = 'rgba(34, 197, 94, 0.4)';
-                borderLeft = '4px solid #16a34a';
-                color = '#064e3b';
-            } else if (ev.status === 'unagendado') {
-                bg = 'rgba(56, 189, 248, 0.4)';
-                borderLeft = '4px solid #0284c7';
-            } else if (ev.is_completed) {
-                bg = 'rgba(34, 197, 94, 0.4)';
-                borderLeft = '4px solid #16a34a';
-            }
-            
+            const evStyle = getEventVisualStyle(ev);
             const evDiv = document.createElement('div');
             evDiv.className = 'modal-event';
             evDiv.style.position = 'absolute';
@@ -1306,9 +1442,10 @@
             evDiv.style.right = '10px';
             evDiv.style.top = top + 'px';
             evDiv.style.height = height + 'px';
-            evDiv.style.backgroundColor = bg;
-            evDiv.style.borderLeft = borderLeft;
-            evDiv.style.color = color;
+            evDiv.style.backgroundColor = evStyle.bg;
+            evDiv.style.border = `1px solid ${evStyle.borderColor}`;
+            evDiv.style.borderLeft = evStyle.borderLeft;
+            evDiv.style.color = evStyle.color;
             evDiv.style.borderRadius = '0px';
             evDiv.style.padding = '2px 5px';
             evDiv.style.fontSize = '0.7rem';
@@ -1358,22 +1495,26 @@
             let color = 'white';
             let title = '';
 
-            const currentEditingMatchId = document.getElementById('modal-match-id').value;
-            if (currentEditingMatchId) {
+            const currentEditingMatchId = (currentCalendarModalType === 'friendly') ? '' : document.getElementById('modal-match-id').value;
+            if (currentCalendarModalType === 'friendly') {
+                const fMode = document.getElementById('modal-friendly-mode-input') ? document.getElementById('modal-friendly-mode-input').value : 'simples';
+                let oppLabel = '';
+                if (fMode === 'simples') {
+                    const pbSel = document.getElementById('modal-friendly-player-b');
+                    if (pbSel && pbSel.value && pbSel.selectedIndex > 0) oppLabel = ' vs ' + pbSel.options[pbSel.selectedIndex].text;
+                } else {
+                    const tbSel = document.getElementById('modal-friendly-team-b');
+                    if (tbSel && tbSel.value && tbSel.selectedIndex > 0) oppLabel = ' vs ' + tbSel.options[tbSel.selectedIndex].text;
+                }
+                title = `<strong>🤝 Novo Amistoso${oppLabel}</strong><br>`;
+            } else if (currentEditingMatchId) {
                 const match = allMatchesJson.find(m => m.id == currentEditingMatchId);
                 if (match) {
                     title = `<strong>${match.title}</strong><br>`;
-                    if (match.status === 'aguardando_adversario') {
-                        bg = 'rgba(220, 38, 38, 0.4)';
-                        borderLeft = '4px solid #dc2626';
-                    } else if (match.status === 'agendado') {
-                        bg = '#86efac';
-                        borderLeft = '4px solid #16a34a';
-                        color = '#064e3b';
-                    } else {
-                        bg = '#4b5563';
-                        borderLeft = '4px solid #374151';
-                    }
+                    const mStyle = getEventVisualStyle(match);
+                    bg = mStyle.bg;
+                    borderLeft = mStyle.borderLeft;
+                    color = mStyle.color;
                 }
             }
 
@@ -1402,7 +1543,7 @@
     function onStartTimeChanged() {
         const sel = document.getElementById('modal-match-id');
         let duration = 90; // Default
-        if (sel && sel.selectedIndex > 0) {
+        if (currentCalendarModalType !== 'friendly' && sel && sel.selectedIndex > 0) {
             const opt = sel.options[sel.selectedIndex];
             duration = parseInt(opt.getAttribute('data-duration') || 90);
         }
@@ -1487,12 +1628,234 @@
         }
     }
 
+    function filterModalCourtsForContext(clubId, deptId, friendlyOnly) {
+        const courtSel = document.getElementById('modal-court');
+        if (!courtSel) return;
+        const clubStr = String(clubId || '');
+        const deptStr = String(deptId || '');
+        let hasDeptCourts = false;
+        if (deptStr) {
+            for (let i = 0; i < courtSel.options.length; i++) {
+                const cOpt = courtSel.options[i];
+                if (!cOpt.value) continue;
+                const okFlag = !friendlyOnly || cOpt.getAttribute('data-friendly') === 'true';
+                if (okFlag && cOpt.getAttribute('data-club') === clubStr && (cOpt.getAttribute('data-dept') || '') === deptStr) {
+                    hasDeptCourts = true;
+                    break;
+                }
+            }
+        }
+        let firstValid = null;
+        for (let i = 0; i < courtSel.options.length; i++) {
+            const cOpt = courtSel.options[i];
+            if (!cOpt.value) continue;
+            const sameClub = !clubStr || (cOpt.getAttribute('data-club') === clubStr);
+            const okFlag = !friendlyOnly || cOpt.getAttribute('data-friendly') === 'true';
+            const cDept = cOpt.getAttribute('data-dept') || '';
+            let deptMatches = true;
+            if (hasDeptCourts) {
+                deptMatches = (cDept === deptStr);
+            } else if (deptStr) {
+                deptMatches = (cDept === '');
+            }
+            if (sameClub && okFlag && deptMatches) {
+                cOpt.style.display = 'block';
+                if (!firstValid) firstValid = cOpt.value;
+            } else {
+                cOpt.style.display = 'none';
+            }
+        }
+        if (firstValid) {
+            courtSel.value = firstValid;
+        } else {
+            courtSel.value = '';
+        }
+    }
+
+    function setCalendarModalType(mode) {
+        if (mode === 'friendly' && (!calendarFriendlyContexts || calendarFriendlyContexts.length === 0)) {
+            mode = 'existing';
+        }
+        currentCalendarModalType = mode;
+        const existingBox = document.getElementById('modal-existing-match-fields');
+        const friendlyBox = document.getElementById('modal-new-friendly-fields');
+        const schedFlag = document.getElementById('modal-schedule-match-flag');
+        const friendFlag = document.getElementById('modal-create-friendly-flag');
+        const matchSel = document.getElementById('modal-match-id');
+        const tabEx = document.getElementById('tab-mode-existing');
+        const tabFr = document.getElementById('tab-mode-friendly');
+
+        const isFriendly = (mode === 'friendly');
+        if (existingBox) existingBox.style.display = isFriendly ? 'none' : 'block';
+        if (friendlyBox) friendlyBox.style.display = isFriendly ? 'block' : 'none';
+        if (schedFlag) schedFlag.disabled = isFriendly;
+        if (friendFlag) friendFlag.disabled = !isFriendly;
+        if (matchSel) matchSel.required = !isFriendly;
+
+        if (tabEx && tabFr) {
+            tabEx.style.background = isFriendly ? '#262626' : '#0f6cbd';
+            tabEx.style.borderColor = isFriendly ? '#444' : '#0f6cbd';
+            tabEx.style.color = isFriendly ? '#cbd5e1' : 'white';
+            tabFr.style.background = isFriendly ? '#0f6cbd' : '#262626';
+            tabFr.style.borderColor = isFriendly ? '#0f6cbd' : '#444';
+            tabFr.style.color = isFriendly ? 'white' : '#cbd5e1';
+        }
+
+        if (isFriendly) {
+            document.getElementById('modal-save-btn-text').innerText = 'Enviar Convite';
+            onFriendlyContextChanged();
+        } else {
+            document.getElementById('modal-save-btn-text').innerText = initialEditState ? 'Salvar Alteração' : 'Salvar';
+        }
+        syncFromInputs();
+    }
+
+    function syncModalFriendlySetFormat() {
+        const sc = document.getElementById('modal-friendly-scoring');
+        const sf = document.getElementById('modal-friendly-set-format');
+        if (!sc || !sf) return;
+        const isDirect = (sc.value === 'direct_score');
+        sf.style.display = isDirect ? 'none' : 'block';
+        sf.disabled = isDirect;
+    }
+
+    function setFriendlySubMode(subMode) {
+        const ctxKey = document.getElementById('modal-friendly-ctx') ? document.getElementById('modal-friendly-ctx').value : '';
+        const ctx = (calendarFriendlyContexts || []).find(c => c.key === ctxKey);
+        if (!ctx) return;
+
+        if (subMode === 'simples' && !ctx.can_simples) subMode = 'team';
+
+        document.getElementById('modal-friendly-mode-input').value = subMode;
+        const simBox = document.getElementById('modal-friendly-simples-box');
+        const teamBox = document.getElementById('modal-friendly-team-box');
+        const noTeamHint = document.getElementById('modal-friendly-no-team-hint');
+        const teamSelects = document.getElementById('modal-friendly-team-selects');
+        const bSim = document.getElementById('modal-fmode-simples');
+        const bTeam = document.getElementById('modal-fmode-team');
+
+        const isSim = (subMode === 'simples');
+        if (simBox) simBox.style.display = isSim ? 'flex' : 'none';
+        if (teamBox) teamBox.style.display = isSim ? 'none' : 'block';
+        if (!isSim) {
+            const hasMyTeams = ctx.my_teams && ctx.my_teams.length > 0;
+            if (noTeamHint) noTeamHint.style.display = hasMyTeams ? 'none' : 'block';
+            if (teamSelects) teamSelects.style.display = hasMyTeams ? 'block' : 'none';
+        }
+        if (bSim && bTeam) {
+            bSim.style.background = isSim ? '#0f6cbd' : '#262626';
+            bSim.style.borderColor = isSim ? '#0f6cbd' : '#444';
+            bSim.style.color = isSim ? 'white' : '#cbd5e1';
+            bTeam.style.background = isSim ? '#262626' : '#0f6cbd';
+            bTeam.style.borderColor = isSim ? '#444' : '#0f6cbd';
+            bTeam.style.color = isSim ? '#cbd5e1' : 'white';
+        }
+        syncFromInputs();
+    }
+
+    function filterModalFriendlyTeamB() {
+        const taSel = document.getElementById('modal-friendly-team-a');
+        const tbSel = document.getElementById('modal-friendly-team-b');
+        if (!taSel || !tbSel) return;
+        const chosenA = taSel.value;
+        Array.from(tbSel.options).forEach(o => {
+            if (!o.value) { o.style.display = ''; return; }
+            o.style.display = (o.value === chosenA) ? 'none' : '';
+        });
+        if (tbSel.value === chosenA) tbSel.value = '';
+    }
+
+    function onFriendlyContextChanged() {
+        const ctxSel = document.getElementById('modal-friendly-ctx');
+        if (!ctxSel || !calendarFriendlyContexts || !calendarFriendlyContexts.length) return;
+        const ctx = calendarFriendlyContexts.find(c => c.key === ctxSel.value) || calendarFriendlyContexts[0];
+        if (!ctx) return;
+
+        document.getElementById('modal-friendly-club-id').value = ctx.club_id || '';
+        document.getElementById('modal-friendly-dept-id').value = ctx.dept_id || '';
+
+        // Popula atletas (Simples)
+        const pbSel = document.getElementById('modal-friendly-player-b');
+        if (pbSel) {
+            let html = `<option value="" style="background:#1e1e1e;">Selecione o atleta (${ctx.athletes.length} disponível)...</option>`;
+            ctx.athletes.forEach(a => {
+                html += `<option value="${a.id}" style="background:#1e1e1e;color:white;">${a.name}</option>`;
+            });
+            pbSel.innerHTML = html;
+        }
+
+        // Popula equipes/duplas
+        const taSel = document.getElementById('modal-friendly-team-a');
+        const tbSel = document.getElementById('modal-friendly-team-b');
+        const isPureCollective = (!ctx.can_simples) || (ctx.has_equipes && !ctx.has_duplas);
+        const noun = isPureCollective ? 'equipe' : (ctx.has_duplas && !ctx.has_equipes ? 'dupla' : 'dupla / equipe');
+        if (taSel) {
+            let htmlA = ctx.my_teams.length
+                ? ''
+                : `<option value="" style="background:#1e1e1e;">Você não é capitão de nenhuma ${noun} neste esporte</option>`;
+            ctx.my_teams.forEach(t => {
+                htmlA += `<option value="${t.id}" style="background:#1e1e1e;color:white;">${t.name}</option>`;
+            });
+            taSel.innerHTML = htmlA;
+        }
+        if (tbSel) {
+            let htmlB = `<option value="" style="background:#1e1e1e;">Selecione a ${noun} adversária...</option>`;
+            ctx.opp_teams.forEach(t => {
+                htmlB += `<option value="${t.id}" style="background:#1e1e1e;color:white;">${t.name}</option>`;
+            });
+            tbSel.innerHTML = htmlB;
+        }
+        filterModalFriendlyTeamB();
+
+        const noTeamText = document.getElementById('modal-friendly-no-team-text');
+        const myTeamsLink = document.getElementById('modal-friendly-my-teams-link');
+        if (noTeamText) {
+            noTeamText.innerText = `Você ainda não é capitão de nenhuma ${noun} em ${ctx.dept_name || ctx.club_name}.`;
+        }
+        if (myTeamsLink && ctx.my_teams_url) {
+            myTeamsLink.href = ctx.my_teams_url;
+        }
+
+        // Modalidade switcher: sempre visível (Simples + Duplas/Equipes ou apenas Equipes)
+        const modRow = document.getElementById('modal-friendly-modality-row');
+        const bSim = document.getElementById('modal-fmode-simples');
+        const bTeam = document.getElementById('modal-fmode-team');
+        if (modRow) modRow.style.display = 'flex';
+        if (bSim) bSim.style.display = ctx.can_simples ? '' : 'none';
+        if (bTeam) {
+            bTeam.style.display = '';
+            if (isPureCollective) {
+                bTeam.innerText = 'Equipes (Coletivo)';
+            } else if (ctx.has_duplas && !ctx.has_equipes) {
+                bTeam.innerText = 'Duplas';
+            } else {
+                bTeam.innerText = 'Duplas / Equipes';
+            }
+        }
+
+        // Se o esporte for coletivo ou o atleta for capitão de uma equipe ('equipe') nele, já abre em Equipes!
+        const hasMyEquipe = (ctx.my_teams || []).some(t => t.team_type === 'equipe');
+        const defaultSubMode = (!ctx.can_simples || (hasMyEquipe && isPureCollective)) ? 'team' : 'simples';
+        setFriendlySubMode(defaultSubMode);
+
+        // Tipo de placar padrão conforme esporte
+        const scSel = document.getElementById('modal-friendly-scoring');
+        if (scSel) {
+            scSel.value = isPureCollective ? 'direct_score' : 'sets_games';
+            syncModalFriendlySetFormat();
+        }
+
+        // Filtra quadras para o clube + esporte selecionado (amistoso)
+        filterModalCourtsForContext(ctx.club_id, ctx.dept_id, true);
+        syncFromInputs();
+    }
+
     function openScheduleModal(dateStr, timeStr, prefillMatchId = null) {
         initialEditState = null;
-        // Prevent opening if all standby matches are blocked by the admin
-        if (standbyMatchesJson && standbyMatchesJson.length > 0) {
-            const canScheduleAny = standbyMatchesJson.some(m => m.allow_player_scheduling !== false);
-            if (!canScheduleAny) {
+        const canScheduleAnyStandby = (standbyMatchesJson || []).some(m => m.allow_player_scheduling !== false);
+        const canCreateAnyFriendly = (calendarFriendlyContexts && calendarFriendlyContexts.length > 0);
+        if (!canScheduleAnyStandby && !canCreateAnyFriendly) {
+            if (standbyMatchesJson && standbyMatchesJson.length > 0) {
                 alert('Você não tem jogos com permissão de agendamento. O agendamento é realizado pelo Administrador.');
                 return;
             }
@@ -1502,6 +1865,14 @@
             initDragLogic();
         }
 
+        const switcher = document.getElementById('modal-type-switcher');
+        if (switcher) switcher.style.display = 'flex';
+        const matchSelEl = document.getElementById('modal-match-id');
+        if (matchSelEl) {
+            matchSelEl.style.pointerEvents = '';
+            matchSelEl.style.opacity = '1';
+        }
+        document.getElementById('modal-save-btn').style.display = 'flex';
         document.getElementById('modal-accept-btn').style.display = 'none';
         document.getElementById('modal-accept-helper').style.display = 'none';
         document.getElementById('modal-edit-helper').style.display = 'none';
@@ -1518,14 +1889,19 @@
         document.getElementById('modal-match-id').value = '';
         document.getElementById('modal-adversary').value = '';
         document.getElementById('modal-court').value = '';
-        document.getElementById('modal-time-end').value = pxToTime(timeToPx(timeStr) + 90); // temp default until match selected
+        document.getElementById('modal-time-end').value = pxToTime(timeToPx(timeStr) + 90);
         
         if (prefillMatchId) {
+            setCalendarModalType('existing');
             const selectEl = document.getElementById('modal-match-id');
             selectEl.value = prefillMatchId;
-            if (selectEl.value === prefillMatchId) { // Check if valid
+            if (selectEl.value === String(prefillMatchId)) {
                 onMatchSelected();
             }
+        } else if (!canScheduleAnyStandby && canCreateAnyFriendly) {
+            setCalendarModalType('friendly');
+        } else {
+            setCalendarModalType('existing');
         }
         
         syncFromInputs();
@@ -1536,7 +1912,6 @@
             document.getElementById('modal-mini-grid-container').scrollTop = timeToPx(timeStr) - 100;
         }, 10);
         
-        // Alert if clicking outside of hours, but only if they explicitly clicked a slot (not via 'Agendar Jogo' button)
         if (arguments.length < 3 || arguments[2] !== false) {
             if (!checkHoursAndAlert()) {
                 document.getElementById('scheduleModal').style.display = 'none';
@@ -1555,6 +1930,11 @@
             initDragLogic();
         }
 
+        const switcher = document.getElementById('modal-type-switcher');
+        if (switcher) switcher.style.display = 'flex';
+        setCalendarModalType('existing');
+
+        document.getElementById('modal-save-btn').style.display = 'flex';
         document.getElementById('modal-accept-btn').style.display = 'none';
         document.getElementById('modal-accept-helper').style.display = 'none';
         document.getElementById('modal-edit-helper').style.display = 'none';
@@ -1572,21 +1952,20 @@
         document.getElementById('modal-save-btn-text').innerText = 'Salvar';
         document.getElementById('mobile-modal-title').innerText = 'Novo Evento';
 
-        // Set default date and time to the current system date and time
         const now = new Date();
         const dateStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')}`;
         const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
         document.getElementById('modal-date').value = dateStr;
         document.getElementById('modal-time').value = timeStr;
         
-        // Select the match and trigger its logic
         const matchSelect = document.getElementById('modal-match-id');
+        matchSelect.style.pointerEvents = '';
+        matchSelect.style.opacity = '1';
         matchSelect.value = id;
-        onMatchSelected(); // This fills adversary, duration, court, and end_time
+        onMatchSelected();
         
         syncFromInputs();
         
-        // Show modal
         document.getElementById('scheduleModal').style.display = 'flex';
         setTimeout(() => {
             document.getElementById('modal-mini-grid-container').scrollTop = timeToPx(timeStr) - 100;
@@ -1594,18 +1973,15 @@
     }
 
     function openEmptyScheduleModal() {
-        // Prevent opening if all standby matches are blocked by the admin
-        if (standbyMatchesJson && standbyMatchesJson.length > 0) {
-            const canScheduleAny = standbyMatchesJson.some(m => m.allow_player_scheduling !== false);
-            if (!canScheduleAny) {
-                alert('Você não tem jogos com permissão de agendamento. O agendamento é realizado pelo Administrador.');
-                return;
-            }
+        const canScheduleAnyStandby = (standbyMatchesJson || []).some(m => m.allow_player_scheduling !== false);
+        const canCreateAnyFriendly = (calendarFriendlyContexts && calendarFriendlyContexts.length > 0);
+        if (!canScheduleAnyStandby && !canCreateAnyFriendly && standbyMatchesJson && standbyMatchesJson.length > 0) {
+            alert('Você não tem jogos com permissão de agendamento. O agendamento é realizado pelo Administrador.');
+            return;
         }
 
         const now = new Date();
         const dateStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')}`;
-        // Add 1 hour so it's not automatically in the past
         let h = now.getHours() + 1;
         if (h > 23) h = 23;
         const timeStr = `${h.toString().padStart(2,'0')}:00`;
@@ -1613,14 +1989,37 @@
     }
 
     function submitScheduleForm() {
-        if(!checkHoursAndAlert(false)) {
+        if (!checkHoursAndAlert(false)) {
             return;
         }
-        if(!document.getElementById('modal-match-id').value) {
+        if (currentCalendarModalType === 'friendly') {
+            const subMode = document.getElementById('modal-friendly-mode-input').value;
+            if (subMode === 'simples') {
+                if (!document.getElementById('modal-friendly-player-b').value) {
+                    alert("Por favor, selecione o atleta adversário.");
+                    return;
+                }
+            } else {
+                const ta = document.getElementById('modal-friendly-team-a').value;
+                const tb = document.getElementById('modal-friendly-team-b').value;
+                if (!ta || !tb) {
+                    alert("Por favor, selecione sua equipe/dupla e o adversário.");
+                    return;
+                }
+            }
+            if (!document.getElementById('modal-court').value) {
+                alert("Por favor, selecione uma quadra / campo.");
+                return;
+            }
+            document.getElementById('scheduleForm').submit();
+            return;
+        }
+
+        if (!document.getElementById('modal-match-id').value) {
             alert("Por favor, selecione um jogo para agendar.");
             return;
         }
-        if(!document.getElementById('modal-court').value) {
+        if (!document.getElementById('modal-court').value) {
             alert("Por favor, selecione uma quadra.");
             return;
         }
@@ -1701,6 +2100,10 @@
         if (!dragBlock) {
             initDragLogic();
         }
+        const switcher = document.getElementById('modal-type-switcher');
+        if (switcher) switcher.style.display = 'none';
+        setCalendarModalType('existing');
+        document.getElementById('modal-save-btn').style.display = 'flex';
         let select = document.getElementById('modal-match-id');
         let optionExists = Array.from(select.options).some(opt => opt.value == matchId);
         if (!optionExists) {
@@ -2335,6 +2738,7 @@
                 
                 const evDiv = document.createElement('div');
                 evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
+                applyEventVisualStyle(evDiv, ev);
                 evDiv.style.top = `${top}px`;
                 evDiv.style.height = `${height}px`;
                 evDiv.style.left = `calc(60px + (100% - 60px) * ${index} / ${group.length})`;
@@ -2556,6 +2960,7 @@
                 
                 const evDiv = document.createElement('div');
                 evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
+                applyEventVisualStyle(evDiv, ev);
                 evDiv.style.top = `${top}px`;
                 evDiv.style.height = `${height}px`;
                 evDiv.style.left = (index * widthPercent) + '%';
@@ -2672,6 +3077,7 @@
                     const timeStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
                     const evDiv = document.createElement('div');
                     evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
+                    applyEventVisualStyle(evDiv, ev);
                     evDiv.style.position = 'relative';
                     evDiv.style.left = '0';
                     evDiv.style.right = '0';

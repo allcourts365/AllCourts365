@@ -166,8 +166,19 @@ class Court(models.Model):
 class Player(models.Model):
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='player_profiles', verbose_name="Usuário do Sistema")
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name='players', verbose_name="Clube")
-    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True, related_name='players', verbose_name="Esporte", help_text="Válido apenas se o clube utilizar esportes.")
+    department = models.ForeignKey(Department, on_delete=models.SET_NULL, null=True, blank=True, related_name='players', verbose_name="Esporte Principal (Legado)", help_text="Mantido por compatibilidade. Use 'Esportes que pratica' para vincular um ou mais esportes.")
+    departments = models.ManyToManyField(Department, blank=True, related_name='athletes', verbose_name="Esportes que pratica", help_text="Esportes em que o atleta participa neste clube (preenchido automaticamente ao jogar torneios/equipes ou editável no perfil).")
     name = models.CharField(max_length=200, verbose_name="Nome do Atleta")
+
+    @classmethod
+    def for_department(cls, club, department=None):
+        """Retorna atletas do clube vinculados ao esporte informado (M2M departments ou FK legado department)."""
+        from django.db.models import Q
+        qs = cls.objects.filter(club=club)
+        if department is not None:
+            dept_id = department.pk if hasattr(department, 'pk') else department
+            qs = qs.filter(Q(departments__id=dept_id) | Q(department_id=dept_id)).distinct()
+        return qs.order_by('name')
 
     def __str__(self):
         return f"{self.name} ({self.club.name})"
@@ -1127,6 +1138,7 @@ class Match(models.Model):
     friendly_status = models.CharField(max_length=20, choices=FRIENDLY_STATUS_CHOICES, null=True, blank=True, verbose_name="Status do Convite Amistoso")
     invited_by_team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name='sent_friendly_invites', verbose_name="Equipe Convidante")
     friendly_scoring_system = models.CharField(max_length=20, choices=Tournament.SCORING_SYSTEMS, default='direct_score', blank=True, verbose_name="Sistema de Placar (Amistoso)")
+    friendly_set_format = models.CharField(max_length=20, choices=Tournament.SET_FORMATS, null=True, blank=True, verbose_name="Formato de Sets (Amistoso)")
 
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='matches', null=True, blank=True)
     tournament = models.ForeignKey(Tournament, on_delete=models.CASCADE, related_name='all_matches', null=True, blank=True)
@@ -1240,6 +1252,38 @@ class Match(models.Model):
         if self.tournament_id:
             return self.tournament.scoring_system or 'sets_games'
         return self.friendly_scoring_system or 'direct_score'
+
+    @property
+    def effective_set_format(self):
+        if self.tournament_id:
+            return self.tournament.set_format
+        return self.friendly_set_format
+
+    @property
+    def effective_sets_to_win(self):
+        fmt = self.effective_set_format
+        if fmt in Tournament.FIVE_SET_FORMATS:
+            return 3
+        if fmt in Tournament.SINGLE_SET_FORMATS:
+            return 1
+        return 2
+
+    @property
+    def effective_max_sets(self):
+        stw = self.effective_sets_to_win
+        if stw == 3:
+            return 5
+        if stw == 1:
+            return 1
+        return 3
+
+    @property
+    def effective_set_format_label(self):
+        if self.tournament_id and self.tournament.set_format:
+            return (self.tournament.get_set_format_display() or '').split('–')[0].strip()
+        if self.friendly_set_format:
+            return (self.get_friendly_set_format_display() or '').split('–')[0].strip()
+        return ''
 
     @property
     def can_captains_schedule(self):
@@ -1400,7 +1444,7 @@ class Match(models.Model):
             sa = self.sets_a or 0
             sb = self.sets_b or 0
 
-            sets_to_win = self.tournament.sets_to_win if self.tournament else 2
+            sets_to_win = self.effective_sets_to_win
 
             if self.wo_a:
                 sa = 0
@@ -1432,7 +1476,11 @@ class Match(models.Model):
 
             # Lógica Automática de Status e Vencedor baseada no Formato do Torneio ou Amistoso por Sets
             if (self.tournament or self.is_friendly) and not self.is_bye:
-                if sa >= sets_to_win or sb >= sets_to_win:
+                friendly_decided = bool(
+                    self.is_friendly and not self.tournament and not self.friendly_set_format
+                    and sa != sb and (sa > 0 or sb > 0)
+                )
+                if sa >= sets_to_win or sb >= sets_to_win or friendly_decided:
                     self.status = 'completed'
                     self.winner = self.player_a if sa > sb else self.player_b
                     if self.team_a_id or self.team_b_id:
@@ -1649,5 +1697,35 @@ def auto_trigger_second_phase(sender, instance, **kwargs):
             return
         from .services import check_and_generate_second_phase
         check_and_generate_second_phase(instance.category, auto=True)
+    except Exception:
+        pass
+
+
+@receiver(post_save, sender=Player)
+def sync_player_legacy_department(sender, instance, **kwargs):
+    if instance.department_id:
+        instance.departments.add(instance.department_id)
+
+
+@receiver(post_save, sender=CategoryPlayer)
+def sync_player_department_from_category(sender, instance, **kwargs):
+    try:
+        dept_id = instance.category.tournament.department_id
+        if not dept_id:
+            return
+        if instance.player_id:
+            instance.player.departments.add(dept_id)
+        if instance.partner_id:
+            instance.partner.departments.add(dept_id)
+    except Exception:
+        pass
+
+
+@receiver(post_save, sender=TeamMember)
+def sync_player_department_from_team_member(sender, instance, **kwargs):
+    try:
+        dept_id = instance.team.department_id
+        if dept_id and instance.player_id:
+            instance.player.departments.add(dept_id)
     except Exception:
         pass

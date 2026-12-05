@@ -233,17 +233,29 @@ class TeamAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
 @admin.register(Player)
 class PlayerAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
     search_fields = ('name',)
-    list_filter = (('club', admin.RelatedOnlyFieldListFilter), ('categoryplayer__category__tournament', admin.RelatedOnlyFieldListFilter))
+    list_filter = (
+        ('club', admin.RelatedOnlyFieldListFilter),
+        ('departments', admin.RelatedOnlyFieldListFilter),
+        ('categoryplayer__category__tournament', admin.RelatedOnlyFieldListFilter),
+    )
+    filter_horizontal = ('departments',)
+
+    def esportes_display(self, obj):
+        names = [d.name for d in obj.departments.all()]
+        if not names and obj.department_id:
+            names = [obj.department.name]
+        return ', '.join(names) if names else '—'
+    esportes_display.short_description = "Esportes"
     
     def get_list_display(self, request):
-        return ('name', 'club', 'user')
+        return ('name', 'club', 'esportes_display', 'user')
 
     def get_queryset(self, request):
         # Chama super() para aplicar o filtro basico do ClubScopedAdminMixin
         qs = super().get_queryset(request)
         
         if request.user.is_superuser:
-            return qs.prefetch_related('categoryplayer_set__category__tournament')
+            return qs.prefetch_related('departments', 'categoryplayer_set__category__tournament')
             
         from django.db.models import Q
         user_clubs = request.user.managed_clubs.all()
@@ -2762,7 +2774,7 @@ class MatchAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
                 'fields': ('category', 'tournament', 'round_number', 'phase', 'status', 'position_in_bracket', 'is_bye', 'next_match')
             }),
             ('Amistoso entre Equipes (se aplicável)', {
-                'fields': ('is_friendly', 'friendly_status', 'club', 'department', 'invited_by_team', 'friendly_scoring_system'),
+                'fields': ('is_friendly', 'friendly_status', 'club', 'department', 'invited_by_team', 'friendly_scoring_system', 'friendly_set_format'),
                 'classes': ('collapse',),
             }),
             ('Agendamento Oficial', {

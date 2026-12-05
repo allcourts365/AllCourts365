@@ -1222,3 +1222,340 @@ class CollectiveSportsArchitectureTests(TestCase):
         # 4 participantes todos-contra-todos = 6 jogos cada categoria!
         self.assertEqual(Match.objects.filter(category=cat_rk_s).count(), 6)
         self.assertEqual(Match.objects.filter(category=cat_rk_d).count(), 6)
+
+    def test_friendly_matches_segregated_by_sport(self):
+        tennis_dept = Department.objects.create(
+            club=self.club, name='Tênis Segregado', sport_type='individual', is_active=True
+        )
+        u_cap = User.objects.create_user('cap_seg', 'cap_seg@test.com', 'pass1234')
+        u_cap.profile.terms_accepted = True
+        u_cap.profile.save()
+        p_cap = Player.objects.create(club=self.club, user=u_cap, name='Capitão Multi')
+
+        t_fut1 = Team.objects.create(club=self.club, department=self.dept, name='Kashima Fut', captain=p_cap)
+        t_fut2 = Team.objects.create(club=self.club, department=self.dept, name='Ranca Toco Fut')
+        t_ten1 = Team.objects.create(club=self.club, department=tennis_dept, name='Dupla Falta Ten', team_type='dupla', captain=p_cap)
+        t_ten2 = Team.objects.create(club=self.club, department=tennis_dept, name='Dupla Ace Ten', team_type='dupla')
+
+        Match.objects.create(
+            club=self.club, department=self.dept, is_friendly=True, friendly_status='accepted',
+            team_a=t_fut1, team_b=t_fut2, round_number=1, phase='Amistoso', status='pending',
+        )
+        t_fut_tourn = Tournament.objects.create(
+            club=self.club, department=self.dept, name='Liga Fut', tournament_type='ranking',
+            competition_type=['equipes'], scoring_system='direct_score',
+            allow_player_scheduling=True, allow_player_results=True, is_active=True,
+        )
+        c_fut = Category.objects.create(tournament=t_fut_tourn, modality='equipes', name='Série A')
+        Match.objects.create(
+            tournament=t_fut_tourn, category=c_fut, club=self.club, department=self.dept,
+            is_friendly=False, team_a=t_fut1, team_b=t_fut2, round_number=1, phase='Rodada 1', status='pending',
+        )
+
+        self.client.force_login(u_cap)
+        url_ten = f"{reverse('clubs:club_friendlies', args=[self.club.id])}?esporte={tennis_dept.id}"
+        resp = self.client.get(url_ten)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertIn('Dupla Falta Ten', html)
+        self.assertIn('Dupla Ace Ten', html)
+        self.assertNotIn('Kashima Fut', html)
+        self.assertNotIn('Ranca Toco Fut', html)
+        self.assertNotIn('Liga Fut', html)
+        self.assertEqual(resp.context['default_scoring'], 'sets_games')
+
+    def test_individual_friendly_full_flow_and_player_sports_profile(self):
+        tennis_dept = Department.objects.create(
+            club=self.club, name='Tênis Individual', sport_type='individual', is_active=True
+        )
+        tennis_court = Court.objects.create(
+            club=self.club, department=tennis_dept, name='Quadra Tênis 1',
+            is_ranking_court=True, is_knockout_court=True, is_friendly_court=True,
+        )
+
+        u1 = User.objects.create_user('tenista_a', 'ta@test.com', 'pass1234')
+        u2 = User.objects.create_user('tenista_b', 'tb@test.com', 'pass1234')
+        u3 = User.objects.create_user('futebolista_c', 'fc@test.com', 'pass1234')
+        for u in (u1, u2, u3):
+            u.profile.terms_accepted = True
+            u.profile.save()
+
+        p1 = Player.objects.create(club=self.club, user=u1, name='Gustavo Kuerten')
+        p2 = Player.objects.create(club=self.club, user=u2, name='Roger Federer')
+        p3 = Player.objects.create(club=self.club, user=u3, name='Romário Futebol')
+
+        # Romário só joga Futebol; Guga e Roger jogam Tênis (Guga marcado via Meu Perfil!)
+        p3.departments.add(self.dept)
+        p2.departments.add(tennis_dept)
+
+        self.client.force_login(u1)
+        resp_prof = self.client.post(
+            reverse('athlete_dashboard'),
+            {
+                'update_profile': '1',
+                'first_name': 'Gustavo',
+                'last_name': 'Kuerten',
+                'email': 'ta@test.com',
+                f'has_sports_field_{p1.id}': '1',
+                f'player_departments_{p1.id}': [str(tennis_dept.id), str(self.dept.id)],
+            },
+        )
+        self.assertEqual(resp_prof.status_code, 302)
+        self.assertTrue(p1.departments.filter(id=tennis_dept.id).exists())
+        self.assertTrue(p1.departments.filter(id=self.dept.id).exists())
+
+        # Abre Amistosos em Tênis: lista Roger, NÃO lista Romário (só Futebol)
+        url_ten = f"{reverse('clubs:club_friendlies', args=[self.club.id])}?esporte={tennis_dept.id}"
+        resp_get = self.client.get(url_ten)
+        self.assertEqual(resp_get.status_code, 200)
+        html_get = resp_get.content.decode('utf-8')
+        self.assertIn('Simples (Individual)', html_get)
+        self.assertIn('Roger Federer', html_get)
+        self.assertNotIn('Romário Futebol', html_get)
+
+        # 0. Conflito de horário: existe um jogo de torneio na Quadra Tênis 1 em future_date 08:00 -> deve bloquear!
+        future_date = (timezone.localdate() + timedelta(days=5)).strftime('%Y-%m-%d')
+        t_exist = Tournament.objects.create(
+            club=self.club, department=tennis_dept, name='Torneio Existente',
+            tournament_type='knockout', competition_type=['simples'],
+            scoring_system='sets_games', set_format='3_super', match_duration=90,
+        )
+        c_exist = Category.objects.create(tournament=t_exist, modality='simples', name='A')
+        p_t1 = Player.objects.create(club=self.club, name='David Torneio')
+        p_t2 = Player.objects.create(club=self.club, name='Julio Torneio')
+        from datetime import datetime
+        dt_conflict = timezone.make_aware(datetime.strptime(f'{future_date} 08:00', '%Y-%m-%d %H:%M'))
+        Match.objects.create(
+            tournament=t_exist, category=c_exist, club=self.club, department=tennis_dept,
+            player_a=p_t1, player_b=p_t2, round_number=1, phase='Semifinal',
+            court=tennis_court, scheduled_datetime=dt_conflict, schedule_status='agendado', status='pending',
+        )
+
+        resp_conflict = self.client.post(
+            url_ten,
+            {
+                'action': 'create_friendly_individual',
+                'club_id': self.club.id,
+                'esporte': tennis_dept.id,
+                'player_b_id': p2.id,
+                'scoring_system': 'sets_games',
+                'set_format': '3_super',
+                'court_id': tennis_court.id,
+                'date': future_date,
+                'time': '08:00',
+            },
+        )
+        self.assertEqual(resp_conflict.status_code, 302)
+        self.assertFalse(Match.objects.filter(is_friendly=True, player_a=p1, player_b=p2).exists())
+
+        # 1. Guga convida Roger para amistoso individual com Formato de Sets definido (horário livre)
+        resp_inv = self.client.post(
+            url_ten,
+            {
+                'action': 'create_friendly_individual',
+                'club_id': self.club.id,
+                'esporte': tennis_dept.id,
+                'player_b_id': p2.id,
+                'scoring_system': 'sets_games',
+                'set_format': '3_super',
+            },
+        )
+        self.assertEqual(resp_inv.status_code, 302)
+        m = Match.objects.get(is_friendly=True, player_a=p1, player_b=p2)
+        self.assertEqual(m.department_id, tennis_dept.id)
+        self.assertEqual(m.friendly_status, 'pending_invite')
+        self.assertEqual(m.friendly_set_format, '3_super')
+        self.assertEqual(m.effective_sets_to_win, 2)
+
+        # 2. Roger aceita convite
+        self.client.force_login(u2)
+        resp_acc = self.client.post(url_ten, {'action': 'accept_friendly', 'match_id': m.id, 'esporte': tennis_dept.id})
+        self.assertEqual(resp_acc.status_code, 302)
+        m.refresh_from_db()
+        self.assertEqual(m.friendly_status, 'accepted')
+
+        # 3. Guga propõe horário na quadra de Tênis e Roger confirma
+        future_date = (timezone.localdate() + timedelta(days=5)).strftime('%Y-%m-%d')
+        self.client.force_login(u1)
+        self.client.post(
+            reverse('clubs:team_match_schedule_action', args=[m.id]),
+            {'action': 'propose_schedule', 'date': future_date, 'time': '19:00', 'court_id': tennis_court.id, 'next': url_ten},
+        )
+        self.client.force_login(u2)
+        self.client.post(
+            reverse('clubs:team_match_schedule_action', args=[m.id]),
+            {'action': 'accept_schedule', 'next': url_ten},
+        )
+        m.refresh_from_db()
+        self.assertEqual(m.schedule_status, 'agendado')
+        self.assertEqual(m.court_id, tennis_court.id)
+
+        # 4. Guga lança placar 6-3, 6-4 e Roger aprova -> partida concluída!
+        self.client.force_login(u1)
+        self.client.post(
+            reverse('clubs:team_match_result_action', args=[m.id]),
+            {'action': 'report_result', 'set1_a': '6', 'set1_b': '3', 'set2_a': '6', 'set2_b': '4', 'next': url_ten},
+        )
+        self.client.force_login(u2)
+        self.client.post(
+            reverse('clubs:team_match_result_action', args=[m.id]),
+            {'action': 'approve_result', 'next': url_ten},
+        )
+        m.refresh_from_db()
+        self.assertEqual(m.status, 'completed')
+        self.assertEqual(m.winner_id, p1.id)
+        self.assertEqual((m.sets_a, m.sets_b), (2, 0))
+
+        # 5. Aparece na aba pública de Amistosos de Tênis
+        resp_pub = self.client.get(reverse('clubs:department_detail', args=[self.club.id, tennis_dept.id]) + '?tab=friendlies')
+        self.assertEqual(resp_pub.status_code, 200)
+        self.assertIn('Gustavo Kuerten', resp_pub.content.decode('utf-8'))
+        self.assertIn('Roger Federer', resp_pub.content.decode('utf-8'))
+
+    def test_athlete_calendar_modal_schedules_all_types(self):
+        from datetime import time
+        from core.models import Message
+
+        # Configura horário de funcionamento e Cor de Destaque do clube
+        self.club.highlight_color = '#f59e0b'
+        self.club.weekday_open = time(7, 0)
+        self.club.weekday_close = time(22, 0)
+        self.club.saturday_open = time(7, 0)
+        self.club.saturday_close = time(22, 0)
+        self.club.sunday_open = time(7, 0)
+        self.club.sunday_close = time(22, 0)
+        self.club.save()
+
+        tennis_dept = Department.objects.create(
+            club=self.club, sport_type='individual', name='Tênis Cal', is_active=True
+        )
+        fut_dept = self.dept
+        tennis_court = Court.objects.create(
+            club=self.club, department=tennis_dept, name='Quadra 1 Tênis',
+            is_friendly_court=True, is_ranking_court=True, is_knockout_court=True
+        )
+        fut_court = Court.objects.create(
+            club=self.club, department=fut_dept, name='Campo 1 Futebol',
+            is_friendly_court=True, is_ranking_court=True, is_knockout_court=True
+        )
+
+        u1 = User.objects.create_user('cal_u1', 'cal_u1@test.com', 'pw1234', first_name='Rafael', last_name='Nadal')
+        u2 = User.objects.create_user('cal_u2', 'cal_u2@test.com', 'pw1234', first_name='Novak', last_name='Djokovic')
+        for u in (u1, u2):
+            u.profile.terms_accepted = True
+            u.profile.save()
+        p1 = Player.objects.create(user=u1, club=self.club, name='Rafael Nadal')
+        p2 = Player.objects.create(user=u2, club=self.club, name='Novak Djokovic')
+        p1.departments.add(tennis_dept, fut_dept)
+        p2.departments.add(tennis_dept, fut_dept)
+
+        team_a = Team.objects.create(club=self.club, department=fut_dept, name='Real Cal FC', captain=p1)
+        team_b = Team.objects.create(club=self.club, department=fut_dept, name='Barca Cal FC', captain=p2)
+
+        # Cria um jogo de torneio já agendado às 10:00 na Quadra 1 Tênis para testar bloqueio de conflito
+        future_date = (timezone.localdate() + timedelta(days=5)).strftime('%Y-%m-%d')
+        t_tour = Tournament.objects.create(
+            club=self.club, department=tennis_dept, name='Torneio Cal',
+            tournament_type='knockout', competition_type=['simples'],
+            scoring_system='sets_games', allow_player_scheduling=True, is_active=True
+        )
+        t_cat = Category.objects.create(tournament=t_tour, modality='simples', name='A')
+        dt_busy = timezone.make_aware(timezone.datetime.strptime(f"{future_date} 10:00", "%Y-%m-%d %H:%M"))
+        Match.objects.create(
+            tournament=t_tour, category=t_cat, club=self.club, department=tennis_dept,
+            player_a=p1, player_b=p2, round_number=1, phase='Final',
+            court=tennis_court, scheduled_datetime=dt_busy, schedule_status='agendado', status='pending'
+        )
+
+        cal_url = reverse('athlete_calendar')
+        self.client.force_login(u1)
+
+        # 1. GET do calendário carrega contextos de Novo Amistoso
+        resp_get = self.client.get(cal_url)
+        self.assertEqual(resp_get.status_code, 200)
+        html = resp_get.content.decode('utf-8')
+        self.assertIn('Novo Amistoso', html)
+        self.assertIn('#f59e0b', html)
+        self.assertIn('Novak Djokovic', html)
+        self.assertIn('Barca Cal FC', html)
+
+        # 2. Tentativa de criar amistoso simples no mesmo horário/quadra do torneio é bloqueada
+        resp_conflict = self.client.post(cal_url, {
+            'create_calendar_friendly': '1',
+            'friendly_club_id': self.club.id,
+            'friendly_department_id': tennis_dept.id,
+            'friendly_mode': 'simples',
+            'friendly_player_b_id': p2.id,
+            'friendly_scoring_system': 'sets_games',
+            'friendly_set_format': '3_super',
+            'date': future_date,
+            'time': '10:30',
+            'court': tennis_court.id,
+        })
+        self.assertEqual(resp_conflict.status_code, 302)
+        self.assertFalse(Match.objects.filter(is_friendly=True, player_a=p1, player_b=p2).exists())
+
+        # 3. Criar amistoso simples em horário livre (14:00) funciona e notifica adversário
+        resp_sim = self.client.post(cal_url, {
+            'create_calendar_friendly': '1',
+            'friendly_club_id': self.club.id,
+            'friendly_department_id': tennis_dept.id,
+            'friendly_mode': 'simples',
+            'friendly_player_b_id': p2.id,
+            'friendly_scoring_system': 'sets_games',
+            'friendly_set_format': '3_super',
+            'date': future_date,
+            'time': '14:00',
+            'court': tennis_court.id,
+        })
+        self.assertEqual(resp_sim.status_code, 302)
+        m_sim = Match.objects.get(is_friendly=True, player_a=p1, player_b=p2)
+        self.assertEqual(m_sim.friendly_status, 'pending_invite')
+        self.assertEqual(m_sim.schedule_status, 'aguardando_adversario')
+        self.assertEqual(m_sim.proposed_court_id, tennis_court.id)
+        self.assertEqual(m_sim.friendly_set_format, '3_super')
+        self.assertTrue(Message.objects.filter(recipient=u2, related_match=m_sim).exists())
+
+        # 4. Adversário aceita o agendamento/convite diretamente pelo calendário
+        self.client.force_login(u2)
+        resp_acc_sim = self.client.post(cal_url, {
+            'accept_schedule': '1',
+            'match_id': m_sim.id,
+        })
+        self.assertEqual(resp_acc_sim.status_code, 302)
+        m_sim.refresh_from_db()
+        self.assertEqual(m_sim.schedule_status, 'agendado')
+        self.assertEqual(m_sim.friendly_status, 'accepted')
+        self.assertEqual(m_sim.court_id, tennis_court.id)
+
+        # 5. Criar amistoso de equipe (Futebol) pelo modal do calendário e capitão adversário aceitar
+        self.client.force_login(u1)
+        resp_team = self.client.post(cal_url, {
+            'create_calendar_friendly': '1',
+            'friendly_club_id': self.club.id,
+            'friendly_department_id': fut_dept.id,
+            'friendly_mode': 'team',
+            'friendly_team_a_id': team_a.id,
+            'friendly_team_b_id': team_b.id,
+            'friendly_scoring_system': 'direct_score',
+            'date': future_date,
+            'time': '18:00',
+            'court': fut_court.id,
+        })
+        self.assertEqual(resp_team.status_code, 302)
+        m_team = Match.objects.get(is_friendly=True, team_a=team_a, team_b=team_b)
+        self.assertEqual(m_team.friendly_status, 'pending_invite')
+        self.assertEqual(m_team.schedule_status, 'aguardando_adversario')
+        self.assertEqual(m_team.proposed_court_id, fut_court.id)
+        self.assertIsNone(m_team.friendly_set_format)
+
+        self.client.force_login(u2)
+        resp_acc_team = self.client.post(cal_url, {
+            'accept_schedule': '1',
+            'match_id': m_team.id,
+        })
+        self.assertEqual(resp_acc_team.status_code, 302)
+        m_team.refresh_from_db()
+        self.assertEqual(m_team.schedule_status, 'agendado')
+        self.assertEqual(m_team.friendly_status, 'accepted')
+        self.assertEqual(m_team.court_id, fut_court.id)

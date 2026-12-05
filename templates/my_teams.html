@@ -251,7 +251,7 @@
                 <a href="{% url 'clubs:team_detail' team.club_id team.id %}" class="ac-btn-sm ac-btn-ghost">
                     <i class="fas fa-eye"></i> Página da Equipe
                 </a>
-                <a href="{% url 'clubs:club_friendlies' team.club_id %}" class="ac-btn-sm ac-btn-ghost">
+                <a href="{% url 'clubs:club_friendlies' team.club_id %}{% if team.department_id %}?esporte={{ team.department_id }}{% endif %}" class="ac-btn-sm ac-btn-ghost">
                     <i class="fas fa-handshake"></i> Amistosos
                 </a>
             </div>

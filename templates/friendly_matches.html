@@ -90,6 +90,10 @@
         <span class="ac-bc-sep" aria-hidden="true">›</span>
         {% if club %}
         <a href="{% url 'clubs:detail' club.id %}" class="ac-bc-link ac-bc-parent"><span>{{ club.name }}</span></a>
+        {% if department %}
+        <span class="ac-bc-sep" aria-hidden="true">›</span>
+        <a href="{% url 'clubs:department_detail' club.id department.id %}?tab=friendlies" class="ac-bc-link ac-bc-parent"><span>{{ department.name }}</span></a>
+        {% endif %}
         {% else %}
         <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do Atleta</span></a>
         {% endif %}
@@ -100,10 +104,14 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
         <div>
             <h1 style="margin:0; font-size:1.75rem; color: var(--title-color, #fff);">
-                <i class="fas fa-handshake" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Amistosos entre Equipes
+                <i class="fas fa-handshake" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Amistosos{% if department %} — {{ department.name }}{% else %} entre Equipes{% endif %}
             </h1>
             <p style="margin:4px 0 0; color: var(--subtitle-color, #cbd5e1); font-size:0.9rem;">
-                Capitães podem convidar outras equipes do clube para amistosos, combinar data/quadra e lançar placares quando habilitado pela administração.
+                {% if department %}
+                    Convidar, agendar e lançar placares de amistosos exclusivamente em <strong>{{ department.name }}</strong>.
+                {% else %}
+                    Capitães podem convidar outras equipes do clube para amistosos, combinar data/quadra e lançar placares quando habilitado pela administração.
+                {% endif %}
             </p>
         </div>
         <a href="{% url 'clubs:my_teams' %}" class="ac-btn ac-btn-ghost">
@@ -111,62 +119,196 @@
         </a>
     </div>
 
-    {% if captained_teams %}
+    {% if available_departments|length > 1 and not department %}
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;">
+        <a href="{% if club %}{% url 'clubs:club_friendlies' club.id %}{% else %}{% url 'clubs:friendly_matches' %}{% endif %}" class="ac-btn ac-btn-primary">Todos os Esportes</a>
+        {% for d in available_departments %}
+        <a href="{% url 'clubs:club_friendlies' d.club_id %}?esporte={{ d.id }}" class="ac-btn ac-btn-ghost">{{ d.name }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if can_create_individual or can_create_team %}
     <div class="glass-card" style="padding: 20px; margin-bottom: 26px;">
-        <h3 style="margin: 0 0 14px; font-size: 1.05rem;">
-            <i class="fas fa-paper-plane" style="color: var(--highlight-color, #ffb347); margin-right: 6px;"></i>Convidar Equipe para Amistoso
-        </h3>
-        <form method="post" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="create_friendly">
-            <div>
-                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Sua Equipe (Capitão) *</label>
-                <select name="team_a_id" id="friendlyTeamA" class="ac-select" required onchange="filterFriendlyOpponents()">
-                    {% for t in captained_teams %}
-                    <option value="{{ t.id }}" data-club="{{ t.club_id }}" data-dept="{{ t.department_id|default:'' }}">{{ t.name }} ({{ t.club.name }})</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Equipe Convidada *</label>
-                <select name="team_b_id" id="friendlyTeamB" class="ac-select" required>
-                    <option value="">Selecione a equipe...</option>
-                    {% for t in opponent_teams %}
-                    <option value="{{ t.id }}" data-club="{{ t.club_id }}" data-dept="{{ t.department_id|default:'' }}">{{ t.name }}{% if t.department %} — {{ t.department.name }}{% endif %}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Tipo de Placar</label>
-                <select name="scoring_system" class="ac-select">
-                    <option value="direct_score">Placar Direto (Gols / Pontos)</option>
-                    <option value="sets_points">Sets por Pontos (Vôlei / Futevôlei)</option>
-                    <option value="sets_games">Sets com Games</option>
-                </select>
-            </div>
-            <div>
-                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Quadra / Campo (opcional)</label>
-                <select name="court_id" id="friendlyCourt" class="ac-select">
-                    <option value="">Combinar depois</option>
-                    {% for c in courts %}
-                    <option value="{{ c.id }}" data-club="{{ c.club_id }}" data-dept="{{ c.department_id|default:'' }}">{{ c.name }}{% if c.department %} ({{ c.department.name }}){% endif %}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div>
-                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Data sugerida (opcional)</label>
-                <input type="date" name="date" class="ac-input">
-            </div>
-            <div>
-                <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Horário sugerido (opcional)</label>
-                <input type="time" name="time" class="ac-input">
-            </div>
-            <div>
-                <button type="submit" class="ac-btn ac-btn-primary" style="width:100%; justify-content:center; padding:10px;">
-                    <i class="fas fa-paper-plane"></i> Enviar Convite
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+            <h3 id="friendlyInviteHeading" style="margin: 0; font-size: 1.05rem;">
+                <i class="fas fa-paper-plane" style="color: var(--highlight-color, #ffb347); margin-right: 6px;"></i>
+                <span id="friendlyInviteHeadingText">
+                    {% if is_individual_sport and default_modality == 'simples' %}
+                        Convidar Atleta para Amistoso (Simples)
+                    {% elif is_individual_sport %}
+                        Convidar Dupla para Amistoso
+                    {% else %}
+                        Convidar Equipe para Amistoso
+                    {% endif %}
+                </span>
+            </h3>
+            {% if is_individual_sport %}
+            <div style="display:inline-flex; gap:6px; padding:4px; border-radius:999px; background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.14);">
+                <button type="button" id="btnModeSimples" onclick="switchFriendlyModality('simples')"
+                        class="ac-btn {% if default_modality == 'simples' %}ac-btn-primary{% else %}ac-btn-ghost{% endif %}"
+                        style="border-radius:999px; padding:6px 14px; font-size:0.82rem;">
+                    <i class="fas fa-user"></i> Simples (Individual)
+                </button>
+                <button type="button" id="btnModeDuplas" onclick="switchFriendlyModality('duplas')"
+                        class="ac-btn {% if default_modality != 'simples' %}ac-btn-primary{% else %}ac-btn-ghost{% endif %}"
+                        style="border-radius:999px; padding:6px 14px; font-size:0.82rem;">
+                    <i class="fas fa-user-friends"></i> Duplas
                 </button>
             </div>
-        </form>
+            {% endif %}
+        </div>
+
+        {% if is_individual_sport %}
+        {# Formulário 1: Amistoso Individual (Simples) #}
+        <div id="friendlyFormSimples" style="{% if default_modality != 'simples' %}display:none;{% endif %}">
+            {% if can_create_individual %}
+            <form method="post" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_friendly_individual">
+                {% if club %}<input type="hidden" name="club_id" value="{{ club.id }}">{% endif %}
+                {% if department %}<input type="hidden" name="esporte" value="{{ department.id }}">{% endif %}
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Seu Perfil (Desafiante)</label>
+                    <input type="text" class="ac-input" value="{{ my_club_player.name }}" readonly style="opacity:0.85; cursor:default;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Atleta Convidado *</label>
+                    <select name="player_b_id" id="friendlyPlayerB" class="ac-select" required>
+                        <option value="">Selecione o atleta ({{ sport_athletes|length }} disponível)...</option>
+                        {% for p in sport_athletes %}
+                        <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Tipo de Placar</label>
+                    <select name="scoring_system" class="ac-select js-friendly-scoring" onchange="syncFriendlySetFormat(this)">
+                        <option value="sets_games"{% if default_scoring == 'sets_games' %} selected{% endif %}>Sets com Games</option>
+                        <option value="sets_points"{% if default_scoring == 'sets_points' %} selected{% endif %}>Sets por Pontos</option>
+                        <option value="direct_score"{% if default_scoring == 'direct_score' %} selected{% endif %}>Placar Direto (Pontos)</option>
+                    </select>
+                </div>
+                <div class="js-friendly-set-format-wrap">
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Formato de Sets</label>
+                    <select name="set_format" class="ac-select">
+                        {% for group_label, group_opts in set_format_groups %}
+                        <optgroup label="{{ group_label }}">
+                            {% for code, label in group_opts %}
+                            <option value="{{ code }}"{% if code == '3_super' %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Quadra (opcional)</label>
+                    <select name="court_id" class="ac-select">
+                        <option value="">Combinar depois</option>
+                        {% for c in courts %}
+                        <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Data sugerida (opcional)</label>
+                    <input type="date" name="date" class="ac-input">
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Horário sugerido (opcional)</label>
+                    <input type="time" name="time" class="ac-input">
+                </div>
+                <div>
+                    <button type="submit" class="ac-btn ac-btn-primary" style="width:100%; justify-content:center; padding:10px;">
+                        <i class="fas fa-paper-plane"></i> Convidar Atleta
+                    </button>
+                </div>
+            </form>
+            <div style="margin-top:10px; font-size:0.78rem; color:#94a3b8;">
+                <i class="fas fa-info-circle" style="color:var(--highlight-color, #ffb347); margin-right:4px;"></i>
+                Exibindo atletas de <strong>{{ department.name }}</strong> no clube. Não encontrou alguém? O atleta pode marcar este esporte em <a href="{% url 'athlete_dashboard' %}?tab=meu-perfil" style="color:var(--highlight-color, #ffb347);">Meu Perfil</a>.
+            </div>
+            {% else %}
+            <p style="margin:0; font-size:0.88rem; color:#94a3b8;">
+                Vincule seu perfil de atleta ao clube em <a href="{% url 'athlete_dashboard' %}" style="color:var(--highlight-color, #ffb347);">Meu Perfil</a> para criar amistosos individuais.
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {# Formulário 2: Amistoso entre Duplas ou Equipes #}
+        <div id="friendlyFormDuplas" style="{% if is_individual_sport and default_modality == 'simples' %}display:none;{% endif %}">
+            {% if can_create_team %}
+            <form method="post" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_friendly">
+                {% if department %}<input type="hidden" name="esporte" value="{{ department.id }}">{% endif %}
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">{% if is_individual_sport %}Sua Dupla (Capitão) *{% else %}Sua Equipe (Capitão) *{% endif %}</label>
+                    <select name="team_a_id" id="friendlyTeamA" class="ac-select" required onchange="filterFriendlyOpponents()">
+                        {% for t in captained_teams %}
+                        <option value="{{ t.id }}" data-club="{{ t.club_id }}" data-dept="{{ t.department_id|default:'' }}">{{ t.name }} ({{ t.club.name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">{% if is_individual_sport %}Dupla Convidada *{% else %}Equipe Convidada *{% endif %}</label>
+                    <select name="team_b_id" id="friendlyTeamB" class="ac-select" required>
+                        <option value="">{% if is_individual_sport %}Selecione a dupla...{% else %}Selecione a equipe...{% endif %}</option>
+                        {% for t in opponent_teams %}
+                        <option value="{{ t.id }}" data-club="{{ t.club_id }}" data-dept="{{ t.department_id|default:'' }}">{{ t.name }}{% if t.department %} — {{ t.department.name }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Tipo de Placar</label>
+                    <select name="scoring_system" class="ac-select js-friendly-scoring" onchange="syncFriendlySetFormat(this)">
+                        <option value="direct_score"{% if default_scoring == 'direct_score' %} selected{% endif %}>Placar Direto (Gols / Pontos)</option>
+                        <option value="sets_points"{% if default_scoring == 'sets_points' %} selected{% endif %}>Sets por Pontos (Vôlei / Futevôlei)</option>
+                        <option value="sets_games"{% if default_scoring == 'sets_games' %} selected{% endif %}>Sets com Games</option>
+                    </select>
+                </div>
+                <div class="js-friendly-set-format-wrap">
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Formato de Sets</label>
+                    <select name="set_format" class="ac-select">
+                        {% for group_label, group_opts in set_format_groups %}
+                        <optgroup label="{{ group_label }}">
+                            {% for code, label in group_opts %}
+                            <option value="{{ code }}"{% if code == '3_super' %} selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">{% if is_individual_sport %}Quadra (opcional){% else %}Quadra / Campo (opcional){% endif %}</label>
+                    <select name="court_id" id="friendlyCourt" class="ac-select">
+                        <option value="">Combinar depois</option>
+                        {% for c in courts %}
+                        <option value="{{ c.id }}" data-club="{{ c.club_id }}" data-dept="{{ c.department_id|default:'' }}">{{ c.name }}{% if c.department %} ({{ c.department.name }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Data sugerida (opcional)</label>
+                    <input type="date" name="date" class="ac-input">
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Horário sugerido (opcional)</label>
+                    <input type="time" name="time" class="ac-input">
+                </div>
+                <div>
+                    <button type="submit" class="ac-btn ac-btn-primary" style="width:100%; justify-content:center; padding:10px;">
+                        <i class="fas fa-paper-plane"></i> {% if is_individual_sport %}Convidar Dupla{% else %}Enviar Convite{% endif %}
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <p style="margin:0; font-size:0.88rem; color:#94a3b8;">
+                Você ainda não é capitão de nenhuma dupla neste esporte. <a href="{% url 'clubs:my_teams' %}" style="color:var(--highlight-color, #ffb347); font-weight:700;">Criar minha Dupla em Meus Times →</a>
+            </p>
+            {% endif %}
+        </div>
     </div>
     {% endif %}
 
@@ -176,7 +318,7 @@
         <div class="friendly-top">
             <div>
                 <div style="font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px;">
-                    {{ m.effective_club.name }}{% if m.department %} • {{ m.department.name }}{% endif %} • {{ m.get_friendly_scoring_system_display }}
+                    {{ m.effective_club.name }}{% if m.department %} • {{ m.department.name }}{% endif %} • {% if m.effective_set_format_label %}{{ m.effective_set_format_label }}{% else %}{{ m.get_friendly_scoring_system_display }}{% endif %}
                 </div>
                 <div style="font-size: 1.12rem; font-weight: 800; color: #fff;">
                     {{ m.participant_a_name }} <span style="color:#94a3b8; font-weight:400;">vs</span> {{ m.participant_b_name }}
@@ -211,6 +353,7 @@
         <form method="post" style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
             {% csrf_token %}
             <input type="hidden" name="match_id" value="{{ m.id }}">
+            {% if department %}<input type="hidden" name="esporte" value="{{ department.id }}">{% endif %}
             <button type="submit" name="action" value="accept_friendly" class="ac-btn ac-btn-success"><i class="fas fa-check"></i> Aceitar Convite</button>
             <button type="submit" name="action" value="decline_friendly" class="ac-btn ac-btn-danger"><i class="fas fa-times"></i> Recusar</button>
         </form>
@@ -224,7 +367,7 @@
             </div>
             <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:flex; gap:8px; flex-wrap:wrap;">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <button type="submit" name="action" value="accept_schedule" class="ac-btn ac-btn-success"><i class="fas fa-check"></i> Confirmar Horário</button>
                 <button type="submit" name="action" value="decline_schedule" class="ac-btn ac-btn-danger"><i class="fas fa-times"></i> Recusar Horário</button>
             </form>
@@ -237,7 +380,7 @@
             <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:10px; align-items:end;">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="propose_schedule">
-                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <div><label style="font-size:0.75rem; color:#94a3b8;">Data</label><input type="date" name="date" class="ac-input" required></div>
                 <div><label style="font-size:0.75rem; color:#94a3b8;">Horário</label><input type="time" name="time" class="ac-input" required></div>
                 <div>
@@ -264,12 +407,24 @@
                     <strong>{{ m.participant_a_name }} {{ m.proposed_result_json.score_a }} x {{ m.proposed_result_json.score_b }} {{ m.participant_b_name }}</strong>
                     {% if m.proposed_result_json.penalties_a is not None %} (Pênaltis {{ m.proposed_result_json.penalties_a }}-{{ m.proposed_result_json.penalties_b }}){% endif %}
                 {% else %}
-                    <strong>Placar por sets enviado pelo adversário</strong>
+                    <strong>
+                        {% if m.proposed_result_json.wo_a %}
+                            W.O. de {{ m.participant_a_name }}
+                        {% elif m.proposed_result_json.wo_b %}
+                            W.O. de {{ m.participant_b_name }}
+                        {% else %}
+                            {% if m.proposed_result_json.set1_a is not None %}{{ m.proposed_result_json.set1_a }}-{{ m.proposed_result_json.set1_b }}{% endif %}
+                            {% if m.proposed_result_json.set2_a is not None %} / {{ m.proposed_result_json.set2_a }}-{{ m.proposed_result_json.set2_b }}{% endif %}
+                            {% if m.proposed_result_json.set3_a is not None %} / {{ m.proposed_result_json.set3_a }}-{{ m.proposed_result_json.set3_b }}{% endif %}
+                            {% if m.proposed_result_json.set4_a is not None %} / {{ m.proposed_result_json.set4_a }}-{{ m.proposed_result_json.set4_b }}{% endif %}
+                            {% if m.proposed_result_json.set5_a is not None %} / {{ m.proposed_result_json.set5_a }}-{{ m.proposed_result_json.set5_b }}{% endif %}
+                        {% endif %}
+                    </strong>
                 {% endif %}
             </div>
             <form method="post" action="{% url 'clubs:team_match_result_action' m.id %}" style="display:flex; gap:8px; flex-wrap:wrap;">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <button type="submit" name="action" value="approve_result" class="ac-btn ac-btn-success"><i class="fas fa-check"></i> Aprovar Resultado</button>
                 <button type="submit" name="action" value="reject_result" class="ac-btn ac-btn-danger"><i class="fas fa-times"></i> Contestar</button>
             </form>
@@ -289,7 +444,7 @@
     </div>
     {% empty %}
     <div class="glass-card" style="padding: 28px; text-align: center; margin-bottom: 26px;">
-        <p style="margin:0; color:#94a3b8;">Nenhum amistoso encontrado ainda. Use o formulário acima para convidar uma equipe!</p>
+        <p style="margin:0; color:#94a3b8;">Nenhum amistoso encontrado ainda. Use o formulário acima para convidar {% if is_individual_sport %}um atleta ou dupla{% else %}uma equipe{% endif %}!</p>
     </div>
     {% endfor %}
 
@@ -315,7 +470,7 @@
         {% if m.user_can_accept_schedule %}
         <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:flex; gap:8px; margin-top:8px;">
             {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.path }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" name="action" value="accept_schedule" class="ac-btn ac-btn-success">Confirmar Horário ({{ m.proposed_datetime|date:"d/m H:i" }})</button>
             <button type="submit" name="action" value="decline_schedule" class="ac-btn ac-btn-danger">Recusar</button>
         </form>
@@ -325,7 +480,7 @@
             <form method="post" action="{% url 'clubs:team_match_schedule_action' m.id %}" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:10px;">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="propose_schedule">
-                <input type="hidden" name="next" value="{{ request.path }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <input type="date" name="date" class="ac-input" required>
                 <input type="time" name="time" class="ac-input" required>
                 <select name="court_id" class="ac-select" required>
@@ -343,7 +498,7 @@
         {% if m.user_can_approve_result %}
         <form method="post" action="{% url 'clubs:team_match_result_action' m.id %}" style="display:flex; gap:8px; margin-top:10px;">
             {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.path }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
             <button type="submit" name="action" value="approve_result" class="ac-btn ac-btn-success">Aprovar Resultado Proposto</button>
             <button type="submit" name="action" value="reject_result" class="ac-btn ac-btn-danger">Contestar</button>
         </form>
@@ -359,6 +514,33 @@
 </div>
 
 <script>
+function switchFriendlyModality(mode) {
+    const fSimples = document.getElementById('friendlyFormSimples');
+    const fDuplas = document.getElementById('friendlyFormDuplas');
+    const bSimples = document.getElementById('btnModeSimples');
+    const bDuplas = document.getElementById('btnModeDuplas');
+    const titleEl = document.getElementById('friendlyInviteHeadingText');
+    if (!fSimples || !fDuplas) return;
+
+    const isSimples = (mode === 'simples');
+    fSimples.style.display = isSimples ? '' : 'none';
+    fDuplas.style.display = isSimples ? 'none' : '';
+    if (bSimples) {
+        bSimples.classList.toggle('ac-btn-primary', isSimples);
+        bSimples.classList.toggle('ac-btn-ghost', !isSimples);
+    }
+    if (bDuplas) {
+        bDuplas.classList.toggle('ac-btn-primary', !isSimples);
+        bDuplas.classList.toggle('ac-btn-ghost', isSimples);
+    }
+    if (titleEl) {
+        titleEl.textContent = isSimples ? 'Convidar Atleta para Amistoso (Simples)' : 'Convidar Dupla para Amistoso';
+    }
+    if (!isSimples) {
+        filterFriendlyOpponents();
+    }
+}
+
 function filterFriendlyOpponents() {
     const teamASel = document.getElementById('friendlyTeamA');
     const teamBSel = document.getElementById('friendlyTeamB');
@@ -400,6 +582,21 @@ function filterFriendlyOpponents() {
         }
     }
 }
-document.addEventListener('DOMContentLoaded', filterFriendlyOpponents);
+function syncFriendlySetFormat(selectEl) {
+    if (!selectEl) return;
+    const form = selectEl.closest('form');
+    if (!form) return;
+    const wrap = form.querySelector('.js-friendly-set-format-wrap');
+    if (!wrap) return;
+    const isDirect = (selectEl.value === 'direct_score');
+    wrap.style.display = isDirect ? 'none' : '';
+    const sfSel = wrap.querySelector('select');
+    if (sfSel) sfSel.disabled = isDirect;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    filterFriendlyOpponents();
+    document.querySelectorAll('.js-friendly-scoring').forEach(syncFriendlySetFormat);
+});
 </script>
 {% endblock %}
