@@ -1415,7 +1415,7 @@ def athlete_calendar(request):
             'tournament': tourn_name,
             'club_id': m.tournament.club_id if m.tournament else None,
             'duration': duration,
-            'adversary': m.player_b.name if m.player_a_id in my_profile_ids else m.player_a.name,
+            'adversary': p2_name if m.player_a_id in my_profile_ids else p1_name,
             'can_accept': m.schedule_status == 'aguardando_adversario' and m.proposed_by_id and m.proposed_by_id not in my_profile_ids,
             'allow_player_scheduling': m.tournament.allow_player_scheduling if m.tournament else True,
             'allow_player_results': m.tournament.allow_player_results if m.tournament else True,
