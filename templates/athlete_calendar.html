@@ -792,7 +792,9 @@
                             onclick="event.stopPropagation()">
                             <input type="checkbox" class="filter-cb-quadra" value="{{ court.id }}" checked
                                 style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
-                            <span style="font-size: 0.85rem; color: #eee;">{{ court.name }} ({{ court.club.name }})</span>
+                            <span style="font-size: 0.85rem; color: #eee;">
+                                {{ court.name }} ({{ court.club.name }})
+                            </span>
                         </div>
                         {% empty %}
                         <div style="padding: 5px 15px; font-size: 0.8rem; color: #888;">Nenhuma quadra</div>
@@ -913,10 +915,16 @@
                             {% for sm in standby_matches %}
                             <div class="ol-standby-item {% if not sm.allow_player_scheduling %}not-draggable{% endif %}"
                                 onclick="selectStandbyMatch('{{ sm.id }}', '{{ sm.title|escapejs }}', {{ sm.allow_player_scheduling|yesno:'true,false' }})"
-                                {% if sm.allow_player_scheduling %} draggable="true"
-                                ondragstart="handleDragStart(event, '{{ sm.id }}', '{{ sm.duration|default:90 }}')" {% endif %}>
+                                {% if sm.allow_player_scheduling %}
+                                draggable="true"
+                                ondragstart="handleDragStart(event, '{{ sm.id }}', '{{ sm.duration|default:90 }}')"
+                                {% endif %}>
                                 <strong>{{ sm.title }}</strong><br>
-                                <span style="color: var(--ol-text-muted);">{{ sm.tournament }} - Rodada {{ sm.round }} {% if sm.club_name %}({{ sm.club_name }}){% endif %} {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}</span>
+                                <span style="color: var(--ol-text-muted);">
+                                    {{ sm.tournament }} - Rodada {{ sm.round }}
+                                    {% if sm.club_name %}({{ sm.club_name }}){% endif %}
+                                    {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}
+                                </span>
                             </div>
                             {% empty %}
                             <p style="font-size: 0.8rem; color: var(--ol-text-muted);">Nenhum jogo pendente.</p>
@@ -1018,7 +1026,11 @@
                 <div class="ol-standby-item"
                     onclick="selectStandbyMatch('{{ sm.id }}', '{{ sm.title|escapejs }}', {{ sm.allow_player_scheduling|yesno:'true,false' }}); toggleStandbyBottomSheet();">
                     <strong>{{ sm.title }}</strong><br>
-                    <span style="color: var(--ol-text-muted);">{{ sm.tournament }} - Rodada {{ sm.round }} {% if sm.club_name %}({{ sm.club_name }}){% endif %} {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}</span>
+                    <span style="color: var(--ol-text-muted);">
+                        {{ sm.tournament }} - Rodada {{ sm.round }}
+                        {% if sm.club_name %}({{ sm.club_name }}){% endif %}
+                        {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}
+                    </span>
                 </div>
                 {% empty %}
                 <p style="font-size: 0.9rem; color: var(--ol-text-muted); text-align: center; margin-top: 20px;">Nenhum
@@ -1271,7 +1283,11 @@
                                 {% for group_label, group_opts in set_format_groups %}
                                 <optgroup label="{{ group_label }}" style="background: #1e1e1e; color: #94a3b8;">
                                     {% for code, label in group_opts %}
-                                    <option value="{{ code }}" style="background: #1e1e1e; color: white;"{% if code == '3_super' %} selected{% endif %}>{{ label }}</option>
+                                    {% if code == '3_super' %}
+                                    <option value="{{ code }}" style="background: #1e1e1e; color: white;" selected>{{ label }}</option>
+                                    {% else %}
+                                    <option value="{{ code }}" style="background: #1e1e1e; color: white;">{{ label }}</option>
+                                    {% endif %}
                                     {% endfor %}
                                 </optgroup>
                                 {% endfor %}
@@ -1305,7 +1321,8 @@
                                 data-friendly="{{ court.is_friendly_court|yesno:'true,false' }}"
                                 data-ranking="{{ court.is_ranking_court|yesno:'true,false' }}"
                                 style="background: #1e1e1e; color: white;">
-                                {{ court.name }} ({{ court.club.name }}{% if court.department %} — {{ court.department.name }}{% endif %})
+                                {{ court.name }} ({{ court.club.name }}{% if court.department %}
+                                — {{ court.department.name }}{% endif %})
                             </option>
                             {% endfor %}
                         </select>
@@ -1408,19 +1425,34 @@
         };
     }
 
+    function getMineBadgeHtml(ev, compact = false) {
+        if (!ev || !ev.is_mine) return '';
+        if (compact) {
+            return '<span style="display:inline-block;background:#facc15;color:#0f172a;font-weight:800;font-size:0.58rem;padding:0 4px;border-radius:3px;margin-right:4px;text-shadow:none;vertical-align:middle;">★ MEU</span>';
+        }
+        return '<div style="margin-bottom:3px;line-height:1;"><span style="display:inline-flex;align-items:center;gap:3px;background:#facc15;color:#0f172a;font-weight:800;font-size:0.64rem;padding:2px 7px;border-radius:999px;letter-spacing:0.03em;text-shadow:none;box-shadow:0 1px 3px rgba(0,0,0,0.35);">★ MEU JOGO</span></div>';
+    }
+
     function getEventVisualStyle(ev) {
-        // Jogos ainda não confirmados: estilo Outlook Dark em vermelho profundo + barra viva + texto branco nítido
+        const isMine = Boolean(ev && ev.is_mine);
+
+        // Jogos ainda não confirmados: vermelho (destacado quando é meu jogo, discreto quando é de terceiros)
         if (ev && ev.status === 'aguardando_adversario') {
             return {
-                bg: (ev.is_mine) ? '#7a1920' : '#5e1419',
-                borderLeft: '4px solid #ef4444',
-                color: '#ffffff',
-                borderColor: 'rgba(248, 113, 113, 0.55)',
+                bg: isMine ? '#991b1b' : '#4a1217',
+                borderLeft: isMine ? '6px solid #facc15' : '3px solid rgba(239, 68, 68, 0.6)',
+                color: isMine ? '#ffffff' : '#e2e8f0',
+                borderColor: isMine ? '#f87171' : 'rgba(248, 113, 113, 0.30)',
+                borderWidth: isMine ? '2px' : '1px',
+                boxShadow: isMine ? '0 0 14px rgba(239, 68, 68, 0.50), inset 0 0 0 1px rgba(255,255,255,0.22)' : 'none',
+                fontWeight: isMine ? '600' : '400',
+                zIndex: isMine ? '6' : '1',
             };
         }
 
         // Estilo Outlook / Google Calendar Dark:
-        // Barra lateral e borda na Cor de Destaque viva do clube + fundo no tom profundo da cor + texto branco puro (contraste AAA)
+        // Meu jogo: fundo bem mais rico na cor do clube + barra lateral dourada 6px + borda brilhante + glow + badge ★ MEU JOGO
+        // Outros jogos: fundo bem discreto e calmo em segundo plano, mantendo legibilidade
         const rawHex = (ev && ev.highlight_color)
             || (ev && ev.club_id && clubsHours[ev.club_id] && clubsHours[ev.club_id].highlight_color)
             || defaultHighlightColor
@@ -1428,15 +1460,13 @@
         const rgb = parseHexRgb(rawHex) || { r: 59, g: 130, b: 246, hex: '#3b82f6' };
         const rawLum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
 
-        // Ajusta a mistura com base escura (#0b1120) conforme o brilho da cor do clube
-        // para garantir que texto branco (#ffffff) tenha contraste altíssimo com qualquer cor (amarelo, azul, verde, etc.)
         let mix;
         if (rawLum > 0.65) {
-            mix = (ev && ev.is_mine) ? 0.30 : 0.22;
+            mix = isMine ? 0.38 : 0.14;
         } else if (rawLum > 0.30) {
-            mix = (ev && ev.is_mine) ? 0.44 : 0.32;
+            mix = isMine ? 0.58 : 0.20;
         } else {
-            mix = (ev && ev.is_mine) ? 0.68 : 0.50;
+            mix = isMine ? 0.78 : 0.32;
         }
         const bgR = Math.round(rgb.r * mix + 11 * (1 - mix));
         const bgG = Math.round(rgb.g * mix + 17 * (1 - mix));
@@ -1444,9 +1474,13 @@
 
         return {
             bg: `rgb(${bgR}, ${bgG}, ${bgB})`,
-            borderLeft: `4px solid ${rgb.hex}`,
-            color: '#ffffff',
-            borderColor: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(ev && ev.is_mine) ? 0.65 : 0.45})`,
+            borderLeft: isMine ? '6px solid #facc15' : `3px solid rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.55)`,
+            color: isMine ? '#ffffff' : '#cbd5e1',
+            borderColor: isMine ? rgb.hex : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.28)`,
+            borderWidth: isMine ? '2px' : '1px',
+            boxShadow: isMine ? `0 0 14px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.55), inset 0 0 0 1px rgba(255,255,255,0.22)` : 'none',
+            fontWeight: isMine ? '600' : '400',
+            zIndex: isMine ? '5' : '1',
         };
     }
 
@@ -1454,9 +1488,14 @@
         if (!el) return;
         const st = getEventVisualStyle(ev);
         el.style.backgroundColor = st.bg;
+        el.style.borderWidth = st.borderWidth;
+        el.style.borderStyle = 'solid';
         el.style.borderColor = st.borderColor;
         el.style.borderLeft = st.borderLeft;
         el.style.color = st.color;
+        el.style.boxShadow = st.boxShadow;
+        el.style.fontWeight = st.fontWeight;
+        el.style.zIndex = st.zIndex;
     }
 
     function validateOpeningHours(dateStr, timeStr, clubId, endTimeStr = null) {
@@ -3004,7 +3043,7 @@
                     evDiv.style.overflowY = 'auto';
                     evDiv.style.padding = '4px 6px';
 
-                    evDiv.innerHTML = htmlContent;
+                    evDiv.innerHTML = getMineBadgeHtml(ev, false) + htmlContent;
                     evDiv.id = 'ev-div-' + ev.id;
                     // Click to edit own matches
                     if (ev.is_mine && (ev.status === 'aguardando_adversario' || ev.status === 'agendado')) {
@@ -3220,7 +3259,7 @@
                                 htmlContent += `<br><span style="font-weight: bold;">${ev.score_str}</span>`;
                             }
                         }
-                        evDiv.innerHTML = htmlContent;
+                        evDiv.innerHTML = getMineBadgeHtml(ev, false) + htmlContent;
 
                         evDiv.id = 'ev-div-' + ev.id;
                         // Click to edit own matches
@@ -3333,7 +3372,7 @@
                             htmlContent += ` | <span style="font-weight: bold;">${ev.score_str}</span>`;
                         }
                     }
-                    evDiv.innerHTML = htmlContent;
+                    evDiv.innerHTML = getMineBadgeHtml(ev, true) + htmlContent.replace(/^<span style="display:block;">/, '<span style="display:inline;">');
 
                     evDiv.id = 'ev-div-' + ev.id;
                     const evLocalDateStr2 = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
