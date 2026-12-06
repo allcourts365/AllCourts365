@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- CSS Customizado -->
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.3">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=1.6">
     
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -434,6 +434,43 @@
     white-space: nowrap;
 }
 @media (max-width: 768px) {
+    .container {
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+    }
+    .tabs-container:not(.hide-on-mobile) {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
+        width: 100% !important;
+    }
+    .tabs-container > .tab-btn,
+    .tabs-container > #btn-ranking-geral {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        min-height: 44px !important;
+        height: 100% !important;
+        padding: 10px 8px !important;
+        font-size: 0.8rem !important;
+        line-height: 1.2 !important;
+        white-space: normal !important;
+        box-sizing: border-box !important;
+        justify-content: center !important;
+        align-items: center !important;
+        text-align: center !important;
+        margin: 0 !important;
+        border-radius: 30px !important;
+    }
+    .tabs-container > .tab-btn {
+        display: flex !important;
+    }
+    .tabs-container > #btn-ranking-geral {
+        border-width: 1px !important;
+        gap: 6px !important;
+    }
     .hide-on-mobile { display: none !important; }
     .ac-breadcrumbs {
         flex-wrap: nowrap;
@@ -472,6 +509,823 @@
         flex: 0 1 auto;
         min-width: 0;
         max-width: 50%;
+    }
+}
+
+/* Card de Clube Unificado — Padrão Focus (Desktop + Mobile) */
+.ac-club-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.05) 0%, rgba(15, 23, 42, 0.86) 55%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(12px);
+    text-align: left;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.ac-club-card::before {
+    content: '';
+    position: absolute;
+    top: -40px;
+    left: -28px;
+    width: 190px;
+    height: 190px;
+    background: radial-gradient(circle, var(--card-accent, var(--highlight-color, #3b82f6)) 0%, transparent 70%);
+    opacity: 0.22;
+    pointer-events: none;
+}
+.ac-club-hero {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    margin: 12px 0 28px;
+    min-height: 124px;
+}
+.ac-club-hero-main {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-width: 0;
+    padding: 22px 26px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.ac-club-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: #1a1a2e;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.ac-club-info {
+    min-width: 0;
+    flex: 1;
+}
+.ac-club-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+.ac-club-name {
+    margin: 0 !important;
+    font-size: 1.55rem !important;
+    font-weight: 800 !important;
+    color: var(--title-color, #ffffff);
+    line-height: 1.2 !important;
+}
+.ac-club-desc {
+    margin: 0 0 6px 0;
+    font-size: 0.9rem;
+    color: var(--subtitle-color, #94a3b8);
+    line-height: 1.4;
+}
+.ac-club-addr {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--subtitle-color, #cbd5e1);
+    line-height: 1.35;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+.ac-club-hero-map {
+    position: relative;
+    width: 310px;
+    flex-shrink: 0;
+    min-height: 145px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+}
+.ac-club-maps-cta {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    transition: transform 0.15s ease;
+}
+.ac-club-maps-cta:hover {
+    transform: translateY(-1px);
+}
+.ac-club-hero-actions {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 24px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+}
+.ac-club-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.ac-club-pill-ghost {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.ac-club-pill-ghost:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+.ac-club-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 14px 0 12px;
+}
+.ac-club-hero-divider {
+    display: none;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 13px 0 11px;
+}
+.ac-club-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    box-sizing: border-box;
+    white-space: nowrap;
+    transition: opacity 0.2s, transform 0.15s;
+}
+.ac-club-btn:hover {
+    opacity: 0.92;
+}
+.ac-club-btn-primary {
+    background: var(--card-accent, var(--highlight-color, #3b82f6));
+    color: #ffffff;
+    border: none;
+}
+.ac-club-btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.ac-club-btn-disabled {
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: not-allowed;
+}
+.ac-club-btn-danger {
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+/* Grid Card (Meus Clubes, Clubes/Ligas, Meus Vínculos, Esportes) */
+.ac-club-grid-card {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 18px;
+}
+.ac-club-grid-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+.ac-club-grid-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+.ac-club-grid-card .ac-club-logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    margin-top: 2px;
+}
+.ac-club-grid-card .ac-club-name {
+    font-size: 1.18rem !important;
+}
+.ac-club-grid-card .ac-club-desc {
+    font-size: 0.82rem;
+    margin: 2px 0 0;
+}
+.ac-club-grid-footer {
+    margin-top: auto;
+    position: relative;
+    z-index: 1;
+}
+.ac-club-grid-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.ac-club-grid-actions .ac-club-btn {
+    flex: 1;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+}
+
+/* Mobile Layout (<= 768px) */
+@media (max-width: 768px) {
+    .ac-club-hero {
+        flex-direction: column;
+        padding: 16px;
+        border-radius: 18px;
+        margin: 10px 0 22px;
+        min-height: auto;
+    }
+    .ac-club-hero-main {
+        padding: 0;
+        align-items: flex-start;
+        gap: 13px;
+    }
+    .ac-club-hero .ac-club-logo {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        margin-top: 2px;
+    }
+    .ac-club-hero .ac-club-name {
+        font-size: 1.15rem !important;
+    }
+    .ac-club-hero .ac-club-desc {
+        font-size: 0.78rem;
+        margin: 2px 0 0;
+    }
+    .ac-club-hero .ac-club-addr-desktop {
+        display: none !important;
+    }
+    .ac-club-hero-divider {
+        display: block;
+    }
+    .ac-club-addr-mobile {
+        display: flex !important;
+        margin: 0 0 9px 0;
+        font-size: 0.76rem;
+    }
+    .ac-club-hero-map {
+        width: 100%;
+        height: 138px;
+        min-height: 138px;
+        border-left: none;
+        border-radius: 13px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ac-club-hero-actions {
+        padding: 0;
+        width: 100%;
+    }
+    .ac-club-hero-actions .ac-club-btn {
+        flex: 1;
+        min-width: 110px;
+        padding: 9px 12px;
+        font-size: 0.82rem;
+    }
+}
+@media (min-width: 769px) {
+    .ac-club-addr-mobile {
+        display: none !important;
+    }
+}
+
+/* Seção e Cards de Esportes — Padrão Focus */
+.ac-section-header {
+    text-align: left;
+    margin: 6px 0 22px 0;
+}
+.ac-section-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--highlight-color, #3b82f6);
+    background: rgba(59, 130, 246, 0.14);
+    background: color-mix(in srgb, var(--highlight-color, #3b82f6) 15%, rgba(15, 23, 42, 0.72));
+    border: 1px solid rgba(59, 130, 246, 0.32);
+    border: 1px solid color-mix(in srgb, var(--highlight-color, #3b82f6) 34%, transparent);
+    margin-bottom: 14px;
+}
+.ac-section-title {
+    margin: 0 0 8px 0;
+    font-size: clamp(1.5rem, 4.8vw, 1.9rem);
+    font-weight: 800;
+    color: var(--title-color, #ffffff);
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+}
+.ac-section-subtitle {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--subtitle-color, #94a3b8);
+    line-height: 1.5;
+}
+.ac-sport-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 23, 42, 0.88) 60%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(12px);
+    text-decoration: none;
+    text-align: left;
+    color: inherit;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ac-sport-card::after {
+    content: '';
+    position: absolute;
+    right: -30px;
+    bottom: -30px;
+    width: 155px;
+    height: 155px;
+    background: radial-gradient(circle, var(--highlight-color, #3b82f6) 0%, transparent 70%);
+    opacity: 0.14;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+.ac-sport-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 255, 255, 0.22);
+    border-color: color-mix(in srgb, var(--highlight-color, #3b82f6) 45%, rgba(255, 255, 255, 0.14));
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+.ac-sport-card:hover::after {
+    opacity: 0.24;
+}
+.ac-sport-card-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    min-width: 0;
+}
+.ac-sport-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--highlight-color, #3b82f6);
+    background: rgba(59, 130, 246, 0.14);
+    background: color-mix(in srgb, var(--highlight-color, #3b82f6) 15%, rgba(15, 23, 42, 0.85));
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    border: 1px solid color-mix(in srgb, var(--highlight-color, #3b82f6) 30%, transparent);
+}
+.ac-sport-icon-box i {
+    font-size: 1.18rem;
+    line-height: 1;
+}
+.ac-sport-icon-box svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+.ac-sport-name {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.ac-sport-desc {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--subtitle-color, #94a3b8);
+    line-height: 1.42;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.ac-sport-footer {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    padding-top: 12px;
+}
+.ac-sport-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin-bottom: 10px;
+}
+.ac-sport-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.ac-sport-meta {
+    font-size: 0.78rem;
+    color: rgba(148, 163, 184, 0.8);
+    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ac-sport-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--highlight-color, #3b82f6);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.ac-sport-cta i {
+    font-size: 0.7rem;
+    transition: transform 0.2s ease;
+}
+.ac-sport-card:hover .ac-sport-cta i {
+    transform: translateX(3px);
+}
+@media (max-width: 768px) {
+    .ac-sport-card {
+        padding: 15px 16px;
+    }
+    .ac-sport-icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+    }
+    .ac-sport-icon-box i {
+        font-size: 1.05rem;
+    }
+    .ac-sport-icon-box svg {
+        width: 20px;
+        height: 20px;
+    }
+    .ac-sport-name {
+        font-size: 1.02rem;
+    }
+    .ac-sport-desc {
+        font-size: 0.8rem;
+    }
+}
+
+/* Cards de Torneio / Categorias / Programação — Mesma finura Focus */
+.ac-tournament-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    min-width: 0;
+}
+.ac-card-head-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+.ac-card-head-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+.ac-card-inline-meta {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+}
+.ac-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.15px;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.ac-status-pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+}
+.ac-status-pill-active {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.34);
+}
+.ac-status-pill-active .ac-status-pill-dot {
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+.ac-status-pill-reg {
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.34);
+}
+.ac-status-pill-closed {
+    background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.34);
+}
+.ac-status-pill-finished {
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.34);
+}
+.ac-tournament-title {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 1.04rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+    letter-spacing: -0.15px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.ac-tournament-date {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--subtitle-color, #94a3b8);
+    line-height: 1.35;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.ac-tournament-date i {
+    color: var(--highlight-color, #3b82f6);
+    font-size: 0.78rem;
+    flex-shrink: 0;
+}
+.ac-tournament-date-reg {
+    color: #38bdf8;
+    font-weight: 600;
+}
+.ac-tournament-date-reg i {
+    color: #38bdf8;
+}
+.ac-tournament-date-closed {
+    color: #fbbf24;
+    font-weight: 600;
+}
+.ac-tournament-date-closed i {
+    color: #fbbf24;
+}
+@media (max-width: 768px) {
+    .ac-tournament-title {
+        font-size: 0.96rem;
+    }
+    .ac-tournament-date {
+        font-size: 0.78rem;
+    }
+    .ac-status-pill {
+        font-size: 0.67rem;
+        padding: 3px 9px;
+    }
+}
+
+/* Helpers compartilhados para Cards Focus (Inscritos, Categorias, Programação, Amistosos) */
+.ac-card-eyebrow {
+    position: relative;
+    z-index: 1;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--highlight-color, #3b82f6);
+    margin: 0 0 2px 0;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ac-card-meta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    white-space: nowrap;
+}
+.ac-card-meta-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.26);
+    color: #ffffff;
+}
+.ac-schedule-hour {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+}
+.ac-schedule-matchnum {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--subtitle-color, #94a3b8);
+    line-height: 1.2;
+}
+.ac-schedule-context {
+    position: relative;
+    z-index: 1;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--highlight-color, #3b82f6);
+    line-height: 1.3;
+    margin: 0 0 4px 0;
+}
+.ac-match-inline {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.35;
+}
+.ac-match-inline-vs {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--subtitle-color, #94a3b8);
+}
+.ac-match-inline-score {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--highlight-color, #3b82f6);
+    white-space: nowrap;
+}
+.ac-match-inline-sets {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--subtitle-color, #94a3b8);
+    white-space: nowrap;
+}
+.ac-match-inline-winner {
+    color: var(--highlight-color, #3b82f6);
+}
+.ac-match-bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 11px;
+    padding: 9px 12px;
+}
+.ac-match-bar-side {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ac-match-bar-side.is-left {
+    text-align: right;
+}
+.ac-match-bar-side.is-right {
+    text-align: left;
+}
+.ac-match-bar-side.is-winner {
+    color: var(--highlight-color, #3b82f6);
+}
+.ac-match-bar-center {
+    flex: 0 0 auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--highlight-color, #3b82f6);
+    text-align: center;
+    line-height: 1.15;
+}
+.ac-match-bar-vs {
+    color: var(--subtitle-color, #94a3b8);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+.ac-match-bar-sets {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 5px;
+    font-size: 0.72rem;
+    color: var(--subtitle-color, #94a3b8);
+}
+@media (max-width: 768px) {
+    .ac-schedule-hour {
+        font-size: 0.96rem;
+    }
+    .ac-schedule-matchnum {
+        font-size: 0.76rem;
+    }
+    .ac-schedule-context {
+        font-size: 0.82rem;
+    }
+    .ac-match-inline {
+        font-size: 0.92rem;
+    }
+    .ac-match-bar {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+    .ac-match-bar-side {
+        font-size: clamp(0.74rem, 3.1vw, 0.86rem);
+    }
+    .ac-match-bar-center {
+        font-size: 0.8rem;
+        padding: 3px 7px;
     }
 }
 </style>

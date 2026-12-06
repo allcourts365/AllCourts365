@@ -1012,7 +1012,8 @@ def athlete_calendar(request):
 
             scoring = (request.POST.get('friendly_scoring_system') or '').strip()
             if scoring not in ('direct_score', 'sets_points', 'sets_games'):
-                scoring = 'sets_games' if (target_dept and target_dept.sport_type == 'individual') else 'direct_score'
+                eff_st = target_dept.effective_sport_type if target_dept else 'individual'
+                scoring = 'sets_games' if eff_st in ('individual', 'both') else 'direct_score'
             valid_set_formats = {code for _, opts in Tournament.SET_FORMATS for code, _ in opts}
             raw_sf = (request.POST.get('friendly_set_format') or '').strip()
             set_format = raw_sf if (scoring != 'direct_score' and raw_sf in valid_set_formats) else None
@@ -1812,7 +1813,8 @@ def athlete_calendar(request):
         active_depts = [d for d in fc.departments.all() if d.is_active]
         dept_targets = active_depts if active_depts else [None]
         for dept in dept_targets:
-            is_indiv = (dept is None) or (dept.sport_type in ('individual', 'both'))
+            eff_st = dept.effective_sport_type if dept else 'individual'
+            is_indiv = eff_st in ('individual', 'both')
             athletes_list = []
             if is_indiv and my_p:
                 ath_qs = Player.for_department(fc, dept).exclude(id=my_p.id).exclude(name__icontains='bye').exclude(name__icontains='folga')
@@ -1840,6 +1842,14 @@ def athlete_calendar(request):
             has_equipes = any(t['team_type'] == 'equipe' for t in opp_ctx_teams)
             has_duplas = any(t['team_type'] == 'dupla' for t in opp_ctx_teams)
             my_teams_url = reverse('clubs:my_teams') + (f'?esporte={dept.id}' if dept else '')
+            scoring_opts = (
+                [{'value': code, 'label': lbl} for code, lbl in dept.allowed_scoring_systems]
+                if dept else [
+                    {'value': 'sets_games', 'label': 'Sets com Games'},
+                    {'value': 'sets_points', 'label': 'Sets por Pontos'},
+                    {'value': 'direct_score', 'label': 'Placar Direto (Gols / Pontos)'},
+                ]
+            )
             label = f"{fc.name} — {dept.name}" if dept else fc.name
             calendar_friendly_contexts.append({
                 'key': f"{fc.id}_{dept.id if dept else 0}",
@@ -1848,12 +1858,13 @@ def athlete_calendar(request):
                 'club_name': fc.name,
                 'dept_id': dept.id if dept else None,
                 'dept_name': dept.name if dept else '',
-                'sport_type': dept.sport_type if dept else 'individual',
+                'sport_type': eff_st,
                 'is_individual': is_indiv,
                 'can_simples': bool(is_indiv and my_p),
                 'can_teams': bool(my_cap_ctx),
                 'has_equipes': has_equipes,
                 'has_duplas': has_duplas,
+                'scoring_options': scoring_opts,
                 'my_teams_url': my_teams_url,
                 'my_player_name': my_p.name if my_p else '',
                 'athletes': athletes_list,

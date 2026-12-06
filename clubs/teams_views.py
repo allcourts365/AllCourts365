@@ -455,11 +455,13 @@ def friendly_matches(request, club_id=None):
         if department_filter and not club_filter:
             club_filter = department_filter.club
 
-    def _redirect_here():
-        base_url = reverse('clubs:club_friendlies', args=[club_filter.id]) if club_filter else reverse('clubs:friendly_matches')
-        if department_filter:
-            return redirect(f"{base_url}?esporte={department_filter.id}")
-        return redirect(base_url)
+    # Descobre todos os clubes com amistosos habilitados nos quais o usuário possui perfil de atleta
+    my_club_ids = list({p.club_id for p in my_profiles if p.club_id})
+    user_friendly_clubs = list(
+        Club.objects.filter(id__in=my_club_ids, allow_friendly_matches=True).order_by('name')
+    )
+    if request.method == 'GET' and not club_filter and user_friendly_clubs:
+        club_filter = user_friendly_clubs[0]
 
     my_teams_qs = Team.objects.filter(
         Q(captain_id__in=my_profile_ids) | Q(team_memberships__player_id__in=my_profile_ids),
@@ -470,16 +472,29 @@ def friendly_matches(request, club_id=None):
         my_teams_qs = my_teams_qs.filter(club=club_filter)
 
     # Lista de esportes disponíveis para o usuário (para abas/filtro rápido)
-    user_departments_qs = Department.objects.filter(
-        is_active=True,
-        id__in=my_teams_qs.exclude(department__isnull=True).values_list('department_id', flat=True)
-    ).select_related('club').order_by('name')
     if club_filter:
-        # Inclui também esportes ativos do clube que suportam amistosos ou já têm equipes
-        user_departments_qs = Department.objects.filter(
-            club=club_filter, is_active=True
-        ).order_by('name')
-    available_departments = list(user_departments_qs)
+        available_departments = list(
+            Department.objects.filter(club=club_filter, is_active=True).select_related('club').order_by('name')
+        )
+    else:
+        available_departments = list(
+            Department.objects.filter(
+                is_active=True,
+                club_id__in=my_club_ids,
+            ).select_related('club').order_by('name')
+        )
+
+    # Se entrou em /clubes/amistosos/ sem escolher esporte e o clube possui esportes, seleciona o primeiro do atleta (ou do clube)
+    if request.method == 'GET' and club_filter and not department_filter and available_departments:
+        my_club_p_for_default = next((p for p in my_profiles if p.club_id == club_filter.id), None)
+        preferred_dept_ids = set(my_club_p_for_default.departments.values_list('id', flat=True)) if my_club_p_for_default else set()
+        department_filter = next((d for d in available_departments if d.id in preferred_dept_ids), available_departments[0])
+
+    def _redirect_here():
+        base_url = reverse('clubs:club_friendlies', args=[club_filter.id]) if club_filter else reverse('clubs:friendly_matches')
+        if department_filter:
+            return redirect(f"{base_url}?esporte={department_filter.id}")
+        return redirect(base_url)
 
     if department_filter:
         my_teams_qs = my_teams_qs.filter(department=department_filter)
@@ -855,10 +870,22 @@ def friendly_matches(request, club_id=None):
             Court.for_context(m.effective_club, department=m.effective_department, is_ranking_court=True)
         )
 
-    default_scoring = 'sets_games' if (department_filter and department_filter.sport_type == 'individual') else 'direct_score'
+    eff_sport_type = department_filter.effective_sport_type if department_filter else 'individual'
+    allowed_scoring_systems = (
+        department_filter.allowed_scoring_systems
+        if department_filter
+        else [
+            ('sets_games', 'Sets com Games'),
+            ('sets_points', 'Sets por Pontos'),
+            ('direct_score', 'Placar Direto (Gols / Pontos)'),
+        ]
+    )
+    default_scoring = allowed_scoring_systems[0][0]
 
-    # Suporte a Amistosos Individuais (Simples) em esportes individuais
-    is_individual_sport = bool(department_filter and department_filter.sport_type == 'individual')
+    # Suporte a Amistosos Individuais (Simples) em esportes individuais/mistos ou clubes sem divisão de esportes
+    is_individual_sport = bool(
+        club_filter and eff_sport_type in ('individual', 'both')
+    )
     my_club_player = next((p for p in my_profiles if club_filter and p.club_id == club_filter.id), None)
     sport_athletes = []
     if is_individual_sport and club_filter and club_filter.allow_friendly_matches:
@@ -876,8 +903,10 @@ def friendly_matches(request, club_id=None):
     return render(request, 'friendly_matches.html', {
         'club': club_filter,
         'department': department_filter,
+        'user_friendly_clubs': user_friendly_clubs,
         'available_departments': available_departments,
         'default_scoring': default_scoring,
+        'allowed_scoring_systems': allowed_scoring_systems,
         'set_format_groups': Tournament.SET_FORMATS,
         'is_individual_sport': is_individual_sport,
         'my_club_player': my_club_player,

@@ -1288,6 +1288,14 @@ class CollectiveSportsArchitectureTests(TestCase):
         p3.departments.add(self.dept)
         p2.departments.add(tennis_dept)
 
+        # Mesmo sem nenhuma equipe cadastrada, Tênis suporta amistosos (menu + aba) e /clubes/amistosos/ mostra formulário individual
+        self.assertTrue(tennis_dept.supports_friendlies)
+        self.client.force_login(u2)
+        resp_direct = self.client.get(reverse('clubs:friendly_matches'))
+        self.assertEqual(resp_direct.status_code, 200)
+        self.assertIn('create_friendly_individual', resp_direct.content.decode('utf-8'))
+        self.assertIn('Simples (Individual)', resp_direct.content.decode('utf-8'))
+
         self.client.force_login(u1)
         resp_prof = self.client.post(
             reverse('athlete_dashboard'),

@@ -130,7 +130,6 @@ class ClubForm(forms.ModelForm):
             'saturday_close': forms.TimeInput(attrs={'type': 'time'}),
             'sunday_open': forms.TimeInput(attrs={'type': 'time'}),
             'sunday_close': forms.TimeInput(attrs={'type': 'time'}),
-            'card_image_size': forms.NumberInput(attrs={'type': 'range', 'min': '10', 'max': '300', 'step': '1'}),
             'logo_size': forms.NumberInput(attrs={'type': 'range', 'min': '10', 'max': '300', 'step': '1'}),
         }
 
@@ -186,7 +185,7 @@ class ClubAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
             )
         }),
         ('Configurações Visuais Globais', {
-            'fields': ('favicon', 'logo', 'logo_size', 'card_image', 'card_image_size', 'background_image', 'background_video', 'background_color', 'overlay_color', 'overlay_opacity', 'highlight_color', 'title_color', 'subtitle_color')
+            'fields': ('favicon', 'logo', 'logo_size', 'background_image', 'background_video', 'background_color', 'overlay_color', 'overlay_opacity', 'highlight_color', 'title_color', 'subtitle_color')
         }),
         ('Marca d\'Água', {
             'fields': ('watermark_image', 'watermark_position', 'watermark_opacity', 'watermark_size_percent')
@@ -2871,9 +2870,6 @@ class DepartmentForm(forms.ModelForm):
     class Meta:
         model = Department
         exclude = ('administrators',)
-        widgets = {
-            'image_size': forms.NumberInput(attrs={'type': 'range', 'min': '10', 'max': '300', 'step': '1'}),
-        }
 
 class DepartmentCourtInline(admin.TabularInline):
     model = Court
@@ -2886,9 +2882,6 @@ class DepartmentCourtInline(admin.TabularInline):
 
 @admin.register(Department)
 class DepartmentAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
-    class Media:
-        js = ('admin/js/slider_preview.js', 'admin/js/dept_preview.js')
-        
     form = DepartmentForm
     list_display = ('name', 'club', 'sport_type', 'is_active')
     list_filter = ('club', 'sport_type', 'is_active')

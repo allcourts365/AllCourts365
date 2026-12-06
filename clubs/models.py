@@ -27,8 +27,6 @@ class Club(models.Model):
     
     # Configurações Visuais Específicas do Clube (Sobrescrevem o Global se preenchidas)
     favicon = models.ImageField(upload_to='clubs/favicons/', null=True, blank=True, verbose_name="Favicon", help_text="Imagem que aparece na guia do navegador (recomendado: 32x32 ou 64x64)")
-    card_image = models.ImageField(upload_to='clubs/cards/', null=True, blank=True, verbose_name="Imagem do Card", help_text="Imagem de capa para o card na lista de clubes (se não preenchida, usa a Imagem de Fundo)")
-    card_image_size = models.IntegerField(default=100, verbose_name="Tamanho da Imagem do Card (%)", help_text="Ajuste o zoom da imagem no card.")
     background_image = models.ImageField(upload_to='clubs/backgrounds/', null=True, blank=True, verbose_name="Imagem de Fundo")
     background_video = models.FileField(upload_to='clubs/videos/', null=True, blank=True, verbose_name="Vídeo de Fundo", help_text="Se preenchido, sobrescreve a imagem de fundo. Use .mp4 ou .webm.")
     background_color = models.CharField(max_length=7, null=True, blank=True, verbose_name="Cor de Fundo Fixa (Hex)")
@@ -88,26 +86,122 @@ class Department(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE, related_name='departments', verbose_name="Clube")
     name = models.CharField(max_length=200, verbose_name="Nome do Esporte")
     sport_type = models.CharField(max_length=20, choices=SPORT_TYPE_CHOICES, default='individual', verbose_name="Perfil da Modalidade")
-    image = models.ImageField(upload_to='departments/cards/', null=True, blank=True, verbose_name="Imagem/Card do Esporte")
-    image_size = models.IntegerField(default=100, verbose_name="Tamanho da Imagem (%)", help_text="Ajuste o zoom da imagem no card.")
     rules_pdf = models.FileField(upload_to='departments/rules/', null=True, blank=True, verbose_name="Regulamento (PDF)", help_text="Upload do regulamento do esporte em formato PDF.")
     administrators = models.ManyToManyField(User, related_name='managed_departments', blank=True, verbose_name="Administradores do Esporte")
     is_active = models.BooleanField(default=True, verbose_name="Ativo")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    COLLECTIVE_SPORT_KEYWORDS = (
+        'futebol', 'futsal', 'society', 'basquete', 'basketball', 'handebol', 'handball',
+        'vôlei', 'volei', 'voley', 'volleyball', 'rugby', 'hóquei', 'hoquei', 'polo aquático', 'polo aquatico',
+    )
+    INDIVIDUAL_OVERRIDE_KEYWORDS = (
+        'futevôlei', 'futevolei', 'praia', 'beach', 'tênis', 'tenis', 'padel', 'squash', 'ping', 'mesa', 'badminton',
+    )
+
+    @property
+    def effective_sport_type(self):
+        if self.sport_type in ('collective', 'both'):
+            return self.sport_type
+        name_low = (self.name or '').strip().lower()
+        if not any(k in name_low for k in self.INDIVIDUAL_OVERRIDE_KEYWORDS):
+            if any(k in name_low for k in self.COLLECTIVE_SPORT_KEYWORDS):
+                return 'collective'
+        if self.pk:
+            has_equipes = self.teams.filter(is_active=True, team_type='equipe').exists()
+            has_duplas = self.teams.filter(is_active=True, team_type='dupla').exists()
+            has_simples_tourn = self.tournaments.filter(competition_type__icontains='simples').exists()
+            if has_equipes and not has_duplas and not has_simples_tourn:
+                return 'collective'
+        return self.sport_type or 'individual'
+
+    DIRECT_SCORE_ONLY_KEYWORDS = (
+        'futebol', 'futsal', 'society', 'basquete', 'basketball', 'handebol', 'handball',
+        'rugby', 'hóquei', 'hoquei', 'polo aquático', 'polo aquatico',
+    )
+    SETS_POINTS_KEYWORDS = (
+        'vôlei', 'volei', 'voley', 'volleyball', 'futevôlei', 'futevolei',
+        'ping', 'tênis de mesa', 'tenis de mesa', 'badminton', 'squash', 'pickleball',
+    )
+    SETS_GAMES_KEYWORDS = (
+        'tênis', 'tenis', 'padel', 'beach tennis',
+    )
+
+    @property
+    def allowed_scoring_systems(self):
+        name_low = (self.name or '').strip().lower()
+        # Futevôlei e Tênis de Mesa caem em Sets por Pontos (antes de checar futebol/tênis)
+        if any(k in name_low for k in self.SETS_POINTS_KEYWORDS):
+            return [
+                ('sets_points', 'Sets por Pontos'),
+                ('direct_score', 'Placar Direto (Pontos)'),
+            ]
+        if any(k in name_low for k in self.DIRECT_SCORE_ONLY_KEYWORDS):
+            return [
+                ('direct_score', 'Placar Direto (Gols / Pontos)'),
+            ]
+        if any(k in name_low for k in self.SETS_GAMES_KEYWORDS):
+            return [
+                ('sets_games', 'Sets com Games'),
+                ('sets_points', 'Sets por Pontos'),
+                ('direct_score', 'Placar Direto (Pontos)'),
+            ]
+        if self.effective_sport_type == 'collective':
+            return [
+                ('direct_score', 'Placar Direto (Gols / Pontos)'),
+                ('sets_points', 'Sets por Pontos'),
+            ]
+        return [
+            ('sets_games', 'Sets com Games'),
+            ('sets_points', 'Sets por Pontos'),
+            ('direct_score', 'Placar Direto (Pontos)'),
+        ]
+
+    @property
+    def is_tennis_icon(self):
+        name_low = (self.name or '').strip().lower()
+        if any(k in name_low for k in ('mesa', 'ping')):
+            return False
+        return any(k in name_low for k in ('tênis', 'tenis', 'beach tennis', 'padel', 'squash'))
+
+    @property
+    def icon_class(self):
+        name_low = (self.name or '').strip().lower()
+        if any(k in name_low for k in ('mesa', 'ping', 'pickleball')):
+            return 'fas fa-table-tennis-paddle-ball'
+        if any(k in name_low for k in ('futevôlei', 'futevolei', 'vôlei', 'volei', 'voley', 'volleyball')):
+            return 'fas fa-volleyball'
+        if any(k in name_low for k in ('futebol americano', 'rugby')):
+            return 'fas fa-football'
+        if any(k in name_low for k in ('futebol', 'futsal', 'society', 'soccer')):
+            return 'fas fa-futbol'
+        if any(k in name_low for k in ('basquete', 'basketball')):
+            return 'fas fa-basketball'
+        if any(k in name_low for k in ('natação', 'natacao', 'polo aquático', 'polo aquatico')):
+            return 'fas fa-person-swimming'
+        if any(k in name_low for k in ('corrida', 'atletismo', 'running')):
+            return 'fas fa-person-running'
+        if any(k in name_low for k in ('ciclismo', 'bike', 'pedal')):
+            return 'fas fa-bicycle'
+        if any(k in name_low for k in ('golfe', 'golf')):
+            return 'fas fa-golf-ball-tee'
+        if any(k in name_low for k in ('beisebol', 'baseball', 'softball')):
+            return 'fas fa-baseball'
+        if any(k in name_low for k in ('hóquei', 'hoquei', 'hockey')):
+            return 'fas fa-hockey-puck'
+        if any(k in name_low for k in ('boliche', 'bowling')):
+            return 'fas fa-bowling-ball'
+        if any(k in name_low for k in ('musculação', 'musculacao', 'crossfit', 'academia', 'fitness')):
+            return 'fas fa-dumbbell'
+        if any(k in name_low for k in ('handebol', 'handball')):
+            return 'fas fa-baseball'
+        if any(k in name_low for k in ('tênis', 'tenis', 'padel', 'squash', 'badminton')):
+            return 'fas fa-table-tennis-paddle-ball'
+        return 'fas fa-trophy'
+
     @property
     def supports_friendlies(self):
-        if not self.club.allow_friendly_matches:
-            return False
-        if self.sport_type != 'individual':
-            return True
-        if self.teams.filter(is_active=True).exists():
-            return True
-        if self.tournaments.filter(competition_type__icontains='equipes').exists():
-            return True
-        if self.direct_matches.filter(is_friendly=True, friendly_status='accepted').exists():
-            return True
-        return False
+        return bool(self.club_id and self.club.allow_friendly_matches)
 
     def __str__(self):
         return f"{self.name} ({self.club.name})"

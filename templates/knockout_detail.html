@@ -132,27 +132,34 @@
     /* Programacao Date Tabs */
     .date-tabs {
         display: flex;
-        gap: 20px;
-        margin-bottom: 20px;
-        border-bottom: 2px solid #ea580c; /* mockup orange line */
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 22px;
     }
     .date-tab-btn {
-        background: none;
-        border: none;
-        color: var(--subtitle-color, #ccc);
-        font-size: 0.9rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        color: var(--subtitle-color, #cbd5e1);
+        font-size: 0.86rem;
         font-weight: 700;
-        padding: 0.5rem 1rem;
+        padding: 8px 16px;
         cursor: pointer;
         text-align: center;
         text-transform: uppercase;
+        transition: all 0.2s ease;
+    }
+    .date-tab-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
     }
     .date-tab-btn.active {
-        color: #ea580c;
-        border-bottom: 3px solid #ea580c;
-        margin-bottom: -2px;
+        color: #ffffff;
+        background: var(--highlight-color, #3b82f6);
+        border-color: var(--highlight-color, #3b82f6);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     }
-    .date-tab-btn span.day-name { display: block; font-size: 0.8rem; opacity: 0.8; }
+    .date-tab-btn span.day-name { display: block; font-size: 0.72rem; opacity: 0.85; }
     
     .schedule-list {
         display: flex;
@@ -483,12 +490,18 @@
 
 <!-- Tab: Inscritos -->
 <div id="tab-inscritos" class="tab-content">
-    <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-        <h3 style="color: var(--title-color, #fff); font-size: 1.2rem; margin: 0;">Início: {{ tournament.start_date|date:"d/m/Y" }}</h3>
+    <div style="margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+        <div class="ac-section-header" style="margin: 0;">
+            <div class="ac-section-pill">
+                <i class="fas fa-users"></i> Inscritos
+            </div>
+            <h2 class="ac-section-title">Categorias e Inscritos</h2>
+            <p class="ac-section-subtitle">Início previsto em {{ tournament.start_date|date:"d/m/Y"|default:"breve" }}. Selecione uma categoria para ver a lista de participantes.</p>
+        </div>
         {% if show_modalities %}
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             {% for mg in modality_groups %}
-            <button type="button" class="ko-mod-pill-insc {% if forloop.first %}active{% endif %}" onclick="switchKoModality('insc', '{{ mg.key }}', this)" style="padding: 8px 18px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+            <button type="button" class="ko-mod-pill-insc {% if forloop.first %}active{% endif %}" onclick="switchKoModality('insc', '{{ mg.key }}', this)" style="padding: 8px 18px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.86rem; cursor: pointer;">
                 {{ mg.label }} ({{ mg.categories|length }})
             </button>
             {% endfor %}
@@ -496,35 +509,40 @@
         {% endif %}
     </div>
     
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+    <div class="desktop-3-cols" style="display: grid; gap: 18px;">
         {% for cat in categories %}
-        <div class="glass-card ko-insc-card" data-modality="{{ cat.modality }}" style="padding: 20px; border-radius: 12px; display: {% if show_modalities and cat.modality != modality_groups.0.key %}none{% else %}flex{% endif %}; flex-direction: column; gap: 15px; position: relative; border: 1px solid rgba(255,255,255,0.1);">
-            
-            <!-- Top Section -->
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-                <div>
-                    {% if show_modalities %}<div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--highlight-color); font-weight: 800; margin-bottom: 3px;">{{ cat.get_modality_display }}</div>{% endif %}
-                    <h3 style="color: var(--title-color, #fff); font-size: 1.1rem; margin: 0; font-weight: 700; line-height: 1.3;">{{ cat.name }}</h3>
+        <div class="ac-sport-card ko-insc-card" data-modality="{{ cat.modality }}" onclick="document.getElementById('modal-inscritos-{{ cat.id }}').style.display='flex';" style="cursor: pointer; display: {% if show_modalities and cat.modality != modality_groups.0.key %}none{% else %}flex{% endif %};" title="{{ cat.name }}">
+            <div class="ac-sport-card-head">
+                <div class="ac-sport-icon-box">
+                    <i class="fas fa-users"></i>
                 </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start;">
-                    <span style="background: rgba(255,255,255,0.1); color: var(--subtitle-color, #ccc); font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px;">{{ cat.players.count }} inscritos</span>
-                    
-                    {% if not tournament.hide_brackets and cat.matches.all|length > 0 or cat.is_finished %}
-                    <span style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px;">Chave publicada</span>
-                    {% endif %}
+                <div class="ac-card-head-text">
+                    {% if show_modalities %}<div class="ac-card-eyebrow">{{ cat.get_modality_display }}</div>{% endif %}
+                    <h3 class="ac-tournament-title">{{ cat.name }}</h3>
                 </div>
             </div>
 
-            <!-- Body Section -->
-            <div style="color: var(--subtitle-color, #ccc); font-size: 0.9rem; line-height: 1.5;">
-                <div>Jogos a partir de {{ tournament.start_date|date:"d/m/Y" }}</div>
+            <div class="ac-card-inline-meta">
+                {% if not tournament.hide_brackets and cat.matches.all|length > 0 or cat.is_finished %}
+                    <span class="ac-status-pill ac-status-pill-active">
+                        <span class="ac-status-pill-dot"></span> Chave publicada
+                    </span>
+                {% else %}
+                    <span class="ac-status-pill ac-status-pill-reg">
+                        <span class="ac-status-pill-dot"></span> {{ cat.players.count }} inscrito{{ cat.players.count|pluralize:"s" }}
+                    </span>
+                {% endif %}
+                <span class="ac-tournament-date">
+                    <i class="far fa-calendar-alt"></i> A partir de {{ tournament.start_date|date:"d/m/Y"|default:"breve" }}
+                </span>
             </div>
-            
-            <!-- Bottom Section -->
-            <div style="margin-top: auto; padding-top: 10px;">
-                <button type="button" onclick="event.preventDefault(); document.getElementById('modal-inscritos-{{ cat.id }}').style.display='flex';" style="width: 100%; padding: 12px; background: transparent; border: 1px solid rgba(255,255,255,0.2); color: var(--title-color, #fff); border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
-                    Ver inscritos
-                </button>
+
+            <div class="ac-sport-footer">
+                <div class="ac-sport-divider"></div>
+                <div class="ac-sport-footer-row">
+                    <span class="ac-sport-meta">{{ cat.players.count }} inscrito{{ cat.players.count|pluralize:"s" }}</span>
+                    <span class="ac-sport-cta">Ver inscritos <i class="fas fa-chevron-right"></i></span>
+                </div>
             </div>
         </div>
         {% empty %}
@@ -536,56 +554,76 @@
 <!-- Tab: Chaves -->
 <div id="tab-chaves" class="tab-content">
     {% if tournament.hide_brackets %}
-    <div class="glass-card" style="text-align: center; padding: 50px 24px; border-radius: 16px; max-width: 600px; margin: 20px auto;">
-        <i class="fas fa-sitemap" style="font-size: 2.4rem; color: var(--highlight-color); opacity: 0.75; margin-bottom: 14px; display: block;"></i>
-        <h3 style="color: #fff; font-size: 1.25rem; font-weight: 700; margin: 0 0 8px 0;">Chaveamento ainda não publicado</h3>
-        <p style="color: var(--subtitle-color, #94a3b8); font-size: 0.95rem; margin: 0;">As chaves deste torneio serão divulgadas em breve pela organização.</p>
+    <div class="ac-sport-card" style="text-align: center; align-items: center; padding: 44px 24px; max-width: 600px; margin: 20px auto;">
+        <div class="ac-sport-icon-box" style="margin-bottom: 14px;">
+            <i class="fas fa-sitemap"></i>
+        </div>
+        <h3 class="ac-tournament-title" style="margin-bottom: 8px;">Chaveamento ainda não publicado</h3>
+        <p class="ac-sport-desc">As chaves deste torneio serão divulgadas em breve pela organização.</p>
     </div>
     {% else %}
-    <div style="text-align: center; margin-bottom: 20px;">
-        <h3 style="color: var(--title-color, #fff); margin-bottom: 14px;">{% if show_modalities %}Selecione a Modalidade e a Categoria{% else %}Selecione a Categoria{% endif %}</h3>
+    <div style="margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+        <div class="ac-section-header" style="margin: 0;">
+            <div class="ac-section-pill">
+                <i class="fas fa-sitemap"></i> Categorias
+            </div>
+            <h2 class="ac-section-title">{% if show_modalities %}Modalidades e Categorias{% else %}Categorias do Torneio{% endif %}</h2>
+            <p class="ac-section-subtitle">Selecione uma categoria para visualizar as chaves e confrontos.</p>
+        </div>
         {% if show_modalities %}
-        <div style="display: inline-flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             {% for mg in modality_groups %}
-            <button type="button" class="ko-mod-pill-chaves {% if forloop.first %}active{% endif %}" onclick="switchKoModality('chaves', '{{ mg.key }}', this)" style="padding: 9px 22px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.92rem; cursor: pointer;">
+            <button type="button" class="ko-mod-pill-chaves {% if forloop.first %}active{% endif %}" onclick="switchKoModality('chaves', '{{ mg.key }}', this)" style="padding: 8px 18px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.86rem; cursor: pointer;">
                 {{ mg.label }} ({{ mg.categories|length }})
             </button>
             {% endfor %}
         </div>
         {% endif %}
     </div>
-    <div class="ko-category-grid">
+    <div class="desktop-3-cols" style="display: grid; gap: 18px;">
         {% for cat in categories %}
-        <a href="{% url 'clubs:knockout_bracket' club.id tournament.id cat.id %}" class="ko-category-card glass-card ko-chaves-card" data-modality="{{ cat.modality }}" {% if show_modalities and cat.modality != modality_groups.0.key %}style="display: none;"{% endif %}>
-            <div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center;">
-                    {% if cat.is_finished %}
-                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); letter-spacing: 0.5px;">
-                            <img src="{% static 'bolinha.png' %}" class="ball-static" style="width:12px;height:12px;" alt="Encerrado"> ENCERRADO
-                        </div>
-                    {% elif tournament.is_in_registration_phase %}
-                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); letter-spacing: 0.5px;">
-                            <img src="{% static 'bolinha.png' %}" class="ball-spinning" style="width:12px;height:12px;" alt="Inscrições"> FASE DE INSCRIÇÕES
-                        </div>
-                    {% elif tournament.is_registration_closed %}
-                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); letter-spacing: 0.5px;">
-                            <img src="{% static 'bolinha.png' %}" class="ball-static" style="width:12px;height:12px;" alt="Inscrições encerradas"> INSCRIÇÕES ENCERRADAS
-                        </div>
-                    {% else %}
-                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); letter-spacing: 0.5px;">
-                            <img src="{% static 'bolinha.png' %}" class="ball-spinning" style="width:12px;height:12px;" alt="Em andamento"> EM ANDAMENTO
-                        </div>
-                    {% endif %}
-                    <button type="button" onclick="event.preventDefault(); event.stopPropagation(); document.getElementById('modal-inscritos-{{ cat.id }}').style.display='flex';" style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255,255,255,0.2); letter-spacing: 0.5px; cursor: pointer; transition: background 0.2s; font-family: inherit; margin: 0;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'"><i class="fas fa-users" style="font-size: 10px;"></i> INSCRITOS</button>
+        <a href="{% url 'clubs:knockout_bracket' club.id tournament.id cat.id %}" class="ac-sport-card ko-chaves-card" data-modality="{{ cat.modality }}" {% if show_modalities and cat.modality != modality_groups.0.key %}style="display: none;"{% endif %} title="{{ cat.name }}">
+            <div class="ac-sport-card-head">
+                <div class="ac-sport-icon-box">
+                    <i class="fas fa-sitemap"></i>
                 </div>
-                <h3>{{ cat.name }}</h3>
+                <div class="ac-card-head-text">
+                    {% if show_modalities %}<div class="ac-card-eyebrow">{{ cat.get_modality_display }}</div>{% endif %}
+                    <h3 class="ac-tournament-title">{{ cat.name }}</h3>
+                </div>
             </div>
-            <div class="ko-card-link">
-                Entrar &rarr;
+
+            <div class="ac-card-inline-meta">
+                {% if cat.is_finished %}
+                    <span class="ac-status-pill ac-status-pill-finished">
+                        <span class="ac-status-pill-dot"></span> Encerrado
+                    </span>
+                {% elif tournament.is_in_registration_phase %}
+                    <span class="ac-status-pill ac-status-pill-reg">
+                        <span class="ac-status-pill-dot"></span> Inscrições abertas
+                    </span>
+                {% elif tournament.is_registration_closed %}
+                    <span class="ac-status-pill ac-status-pill-closed">
+                        <span class="ac-status-pill-dot"></span> Inscrições encerradas
+                    </span>
+                {% else %}
+                    <span class="ac-status-pill ac-status-pill-active">
+                        <span class="ac-status-pill-dot"></span> Em andamento
+                    </span>
+                {% endif %}
+                <span class="ac-tournament-date">Chaveamento e confrontos</span>
+            </div>
+
+            <div class="ac-sport-footer">
+                <div class="ac-sport-divider"></div>
+                <div class="ac-sport-footer-row">
+                    <button type="button" class="ac-card-meta-btn" onclick="event.preventDefault(); event.stopPropagation(); document.getElementById('modal-inscritos-{{ cat.id }}').style.display='flex';">
+                        <i class="fas fa-users"></i> {{ cat.players.count }} inscrito{{ cat.players.count|pluralize:"s" }}
+                    </button>
+                    <span class="ac-sport-cta">Ver chave <i class="fas fa-chevron-right"></i></span>
+                </div>
             </div>
         </a>
-        
-
         {% endfor %}
     </div>
     {% endif %}
@@ -595,16 +633,30 @@
 <div id="tab-programacao" class="tab-content">
 
     {% if tournament.hide_schedule %}
-    <div class="glass-card" style="text-align: center; padding: 50px 24px; border-radius: 16px; max-width: 600px; margin: 20px auto;">
-        <i class="far fa-calendar-alt" style="font-size: 2.4rem; color: var(--highlight-color); opacity: 0.75; margin-bottom: 14px; display: block;"></i>
-        <h3 style="color: #fff; font-size: 1.25rem; font-weight: 700; margin: 0 0 8px 0;">Programação ainda não publicada</h3>
-        <p style="color: var(--subtitle-color, #94a3b8); font-size: 0.95rem; margin: 0;">Os horários e quadras dos jogos serão divulgados em breve pela organização.</p>
+    <div class="ac-sport-card" style="text-align: center; align-items: center; padding: 44px 24px; max-width: 600px; margin: 20px auto;">
+        <div class="ac-sport-icon-box" style="margin-bottom: 14px;">
+            <i class="far fa-calendar-alt"></i>
+        </div>
+        <h3 class="ac-tournament-title" style="margin-bottom: 8px;">Programação ainda não publicada</h3>
+        <p class="ac-sport-desc">Os horários e quadras dos jogos serão divulgados em breve pela organização.</p>
     </div>
     {% elif not scheduled_matches %}
-    <div class="info-card" style="text-align: center;">
-        <p style="color: var(--subtitle-color, #ccc);">Nenhum jogo agendado no momento.</p>
+    <div class="ac-sport-card" style="text-align: center; align-items: center; padding: 44px 24px; max-width: 600px; margin: 20px auto;">
+        <div class="ac-sport-icon-box" style="margin-bottom: 14px;">
+            <i class="far fa-clock"></i>
+        </div>
+        <h3 class="ac-tournament-title" style="margin-bottom: 8px;">Nenhum jogo agendado</h3>
+        <p class="ac-sport-desc">Os confrontos programados aparecerão aqui assim que forem definidos.</p>
     </div>
     {% else %}
+
+    <div class="ac-section-header">
+        <div class="ac-section-pill">
+            <i class="far fa-calendar-alt"></i> Programação
+        </div>
+        <h2 class="ac-section-title">Jogos Programados</h2>
+        <p class="ac-section-subtitle">Confira horários, quadras e resultados por dia de competição.</p>
+    </div>
     
     {% regroup scheduled_matches by scheduled_datetime.date as matches_by_date %}
     
@@ -620,55 +672,61 @@
     <div class="schedule-lists-container">
         {% for group in matches_by_date %}
         <div id="date-{{ forloop.counter }}" class="schedule-date-content" style="{% if not forloop.first %}display: none;{% endif %}">
-            <div class="schedule-list">
+            <div class="schedule-list" style="display: flex; flex-direction: column; gap: 14px;">
                 {% for match in group.list %}
-                <div class="schedule-item">
-                    <div class="schedule-item-header">
-                        <div>
-                            Jogo {{ match.match_number|default:match.id }} &bull; {{ match.scheduled_datetime|date:"H:i" }}{% if show_modalities and match.category %} &bull; {{ match.category.get_modality_display }}{% endif %} &bull; {{ match.category.name }} &bull; {{ match.phase|default:"Fase" }}
+                <div class="ac-sport-card">
+                    <div class="ac-tournament-top">
+                        <div class="ac-card-head-main">
+                            <div class="ac-sport-icon-box">
+                                <i class="far fa-clock"></i>
+                            </div>
+                            <span class="ac-schedule-hour">{{ match.scheduled_datetime|date:"H:i" }} <span class="ac-schedule-matchnum">&bull; Jogo {{ match.match_number|default:match.id }}</span></span>
                         </div>
-                        <div class="status-tag">{% if match.status == 'completed' %}Encerrado{% else %}Agendado{% endif %}</div>
+                        {% if match.status == 'completed' %}
+                            <span class="ac-status-pill ac-status-pill-active">
+                                <span class="ac-status-pill-dot"></span> Encerrado
+                            </span>
+                        {% else %}
+                            <span class="ac-status-pill ac-status-pill-reg">
+                                <span class="ac-status-pill-dot"></span> Agendado
+                            </span>
+                        {% endif %}
                     </div>
-                    <div class="schedule-item-court">{{ match.court.name|default:"Quadra a definir" }}</div>
-                    
-                    <div class="schedule-player-row">
-                        <div class="player-name">
-                            {% if match.team_a or match.player_a %}
-                                {{ match.participant_a_name }}
-                            {% else %}
-                                A definir
-                            {% endif %}
-                        </div>
-                        <div class="player-score">
-                            {% if tournament.is_direct_score and match.score_a != None %}
-                                <div class="score-box">{{ match.score_a }}</div>
-                            {% else %}
-                                {% if match.set1_a != None %}<div class="score-box">{{ match.set1_a }}</div>{% endif %}
-                                {% if match.set2_a != None %}<div class="score-box">{{ match.set2_a }}</div>{% endif %}
-                                {% if match.set3_a != None %}<div class="score-box">{{ match.set3_a }}</div>{% endif %}
-                                {% if match.set4_a != None %}<div class="score-box">{{ match.set4_a }}</div>{% endif %}
-                                {% if match.set5_a != None %}<div class="score-box">{{ match.set5_a }}</div>{% endif %}
-                            {% endif %}
-                        </div>
+
+                    <div class="ac-schedule-context">
+                        {% if show_modalities and match.category %}{{ match.category.get_modality_display }} &bull; {% endif %}{{ match.category.name }} &bull; {{ match.phase|default:"Fase" }}
                     </div>
-                    <div class="schedule-player-row">
-                        <div class="player-name">
-                            {% if match.team_b or match.player_b %}
-                                {{ match.participant_b_name }}
-                            {% else %}
-                                A definir
-                            {% endif %}
-                        </div>
-                        <div class="player-score">
-                            {% if tournament.is_direct_score and match.score_b != None %}
-                                <div class="score-box">{{ match.score_b }}</div>
-                            {% else %}
-                                {% if match.set1_b != None %}<div class="score-box">{{ match.set1_b }}</div>{% endif %}
-                                {% if match.set2_b != None %}<div class="score-box">{{ match.set2_b }}</div>{% endif %}
-                                {% if match.set3_b != None %}<div class="score-box">{{ match.set3_b }}</div>{% endif %}
-                                {% if match.set4_b != None %}<div class="score-box">{{ match.set4_b }}</div>{% endif %}
-                                {% if match.set5_b != None %}<div class="score-box">{{ match.set5_b }}</div>{% endif %}
-                            {% endif %}
+
+                    <div class="ac-match-inline">
+                        <span class="{% if match.winner and match.winner == match.player_a or match.winner_team and match.winner_team == match.team_a %}ac-match-inline-winner{% endif %}">
+                            {% if match.team_a or match.player_a %}{{ match.participant_a_name }}{% else %}A definir{% endif %}
+                        </span>
+                        {% if match.status == 'completed' %}
+                            <span class="ac-match-inline-score">
+                                {% if tournament.is_direct_score and match.score_a != None %}
+                                    {{ match.score_a }} x {{ match.score_b }}
+                                {% else %}
+                                    {{ match.sets_a|default:"0" }} x {{ match.sets_b|default:"0" }}
+                                {% endif %}
+                            </span>
+                        {% else %}
+                            <span class="ac-match-inline-vs">vs</span>
+                        {% endif %}
+                        <span class="{% if match.winner and match.winner == match.player_b or match.winner_team and match.winner_team == match.team_b %}ac-match-inline-winner{% endif %}">
+                            {% if match.team_b or match.player_b %}{{ match.participant_b_name }}{% else %}A definir{% endif %}
+                        </span>
+                        {% if match.status == 'completed' and not tournament.is_direct_score and match.set1_a != None %}
+                            <span class="ac-match-inline-sets">({{ match.set1_a }}-{{ match.set1_b }}{% if match.set2_a != None %} | {{ match.set2_a }}-{{ match.set2_b }}{% endif %}{% if match.set3_a != None %} | {{ match.set3_a }}-{{ match.set3_b }}{% endif %}{% if match.set4_a != None %} | {{ match.set4_a }}-{{ match.set4_b }}{% endif %}{% if match.set5_a != None %} | {{ match.set5_a }}-{{ match.set5_b }}{% endif %})</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="ac-sport-footer">
+                        <div class="ac-sport-divider"></div>
+                        <div class="ac-sport-footer-row">
+                            <span class="ac-sport-meta">
+                                <i class="fas fa-map-marker-alt" style="color: var(--highlight-color); margin-right: 5px;"></i>{{ match.court.name|default:"Quadra a definir" }}
+                            </span>
+                            <span class="ac-sport-meta">{{ match.scheduled_datetime|date:"d/m/Y" }}</span>
                         </div>
                     </div>
                 </div>

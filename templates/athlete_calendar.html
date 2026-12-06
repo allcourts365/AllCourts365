@@ -2083,10 +2083,20 @@
         const defaultSubMode = (!ctx.can_simples || (hasMyEquipe && isPureCollective)) ? 'team' : 'simples';
         setFriendlySubMode(defaultSubMode);
 
-        // Tipo de placar padrão conforme esporte
+        // Tipo de placar conforme as opções permitidas para o esporte
         const scSel = document.getElementById('modal-friendly-scoring');
         if (scSel) {
-            scSel.value = isPureCollective ? 'direct_score' : 'sets_games';
+            const opts = (ctx.scoring_options && ctx.scoring_options.length)
+                ? ctx.scoring_options
+                : (isPureCollective
+                    ? [{ value: 'direct_score', label: 'Placar Direto (Gols / Pontos)' }]
+                    : [
+                        { value: 'sets_games', label: 'Sets com Games' },
+                        { value: 'sets_points', label: 'Sets por Pontos' },
+                        { value: 'direct_score', label: 'Placar Direto (Pontos)' },
+                    ]);
+            scSel.innerHTML = opts.map(o => `<option value="${o.value}" style="background:#1e1e1e;color:white;">${o.label}</option>`).join('');
+            scSel.value = opts[0].value;
             syncModalFriendlySetFormat();
         }
 

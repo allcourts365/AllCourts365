@@ -192,10 +192,27 @@
         justify-content: space-between;
         align-items: center;
     }
+    .match-scoreboard-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
     .match-player {
         font-weight: 600;
         font-size: clamp(0.75rem, 4vw, 1.1rem);
-        flex: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .match-player a {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
     }
     .match-player.winner {
@@ -204,8 +221,29 @@
     .match-score {
         font-size: 1.5rem;
         font-weight: 800;
-        padding: 0 20px;
+        padding: 0 16px;
         color: #fff;
+        flex: 0 0 auto;
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    .match-score-main {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        line-height: 1.1;
+    }
+    .match-score-sub {
+        font-size: 0.78rem;
+        color: var(--subtitle-color);
+        margin-top: 5px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 8px;
+        text-align: center;
     }
     
 
@@ -580,15 +618,31 @@
             left: 10px;
             max-width: calc(100% - 20px);
         }
+        .match-card {
+            padding: 14px 12px !important;
+        }
         .match-card.my-match {
             padding-top: 25px !important;
         }
+        .match-scoreboard-row {
+            gap: 6px;
+        }
         .match-player {
-            font-size: clamp(0.65rem, 3.5vw, 0.85rem);
+            font-size: clamp(0.7rem, 3.1vw, 0.85rem);
         }
         .match-score {
-            font-size: 1.1rem;
-            padding: 0 10px;
+            font-size: 1.05rem;
+            padding: 0 4px;
+        }
+        .match-score-main {
+            gap: 4px;
+        }
+        .match-score-x {
+            font-size: 0.8rem !important;
+        }
+        .match-score-sub {
+            font-size: 0.72rem;
+            gap: 3px 6px;
         }
     }
 </style>
@@ -1047,8 +1101,8 @@
                                 {% endif %}
                             </div>
                         {% endif %}
-                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                            <div class="match-player {% if m.winner and m.winner == m.player_a or m.winner_team and m.winner_team == m.team_a %}winner{% endif %}" style="text-align: right;">
+                        <div class="match-scoreboard-row">
+                            <div class="match-player {% if m.winner and m.winner == m.player_a or m.winner_team and m.winner_team == m.team_a %}winner{% endif %}" style="text-align: right;" title="{% if m.team_a %}{{ m.team_a.name }}{% else %}{{ m.participant_a_name }}{% endif %}">
                                 {% if m.team_a %}
                                     <a href="{% url 'clubs:team_detail' club.id m.team_a.id %}?torneio={{ ranking.id }}" onclick="event.stopPropagation();" style="color:inherit; text-decoration:none;">{{ m.team_a.name }}</a>
                                 {% else %}
@@ -1059,40 +1113,24 @@
                             <div class="match-score" style="display:flex; flex-direction:column; align-items:center;">
                                 {% if m.status == 'completed' %}
                                     {% if ranking.is_direct_score %}
-                                    <div style="display: flex; flex-direction: column; align-items: center;">
-                                        <div>
-                                            <span style="{% if m.winner_team and m.winner_team == m.team_a or m.winner and m.winner == m.player_a %}color: var(--highlight-color);{% endif %}">{{ m.score_a|default:"0" }}</span>
-                                            <span style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span>
-                                            <span style="{% if m.winner_team and m.winner_team == m.team_b or m.winner and m.winner == m.player_b %}color: var(--highlight-color);{% endif %}">{{ m.score_b|default:"0" }}</span>
-                                        </div>
-                                        {% if m.penalties_a is not None and m.penalties_b is not None %}
-                                        <div style="font-size: 0.78rem; color: var(--subtitle-color); margin-top: 3px;">Pênaltis: {{ m.penalties_a }} - {{ m.penalties_b }}</div>
-                                        {% endif %}
+                                    <div class="match-score-main">
+                                        <span style="{% if m.winner_team and m.winner_team == m.team_a or m.winner and m.winner == m.player_a %}color: var(--highlight-color);{% endif %}">{{ m.score_a|default:"0" }}</span>
+                                        <span class="match-score-x" style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span>
+                                        <span style="{% if m.winner_team and m.winner_team == m.team_b or m.winner and m.winner == m.player_b %}color: var(--highlight-color);{% endif %}">{{ m.score_b|default:"0" }}</span>
                                     </div>
                                     {% else %}
-                                    <div style="display: flex; flex-direction: column; align-items: center;">
-                                        <div>
-                                            <span style="{% if m.winner_team and m.winner_team == m.team_a or m.winner and m.winner == m.player_a %}color: var(--highlight-color);{% endif %}">{{ m.sets_a }}</span>
-                                            <span style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span>
-                                            <span style="{% if m.winner_team and m.winner_team == m.team_b or m.winner and m.winner == m.player_b %}color: var(--highlight-color);{% endif %}">{{ m.sets_b }}</span>
-                                        </div>
-                                        {% if m.set1_a is not None %}
-                                        <div style="font-size: 0.8rem; color: var(--subtitle-color); margin-top: 5px; display: flex; gap: 8px;">
-                                            <span>{{ m.set1_a }}-{{ m.set1_b }}</span>
-                                            {% if m.set2_a is not None %}<span>| {{ m.set2_a }}-{{ m.set2_b }}</span>{% endif %}
-                                            {% if m.set3_a is not None %}<span>| {{ m.set3_a }}-{{ m.set3_b }}</span>{% endif %}
-                                            {% if m.set4_a is not None %}<span>| {{ m.set4_a }}-{{ m.set4_b }}</span>{% endif %}
-                                            {% if m.set5_a is not None %}<span>| {{ m.set5_a }}-{{ m.set5_b }}</span>{% endif %}
-                                        </div>
-                                        {% endif %}
+                                    <div class="match-score-main">
+                                        <span style="{% if m.winner_team and m.winner_team == m.team_a or m.winner and m.winner == m.player_a %}color: var(--highlight-color);{% endif %}">{{ m.sets_a }}</span>
+                                        <span class="match-score-x" style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span>
+                                        <span style="{% if m.winner_team and m.winner_team == m.team_b or m.winner and m.winner == m.player_b %}color: var(--highlight-color);{% endif %}">{{ m.sets_b }}</span>
                                     </div>
                                     {% endif %}
                                 {% else %}
-                                    <span style="font-size: 1rem; color: var(--subtitle-color);">VS</span>
+                                    <span class="match-score-x" style="font-size: 1rem; color: var(--subtitle-color);">VS</span>
                                 {% endif %}
                             </div>
                             
-                            <div class="match-player {% if m.winner and m.winner == m.player_b or m.winner_team and m.winner_team == m.team_b %}winner{% endif %}">
+                            <div class="match-player {% if m.winner and m.winner == m.player_b or m.winner_team and m.winner_team == m.team_b %}winner{% endif %}" title="{% if m.team_b %}{{ m.team_b.name }}{% else %}{{ m.participant_b_name }}{% endif %}">
                                 {% if m.team_b %}
                                     <a href="{% url 'clubs:team_detail' club.id m.team_b.id %}?torneio={{ ranking.id }}" onclick="event.stopPropagation();" style="color:inherit; text-decoration:none;">{{ m.team_b.name }}</a>
                                 {% else %}
@@ -1100,6 +1138,20 @@
                                 {% endif %}
                             </div>
                         </div>
+
+                        {% if m.status == 'completed' %}
+                            {% if ranking.is_direct_score and m.penalties_a is not None and m.penalties_b is not None %}
+                            <div class="match-score-sub">Pênaltis: {{ m.penalties_a }} - {{ m.penalties_b }}</div>
+                            {% elif not ranking.is_direct_score and m.set1_a is not None %}
+                            <div class="match-score-sub">
+                                <span>{{ m.set1_a }}-{{ m.set1_b }}</span>
+                                {% if m.set2_a is not None %}<span>| {{ m.set2_a }}-{{ m.set2_b }}</span>{% endif %}
+                                {% if m.set3_a is not None %}<span>| {{ m.set3_a }}-{{ m.set3_b }}</span>{% endif %}
+                                {% if m.set4_a is not None %}<span>| {{ m.set4_a }}-{{ m.set4_b }}</span>{% endif %}
+                                {% if m.set5_a is not None %}<span>| {{ m.set5_a }}-{{ m.set5_b }}</span>{% endif %}
+                            </div>
+                            {% endif %}
+                        {% endif %}
 
                         {% if m.is_team_match %}
                         <div style="text-align: center; line-height: 1; margin-top: 4px;">

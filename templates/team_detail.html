@@ -217,11 +217,11 @@
                         {{ m.participant_a_name }} <span style="color:#94a3b8; font-weight:400;">vs</span> {{ m.participant_b_name }}
                     </div>
                 </div>
-                <div style="text-align: right;">
+                <div style="text-align: right; flex-shrink: 0; white-space: nowrap;">
                     {% if m.status == 'completed' %}
-                        <span style="font-size: 1rem; font-weight: 800; color: var(--highlight-color, #ffb347);">{{ m.score_display|default:"Finalizado" }}</span>
+                        <span style="font-size: 1rem; font-weight: 800; color: var(--highlight-color, #ffb347); white-space: nowrap;">{{ m.score_display|default:"Finalizado" }}</span>
                     {% else %}
-                        <span style="font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #cbd5e1;">{{ m.get_status_display }}</span>
+                        <span style="font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); color: #cbd5e1; white-space: nowrap;">{{ m.get_status_display }}</span>
                     {% endif %}
                 </div>
             </div>

@@ -104,13 +104,13 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
         <div>
             <h1 style="margin:0; font-size:1.75rem; color: var(--title-color, #fff);">
-                <i class="fas fa-handshake" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Amistosos{% if department %} — {{ department.name }}{% else %} entre Equipes{% endif %}
+                <i class="fas fa-handshake" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Amistosos{% if department %} — {{ department.name }}{% elif club %} — {{ club.name }}{% endif %}
             </h1>
             <p style="margin:4px 0 0; color: var(--subtitle-color, #cbd5e1); font-size:0.9rem;">
                 {% if department %}
                     Convidar, agendar e lançar placares de amistosos exclusivamente em <strong>{{ department.name }}</strong>.
                 {% else %}
-                    Capitães podem convidar outras equipes do clube para amistosos, combinar data/quadra e lançar placares quando habilitado pela administração.
+                    Convide atletas, duplas ou equipes do clube para amistosos, combine data/quadra e lance placares quando habilitado pela administração.
                 {% endif %}
             </p>
         </div>
@@ -119,11 +119,20 @@
         </a>
     </div>
 
-    {% if available_departments|length > 1 and not department %}
-    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;">
-        <a href="{% if club %}{% url 'clubs:club_friendlies' club.id %}{% else %}{% url 'clubs:friendly_matches' %}{% endif %}" class="ac-btn ac-btn-primary">Todos os Esportes</a>
+    {% if user_friendly_clubs|length > 1 %}
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px;">
+        <span style="font-size:0.78rem; color:#94a3b8; font-weight:700; text-transform:uppercase;">Clube:</span>
+        {% for uc in user_friendly_clubs %}
+        <a href="{% url 'clubs:club_friendlies' uc.id %}" class="ac-btn {% if club and club.id == uc.id %}ac-btn-primary{% else %}ac-btn-ghost{% endif %}">{{ uc.name }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if available_departments|length > 1 %}
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:18px;">
+        <span style="font-size:0.78rem; color:#94a3b8; font-weight:700; text-transform:uppercase;">Esporte:</span>
         {% for d in available_departments %}
-        <a href="{% url 'clubs:club_friendlies' d.club_id %}?esporte={{ d.id }}" class="ac-btn ac-btn-ghost">{{ d.name }}</a>
+        <a href="{% url 'clubs:club_friendlies' d.club_id %}?esporte={{ d.id }}" class="ac-btn {% if department and department.id == d.id %}ac-btn-primary{% else %}ac-btn-ghost{% endif %}">{{ d.name }}</a>
         {% endfor %}
     </div>
     {% endif %}
@@ -184,9 +193,9 @@
                 <div>
                     <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Tipo de Placar</label>
                     <select name="scoring_system" class="ac-select js-friendly-scoring" onchange="syncFriendlySetFormat(this)">
-                        <option value="sets_games"{% if default_scoring == 'sets_games' %} selected{% endif %}>Sets com Games</option>
-                        <option value="sets_points"{% if default_scoring == 'sets_points' %} selected{% endif %}>Sets por Pontos</option>
-                        <option value="direct_score"{% if default_scoring == 'direct_score' %} selected{% endif %}>Placar Direto (Pontos)</option>
+                        {% for sc_code, sc_label in allowed_scoring_systems %}
+                        <option value="{{ sc_code }}"{% if default_scoring == sc_code %} selected{% endif %}>{{ sc_label }}</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div class="js-friendly-set-format-wrap">
@@ -226,7 +235,7 @@
             </form>
             <div style="margin-top:10px; font-size:0.78rem; color:#94a3b8;">
                 <i class="fas fa-info-circle" style="color:var(--highlight-color, #ffb347); margin-right:4px;"></i>
-                Exibindo atletas de <strong>{{ department.name }}</strong> no clube. Não encontrou alguém? O atleta pode marcar este esporte em <a href="{% url 'athlete_dashboard' %}?tab=meu-perfil" style="color:var(--highlight-color, #ffb347);">Meu Perfil</a>.
+                Exibindo atletas {% if department %}de <strong>{{ department.name }}</strong> no clube{% else %}do clube <strong>{{ club.name }}</strong>{% endif %}. Não encontrou alguém? O atleta pode marcar este esporte em <a href="{% url 'athlete_dashboard' %}?tab=meu-perfil" style="color:var(--highlight-color, #ffb347);">Meu Perfil</a>.
             </div>
             {% else %}
             <p style="margin:0; font-size:0.88rem; color:#94a3b8;">
@@ -263,9 +272,9 @@
                 <div>
                     <label style="display:block; font-size:0.78rem; color:#cbd5e1; margin-bottom:4px;">Tipo de Placar</label>
                     <select name="scoring_system" class="ac-select js-friendly-scoring" onchange="syncFriendlySetFormat(this)">
-                        <option value="direct_score"{% if default_scoring == 'direct_score' %} selected{% endif %}>Placar Direto (Gols / Pontos)</option>
-                        <option value="sets_points"{% if default_scoring == 'sets_points' %} selected{% endif %}>Sets por Pontos (Vôlei / Futevôlei)</option>
-                        <option value="sets_games"{% if default_scoring == 'sets_games' %} selected{% endif %}>Sets com Games</option>
+                        {% for sc_code, sc_label in allowed_scoring_systems %}
+                        <option value="{{ sc_code }}"{% if default_scoring == sc_code %} selected{% endif %}>{{ sc_label }}</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div class="js-friendly-set-format-wrap">
@@ -444,7 +453,16 @@
     </div>
     {% empty %}
     <div class="glass-card" style="padding: 28px; text-align: center; margin-bottom: 26px;">
+        {% if can_create_individual or can_create_team %}
         <p style="margin:0; color:#94a3b8;">Nenhum amistoso encontrado ainda. Use o formulário acima para convidar {% if is_individual_sport %}um atleta ou dupla{% else %}uma equipe{% endif %}!</p>
+        {% elif club and not club.allow_friendly_matches %}
+        <p style="margin:0; color:#94a3b8;">Os amistosos estão desativados pela administração de <strong>{{ club.name }}</strong>.</p>
+        {% elif not my_club_player and not captained_teams %}
+        <p style="margin:0; color:#94a3b8;">Vincule seu perfil de atleta a um clube em <a href="{% url 'athlete_dashboard' %}" style="color:var(--highlight-color, #ffb347);">Painel do Atleta</a> para convidar e jogar amistosos.</p>
+        {% else %}
+        <p style="margin:0 0 12px; color:#94a3b8;">Você ainda não é capitão de nenhuma equipe{% if department %} em <strong>{{ department.name }}</strong>{% endif %} para enviar convites.</p>
+        <a href="{% url 'clubs:my_teams' %}" class="ac-btn ac-btn-primary"><i class="fas fa-users"></i> Criar / Gerenciar em Meus Times</a>
+        {% endif %}
     </div>
     {% endfor %}
 

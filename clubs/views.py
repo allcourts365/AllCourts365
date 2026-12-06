@@ -74,7 +74,7 @@ def club_detail(request, club_id):
         ).select_related('team_a', 'team_b', 'winner_team', 'court', 'department')
         .order_by('-scheduled_datetime', '-id')
     )
-    show_friendlies = club.allow_friendly_matches and (bool(friendlies) or club.teams.filter(is_active=True).exists())
+    show_friendlies = club.allow_friendly_matches or bool(friendlies)
 
     return render(request, 'club_detail.html', {
         'club': club,
