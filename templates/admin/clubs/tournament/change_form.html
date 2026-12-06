@@ -1,0 +1,210 @@
+{% extends "admin/change_form.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+.ac-cat-actions-bar {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px 16px;
+    border-top: 1px solid rgba(59, 130, 246, 0.35);
+    background: rgba(15, 23, 42, 0.6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+}
+
+.ac-cat-actions-bar__info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    min-width: 0;
+}
+
+.ac-cat-actions-bar__title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #93c5fd;
+    white-space: nowrap;
+}
+
+.ac-cat-actions-bar__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.ac-stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ac-cat-actions-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.ac-action-btn {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ac-action-btn:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.ac-action-btn--primary {
+    border: 1px solid #3b82f6;
+    background: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
+}
+
+.ac-action-btn--secondary {
+    border: 1px solid rgba(59, 130, 246, 0.55);
+    background: rgba(59, 130, 246, 0.18);
+    color: #93c5fd;
+}
+
+.ac-action-btn--success {
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+}
+
+.ac-action-btn--warning {
+    border: 1px solid rgba(245, 158, 11, 0.6);
+    background: rgba(245, 158, 11, 0.18);
+    color: #fcd34d;
+}
+
+@media (prefers-color-scheme: light) {
+    html:not([data-theme="dark"]) .ac-cat-actions-bar {
+        background: rgba(241, 245, 249, 0.9);
+        border-top-color: rgba(37, 99, 235, 0.25);
+    }
+    html:not([data-theme="dark"]) .ac-cat-actions-bar__title {
+        color: #1d4ed8;
+    }
+    html:not([data-theme="dark"]) .ac-stat-pill {
+        background: rgba(15, 23, 42, 0.06);
+        border-color: rgba(15, 23, 42, 0.14);
+        color: #1e293b;
+    }
+    html:not([data-theme="dark"]) .ac-action-btn--secondary {
+        color: #1d4ed8;
+    }
+    html:not([data-theme="dark"]) .ac-action-btn--success {
+        color: #047857;
+    }
+    html:not([data-theme="dark"]) .ac-action-btn--warning {
+        color: #b45309;
+    }
+}
+</style>
+{% endblock %}
+
+{% block after_related_objects %}
+{{ block.super }}
+{% if change and original and not is_popup %}
+<div id="ac-cat-actions-bar" class="ac-cat-actions-bar" role="region" aria-label="Geração de Chaves e Rodadas">
+    <div class="ac-cat-actions-bar__info">
+        <span class="ac-cat-actions-bar__title">
+            {% if original.tournament_type == 'knockout' %}
+                ⚡ Geração de Chaves e Programação
+            {% else %}
+                ⚡ Geração de Rodadas e Fases
+            {% endif %}
+        </span>
+        <div class="ac-cat-actions-bar__stats">
+            <span class="ac-stat-pill">📂 {{ tournament_quick_stats.categories_count }} categoria(s)</span>
+            <span class="ac-stat-pill" id="ac-stat-participants">👥 {{ tournament_quick_stats.participants_count }} inscrito(s)</span>
+            <span class="ac-stat-pill" id="ac-stat-matches">🎾 {{ tournament_quick_stats.matches_count }} jogo(s)</span>
+        </div>
+    </div>
+
+    <div class="ac-cat-actions-bar__actions">
+        {% if original.tournament_type == 'knockout' %}
+            <button type="submit"
+                    formaction="{{ tournament_action_urls.gerar_chaves }}"
+                    formmethod="post"
+                    formnovalidate
+                    class="ac-action-btn ac-action-btn--secondary"
+                    onclick="return confirm('Gerar / regerar o chaveamento de todas as categorias (Simples, Duplas e Equipes) a partir dos inscritos confirmados? Categorias com jogos já finalizados serão preservadas.');">
+                🏆 Gerar Chaveamento
+            </button>
+
+            <button type="submit"
+                    formaction="{{ tournament_action_urls.gerar_programacao }}"
+                    formmethod="post"
+                    formnovalidate
+                    class="ac-action-btn ac-action-btn--success"
+                    onclick="return confirm('Gerar / refazer a programação automática (quadras e horários) dos jogos pendentes? O chaveamento existente não será alterado.');">
+                📅 Gerar / Refazer Programação
+            </button>
+
+            <button type="submit"
+                    formaction="{{ tournament_action_urls.gerar_tudo }}"
+                    formmethod="post"
+                    formnovalidate
+                    class="ac-action-btn ac-action-btn--primary"
+                    onclick="return confirm('Gerar o chaveamento de todas as categorias e em seguida criar a programação automática de quadras e horários?');">
+                ⚡ Gerar Chave + Programação
+            </button>
+        {% else %}
+            <button type="submit"
+                    formaction="{{ tournament_action_urls.gerar_rodadas }}"
+                    formmethod="post"
+                    formnovalidate
+                    class="ac-action-btn ac-action-btn--primary"
+                    onclick="return confirm('Gerar / regerar as rodadas da 1ª fase para todas as categorias (Simples, Duplas e Equipes) a partir dos inscritos confirmados? Categorias com jogos já finalizados serão preservadas.');">
+                {% if original.is_two_phase %}
+                    📋 Gerar 1ª Fase (Grupos / Rodadas)
+                {% else %}
+                    📋 Gerar Rodadas (Todos contra Todos)
+                {% endif %}
+            </button>
+
+            {% if original.is_two_phase %}
+            <button type="submit"
+                    formaction="{{ tournament_action_urls.gerar_segunda_fase }}"
+                    formmethod="post"
+                    formnovalidate
+                    class="ac-action-btn ac-action-btn--warning"
+                    onclick="return confirm('Gerar / regerar a 2ª Fase (Mata-Mata) a partir da classificação da 1ª Fase?');">
+                🏆 Gerar 2ª Fase (Mata-Mata)
+            </button>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

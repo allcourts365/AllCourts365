@@ -69,6 +69,59 @@
             {% endfor %}
         </div>
 
+        {% if tournament.is_team_based %}
+        <div style="margin-top: 26px; padding: 20px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);">
+            <h4 style="margin: 0 0 10px; color: var(--highlight-color, #ea580c); font-size: 1rem;">
+                <i class="fas fa-shield-alt"></i> Selecione sua Equipe (Torneio Coletivo)
+            </h4>
+            {% if captained_teams %}
+                <p style="margin: 0 0 12px; font-size: 0.85rem; color: #cbd5e1;">
+                    Apenas capitães podem inscrever a equipe. Selecione o time e os atletas que participarão do torneio{% if tournament.team_min_players or tournament.team_max_players %} ({% if tournament.team_min_players %}mín. {{ tournament.team_min_players }}{% endif %}{% if tournament.team_min_players and tournament.team_max_players %} / {% endif %}{% if tournament.team_max_players %}máx. {{ tournament.team_max_players }}{% endif %} atletas){% endif %}.
+                </p>
+                <select name="team_id" id="regTeamSelect" required onchange="toggleTeamRoster()" style="width:100%; padding:10px 12px; border-radius:8px; background:rgba(15,23,42,0.9); color:#fff; border:1px solid rgba(255,255,255,0.2); margin-bottom:14px;">
+                    {% for team in captained_teams %}
+                    <option value="{{ team.id }}">{{ team.name }} ({{ team.team_memberships.count }} atletas)</option>
+                    {% endfor %}
+                </select>
+
+                {% for team in captained_teams %}
+                <div class="team-roster-block" id="roster-team-{{ team.id }}" style="{% if not forloop.first %}display:none;{% endif %}">
+                    <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:8px; font-weight:600;">Elenco inscrito no torneio:</div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:8px;">
+                        {% for m in team.team_memberships.all %}
+                        <label style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.05); font-size:0.86rem; color:#fff; cursor:pointer;">
+                            <input type="checkbox" name="roster_ids" value="{{ m.player_id }}" checked>
+                            <span>{{ m.player.name }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                <script>
+                function toggleTeamRoster() {
+                    const sel = document.getElementById('regTeamSelect');
+                    if (!sel) return;
+                    document.querySelectorAll('.team-roster-block').forEach(el => {
+                        const isActive = (el.id === 'roster-team-' + sel.value);
+                        el.style.display = isActive ? 'block' : 'none';
+                        el.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.disabled = !isActive);
+                    });
+                }
+                document.addEventListener('DOMContentLoaded', toggleTeamRoster);
+                </script>
+            {% else %}
+                <div style="text-align: center; padding: 14px 8px;">
+                    <p style="margin: 0 0 12px; color: #fbbf24; font-size: 0.9rem;">
+                        Você ainda não é capitão de nenhuma equipe neste clube. Crie sua equipe em <strong>Meus Times</strong> para se inscrever.
+                    </p>
+                    <a href="{% url 'clubs:my_teams' %}" style="display:inline-block; padding:9px 16px; border-radius:8px; background: var(--highlight-color, #ea580c); color:#fff; font-weight:700; text-decoration:none;">
+                        <i class="fas fa-plus-circle"></i> Criar Minha Equipe
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
         <div style="margin-top: 30px; display: flex; justify-content: space-between; gap: 15px;">
             <a href="{% if tournament.tournament_type == 'knockout' %}{% url 'clubs:knockout_detail' club.id tournament.id %}{% else %}{% url 'clubs:ranking_detail' club.id tournament.id %}{% endif %}" class="btn" style="padding: 12px 24px; border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; text-decoration: none; text-align: center; font-weight: 600; transition: background 0.2s;">
                 Voltar

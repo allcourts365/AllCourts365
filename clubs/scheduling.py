@@ -10,9 +10,11 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
         if not tournament.start_date or not tournament.end_date:
             return False, "Torneio sem data de início ou fim definidas."
         
-        courts = list(Court.objects.filter(club=club, is_knockout_court=True))
+        courts = list(Court.for_context(club, department=tournament.department, is_knockout_court=True))
         if not courts:
-            return False, "O clube não possui quadras marcadas para torneios eliminatórios."
+            if tournament.department:
+                return False, f"Não há quadras/campos marcados para torneios eliminatórios no esporte '{tournament.department.name}'."
+            return False, "O clube não possui quadras/campos marcados para torneios eliminatórios."
 
         if reset_pending:
             Match.objects.filter(
@@ -30,7 +32,11 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
             is_bye=False,
             status='pending',
             scheduled_datetime__isnull=True
-        ).order_by('round_number', 'id'))
+        ).select_related('team_a', 'team_b').prefetch_related(
+            'previous_matches',
+            'team_a__team_memberships',
+            'team_b__team_memberships',
+        ).order_by('round_number', 'position_in_bracket', 'id'))
 
         if not unscheduled_matches:
             return True, "Nenhum jogo pendente de agendamento."
@@ -41,8 +47,13 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
         current_date = tournament.start_date
         end_date = tournament.end_date
 
-        player_daily_matches = {}
-        player_free_time = {} # Tracks when the player is next available globally
+        participant_daily_matches = {}
+        participant_free_time = {}  # Tracks when the player/team is next available globally
+        match_end_times = {}  # Tracks end datetime of scheduled matches by match.id
+
+        # Pré-carrega horários de jogos já agendados anteriormente (para respeitar dependências de fase)
+        for existing_m in Match.objects.filter(tournament=tournament, scheduled_datetime__isnull=False):
+            match_end_times[existing_m.id] = existing_m.scheduled_datetime + duration_delta
 
         def get_daily_availability(date_obj):
             weekday = date_obj.weekday()
@@ -59,8 +70,37 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
 
         for match in unscheduled_matches:
             scheduled = False
-            p_a_id = match.player_a_id
-            p_b_id = match.player_b_id
+            # Rastreia TODOS os participantes (equipes/duplas + cada atleta do elenco + simples)
+            # para evitar conflito simultâneo e respeitar limite diário mesmo jogando Simples + Duplas!
+            p_keys = []
+            if match.team_a_id or match.team_b_id:
+                for tm in (match.team_a, match.team_b):
+                    if not tm:
+                        continue
+                    tk = f"t_{tm.id}"
+                    if tk not in p_keys:
+                        p_keys.append(tk)
+                    if tm.captain_id:
+                        pk = f"p_{tm.captain_id}"
+                        if pk not in p_keys:
+                            p_keys.append(pk)
+                    for mem in tm.team_memberships.all():
+                        pk = f"p_{mem.player_id}"
+                        if pk not in p_keys:
+                            p_keys.append(pk)
+            else:
+                for pid in (match.player_a_id, match.player_a2_id, match.player_b_id, match.player_b2_id):
+                    if pid:
+                        k = f"p_{pid}"
+                        if k not in p_keys:
+                            p_keys.append(k)
+
+            # Partidas de fases seguintes só podem começar após o término das partidas anteriores que as alimentam
+            min_start_from_prev = None
+            for prev_m in match.previous_matches.all():
+                prev_end = match_end_times.get(prev_m.id)
+                if prev_end and (min_start_from_prev is None or prev_end > min_start_from_prev):
+                    min_start_from_prev = prev_end
 
             while not scheduled and current_date <= end_date:
                 if not court_availability:
@@ -68,14 +108,11 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
                     court_availability, day_close_dt = get_daily_availability(current_date)
                     continue
 
-                if current_date not in player_daily_matches:
-                    player_daily_matches[current_date] = {}
+                if current_date not in participant_daily_matches:
+                    participant_daily_matches[current_date] = {}
 
-                count_a = player_daily_matches[current_date].get(p_a_id, 0)
-                count_b = player_daily_matches[current_date].get(p_b_id, 0)
-
-                # Regra: limite de 2 jogos por dia por atleta
-                if (p_a_id and count_a >= 2) or (p_b_id and count_b >= 2):
+                # Regra: limite de 2 jogos por dia por atleta/equipe (somando Simples + Duplas!)
+                if any(participant_daily_matches[current_date].get(pk, 0) >= 2 for pk in p_keys):
                     current_date += datetime.timedelta(days=1)
                     court_availability, day_close_dt = get_daily_availability(current_date)
                     continue
@@ -84,11 +121,14 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
                 
                 court_assigned = False
                 for court_id, next_avail in sorted_courts:
-                    # Garantir que nenhum jogador jogue em dois lugares ao mesmo tempo
-                    time_a = player_free_time.get(p_a_id, next_avail) if p_a_id else next_avail
-                    time_b = player_free_time.get(p_b_id, next_avail) if p_b_id else next_avail
-                    
-                    proposed_start = max(next_avail, time_a, time_b)
+                    # Garantir que nenhum jogador/equipe jogue em dois lugares ao mesmo tempo
+                    candidates = [next_avail]
+                    for pk in p_keys:
+                        if pk in participant_free_time:
+                            candidates.append(participant_free_time[pk])
+                    if min_start_from_prev:
+                        candidates.append(min_start_from_prev)
+                    proposed_start = max(candidates)
                     proposed_end = proposed_start + duration_delta
 
                     # Regra: O final do jogo não pode exceder o fechamento do clube
@@ -101,12 +141,10 @@ def generate_knockout_schedule(tournament_id, reset_pending=False):
                     match.save()
 
                     court_availability[court_id] = proposed_end
-                    if p_a_id:
-                        player_free_time[p_a_id] = proposed_end
-                        player_daily_matches[current_date][p_a_id] = count_a + 1
-                    if p_b_id:
-                        player_free_time[p_b_id] = proposed_end
-                        player_daily_matches[current_date][p_b_id] = count_b + 1
+                    match_end_times[match.id] = proposed_end
+                    for pk in p_keys:
+                        participant_free_time[pk] = proposed_end
+                        participant_daily_matches[current_date][pk] = participant_daily_matches[current_date].get(pk, 0) + 1
                     
                     scheduled = True
                     matches_scheduled += 1

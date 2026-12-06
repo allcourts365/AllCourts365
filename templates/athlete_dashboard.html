@@ -999,6 +999,31 @@
                             {{ profile_form.preferred_time }}
                         </div>
                     </div>
+
+                    {% if my_club_sports %}
+                    <div style="margin-top: 28px; padding: 18px 20px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                        <h3 style="margin: 0 0 6px; font-size: 1rem; color: #fff;">
+                            <i class="fas fa-running" style="color: var(--highlight-color); margin-right: 6px;"></i>Meus Esportes nos Clubes
+                        </h3>
+                        <p style="margin: 0 0 14px; font-size: 0.85rem; color: var(--subtitle-color);">
+                            Marque os esportes que você pratica para aparecer nas listas de amistosos individuais e convites daquele esporte.
+                        </p>
+                        {% for item in my_club_sports %}
+                        <input type="hidden" name="has_sports_field_{{ item.player.id }}" value="1">
+                        <div style="margin-bottom: 12px;">
+                            <div style="font-size: 0.85rem; font-weight: 700; color: var(--highlight-color); margin-bottom: 8px;">{{ item.club.name }}</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                                {% for dept in item.departments %}
+                                <label style="display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; background: rgba(15,23,42,0.7); border: 1px solid rgba(255,255,255,0.16); cursor: pointer; font-size: 0.86rem; color: #e2e8f0;">
+                                    <input type="checkbox" name="player_departments_{{ item.player.id }}" value="{{ dept.id }}" {% if dept.id in item.selected_ids %}checked{% endif %} style="accent-color: var(--highlight-color);">
+                                    <span>{{ dept.name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                     
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 40px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 30px;">
                         <div style="display: flex; gap: 20px;">
@@ -1166,6 +1191,31 @@
                             {{ profile_form.preferred_time }}
                         </div>
                     </div>
+
+                    {% if my_club_sports %}
+                    <div style="margin-top: 22px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);">
+                        <h3 style="margin: 0 0 6px; font-size: 0.95rem; color: #fff;">
+                            <i class="fas fa-running" style="color: var(--highlight-color); margin-right: 6px;"></i>Meus Esportes nos Clubes
+                        </h3>
+                        <p style="margin: 0 0 12px; font-size: 0.82rem; color: var(--subtitle-color);">
+                            Marque os esportes que você pratica para participar de amistosos individuais.
+                        </p>
+                        {% for item in my_club_sports %}
+                        <input type="hidden" name="has_sports_field_{{ item.player.id }}" value="1">
+                        <div style="margin-bottom: 10px;">
+                            <div style="font-size: 0.82rem; font-weight: 700; color: var(--highlight-color); margin-bottom: 6px;">{{ item.club.name }}</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                                {% for dept in item.departments %}
+                                <label style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(15,23,42,0.7); border: 1px solid rgba(255,255,255,0.16); cursor: pointer; font-size: 0.82rem; color: #e2e8f0;">
+                                    <input type="checkbox" name="player_departments_{{ item.player.id }}" value="{{ dept.id }}" {% if dept.id in item.selected_ids %}checked{% endif %} style="accent-color: var(--highlight-color);">
+                                    <span>{{ dept.name }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                     
                     <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 25px;">
                         <button type="submit" name="update_profile" class="btn-highlight" style="width: 100%; text-align: center; font-size: 1.1rem; padding: 15px; border-radius: 30px; font-weight: 800; background: var(--highlight-color); color: #fff; border: none; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
@@ -1583,7 +1633,7 @@
             <div style="display: flex; gap: 20px; align-items: center;">
                 <select id="schedule_court" onchange="renderCalendar()" style="background: rgba(0,0,0,0.5); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; outline: none;">
                     {% for court in courts %}
-                    <option value="{{ court.id }}">{{ court.name }}</option>
+                    <option value="{{ court.id }}" data-dept="{{ court.department_id|default:'' }}">{{ court.name }}{% if court.department %} ({{ court.department.name }}){% endif %}</option>
                     {% endfor %}
                 </select>
                 

@@ -16,7 +16,8 @@
     }
 
     body {
-        overflow: hidden; /* Prevent full page scroll, only calendar scrolls */
+        overflow: hidden;
+        /* Prevent full page scroll, only calendar scrolls */
     }
 
     /* Override base.html main container to be truly full width */
@@ -27,14 +28,16 @@
         margin: 0 !important;
     }
 
-    .ol-container, .ol-container * {
+    .ol-container,
+    .ol-container * {
         box-sizing: border-box;
     }
 
     .ol-container {
         display: flex;
         flex-direction: column;
-        height: calc(100vh - 70px); /* Adjust based on your top navbar height */
+        height: calc(100vh - 70px);
+        /* Adjust based on your top navbar height */
         background-color: var(--ol-bg);
         color: var(--ol-text);
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -50,7 +53,7 @@
         background-color: var(--ol-bg);
         gap: 15px;
     }
-    
+
     .ol-btn {
         background: transparent;
         border: none;
@@ -63,17 +66,21 @@
         gap: 8px;
         font-size: 0.9rem;
     }
+
     .ol-btn:hover {
         background-color: var(--ol-hover);
     }
+
     .ol-btn.active {
         background-color: var(--ol-hover);
         border: 1px solid var(--ol-border);
     }
+
     .ol-btn-primary {
         background-color: var(--ol-primary);
         color: white;
     }
+
     .ol-btn-primary:hover {
         background-color: #2563eb;
     }
@@ -119,39 +126,45 @@
         gap: 2px;
         font-size: 0.8rem;
     }
-    
+
     .ol-mini-cal-grid div {
         padding: 4px 0;
         border-radius: 50%;
         cursor: pointer;
     }
+
     .ol-mini-cal-grid div:hover:not(.empty) {
         background-color: var(--ol-hover);
     }
+
     .ol-mini-cal-grid .today {
         background-color: var(--ol-primary);
         color: white;
     }
+
     .ol-mini-cal-grid .selected {
         border: 1px solid var(--ol-primary);
     }
-    
+
     .ol-filter-item {
         transition: background-color 0.2s;
     }
+
     .ol-filter-item:hover {
         background-color: var(--ol-hover);
     }
-    
+
     .ol-standby-section {
         margin-top: 30px;
     }
+
     .ol-standby-title {
         font-size: 0.9rem;
         font-weight: 600;
         margin-bottom: 10px;
         color: var(--ol-text-muted);
     }
+
     .ol-standby-item {
         background: var(--ol-hover);
         border: 1px solid var(--ol-border);
@@ -161,24 +174,27 @@
         cursor: pointer;
         font-size: 0.85rem;
     }
+
     .ol-standby-item:hover {
         border-color: var(--ol-primary);
     }
-    
+
     .ol-standby-item[draggable="true"] {
         cursor: grab;
     }
+
     .ol-standby-item[draggable="true"]:active {
         cursor: grabbing;
     }
-    
+
     .ol-standby-item.not-draggable {
         opacity: 0.6;
         cursor: not-allowed;
     }
 
     /* Drag and Drop hover effect on calendar cells */
-    .ol-half-hour.drag-over, .ol-time-cell.drag-over {
+    .ol-half-hour.drag-over,
+    .ol-time-cell.drag-over {
         background-color: rgba(59, 130, 246, 0.2) !important;
         outline: 2px dashed var(--ol-primary);
         outline-offset: -2px;
@@ -190,7 +206,8 @@
         display: flex;
         flex-direction: column;
         position: relative;
-        min-width: 0; /* Override flex minimum size constraint */
+        min-width: 0;
+        /* Override flex minimum size constraint */
     }
 
     .ol-main-header {
@@ -214,16 +231,18 @@
         position: relative;
         background: var(--ol-bg);
     }
-    
+
     .ol-time-grid {
         position: relative;
     }
 
     .ol-time-row {
         display: flex;
-        height: 60px; /* 1 hour = 60px */
+        height: 60px;
+        /* 1 hour = 60px */
         border-bottom: 1px solid var(--ol-border);
     }
+
     .ol-time-label {
         width: 60px;
         padding-right: 10px;
@@ -233,20 +252,23 @@
         position: relative;
         top: 2px;
     }
+
     .ol-time-cell {
         flex: 1;
         border-left: 1px solid var(--ol-border);
         position: relative;
     }
-    
+
     .ol-half-hour {
         height: 50%;
         cursor: pointer;
         transition: background-color 0.1s;
     }
+
     .ol-half-hour:hover {
-        background-color: rgba(255,255,255,0.05);
+        background-color: rgba(255, 255, 255, 0.05);
     }
+
     .ol-half-hour.selected-slot {
         background-color: var(--ol-primary);
         opacity: 0.8;
@@ -254,48 +276,54 @@
 
     .ol-event {
         position: absolute;
-        left: 60px; /* Start right after the time column (which is 60px) */
-        right: 0px; /* Stretch to the end of the screen */
-        border-radius: 0px; /* Remove border-radius to fill corner to corner */
+        left: 60px;
+        /* Start right after the time column (which is 60px) */
+        right: 0px;
+        /* Stretch to the end of the screen */
+        border-radius: 0px;
+        /* Remove border-radius to fill corner to corner */
         padding: 4px 8px;
         font-size: 0.8rem;
+        font-weight: 500;
         overflow: hidden;
-        color: white;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-        border: 1px solid #ffffff;
+        color: #ffffff;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.22);
         box-sizing: border-box;
     }
+
+    .ol-event strong,
+    .ol-event b {
+        font-weight: 700;
+        color: #ffffff;
+    }
+
     .ol-event.mine {
         background-color: var(--ol-primary);
         border-left: 4px solid #1e40af;
     }
+
     .ol-event.occupied {
-        background-color: #4b5563;
-        border-left: 4px solid #374151;
-        opacity: 0.7;
-    }
-    .ol-event.aguardando {
-        background-color: rgba(220, 38, 38, 0.4) !important; /* Red transparent */
-        border-left: 4px solid #dc2626 !important;
-    }
-    .ol-event.agendado {
-        background-color: rgba(34, 197, 94, 0.4) !important; /* Verde transparente */
-        border-left: 4px solid #16a34a !important;
-    }
-    .ol-event.unagendado {
-        background-color: rgba(56, 189, 248, 0.4) !important; /* Azul claro transparente */
-        border-left: 4px solid #0284c7 !important;
-    }
-    .ol-event.finalizado {
-        background-color: rgba(34, 197, 94, 0.4) !important;
-        border-left: 4px solid #16a34a !important;
-        opacity: 1 !important;
+        background-color: #374151;
+        border-left: 4px solid #6b7280;
     }
 
-    #modal-drag-time-label,
-    #modal-drag-block,
-    #modal-drag-block * {
-        color: white !important;
+    .ol-event.aguardando {
+        background-color: #6b161b;
+        /* Vermelho profundo estilo Outlook Dark */
+        border-left: 4px solid #ef4444;
+        color: #ffffff;
+    }
+
+    .ol-event.agendado,
+    .ol-event.unagendado,
+    .ol-event.finalizado {
+        opacity: 1;
+    }
+
+    #modal-drag-block {
+        color: #ffffff;
     }
 
     .ol-current-time-line {
@@ -307,6 +335,7 @@
         z-index: 10;
         pointer-events: none;
     }
+
     .ol-current-time-circle {
         position: absolute;
         left: 56px;
@@ -321,28 +350,30 @@
     .mobile-only {
         display: none !important;
     }
+
     .mobile-only-inline {
         display: none !important;
     }
-    
+
     @media (max-width: 768px) {
         nav.glass-nav {
             display: none !important;
         }
+
         .ol-container {
             height: 100vh !important;
         }
-        
+
         .ol-main-header {
             padding: 0 5px !important;
             gap: 5px !important;
         }
-        
+
         .ol-main-header .ol-btn {
             padding: 4px 8px !important;
             font-size: 0.8rem !important;
         }
-        
+
         .ol-date-title {
             font-size: 1rem !important;
             overflow: hidden;
@@ -353,13 +384,15 @@
         .desktop-only {
             display: none !important;
         }
+
         .desktop-only-inline {
             display: none !important;
         }
-        
+
         .mobile-only {
             display: block !important;
         }
+
         .mobile-only-inline {
             display: inline !important;
         }
@@ -393,22 +426,23 @@
             background-color: var(--ol-bg);
             border-bottom: none;
         }
-        
+
         .ol-mobile-header-left {
             display: flex;
             align-items: center;
             gap: 15px;
         }
-        
+
         .ol-mobile-profile-pic {
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background-color: #555; /* placeholder */
+            background-color: #555;
+            /* placeholder */
             background-size: cover;
             background-position: center;
         }
-        
+
         .ol-mobile-month-title {
             font-size: 1.2rem;
             font-weight: 500;
@@ -428,13 +462,13 @@
             padding: 10px 0;
             border-bottom: 1px solid var(--ol-border);
         }
-        
+
         .ol-mobile-week-day-label {
             font-size: 0.7rem;
             color: var(--ol-text-muted);
             margin-bottom: 8px;
         }
-        
+
         .ol-mobile-week-date {
             width: 36px;
             height: 36px;
@@ -446,7 +480,7 @@
             font-size: 1rem;
             cursor: pointer;
         }
-        
+
         .ol-mobile-week-date.selected {
             background-color: white;
             color: black;
@@ -472,13 +506,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
             border: 1px solid #444;
             cursor: pointer;
             font-size: 1.5rem;
             transition: transform 0.1s;
         }
-        
+
         .ol-fab:active {
             transform: scale(0.95);
         }
@@ -499,7 +533,7 @@
             border-top-left-radius: 20px;
             border-top-right-radius: 20px;
             z-index: 2000;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
             transition: bottom 0.3s ease-out;
             display: flex;
             flex-direction: column;
@@ -523,7 +557,7 @@
             overflow-y: auto;
             padding: 15px;
         }
-        
+
         /* Modal tweaks */
         .ol-modal-content {
             flex-direction: column !important;
@@ -531,6 +565,7 @@
             max-height: none !important;
             margin: 5vh auto !important;
         }
+
         .ol-modal-left {
             width: 100% !important;
             flex: 1 1 auto !important;
@@ -538,7 +573,7 @@
             border-bottom: none !important;
             padding: 10px !important;
         }
-        
+
         .ol-modal-right {
             display: none !important;
         }
@@ -560,7 +595,8 @@
         .ol-main {
             /* Force day view to take full remaining height */
             flex: 1;
-            height: calc(100vh - 170px); /* Adjust based on new top bars */
+            height: calc(100vh - 170px);
+            /* Adjust based on new top bars */
         }
     }
 
@@ -568,55 +604,66 @@
     .mobile-only-flex {
         display: none !important;
     }
+
     @media (max-width: 768px) {
         .mobile-only-flex {
             display: flex !important;
         }
     }
-
 </style>
 
 <div class="ol-container">
     <!-- Mobile Header -->
     <div class="ol-mobile-header mobile-only">
         <div class="ol-mobile-header-left">
-            <a href="javascript:history.back()" style="color: white; margin-right: 15px; text-decoration: none; display: flex; align-items: center;">
+            <a href="javascript:history.back()"
+                style="color: white; margin-right: 15px; text-decoration: none; display: flex; align-items: center;">
                 <i class="fas fa-chevron-left" style="font-size: 1.2rem;"></i>
             </a>
             <div class="ol-mobile-profile-pic">
                 {% if active_profile and active_profile.user.avatar %}
-                    <img src="{{ active_profile.user.avatar.url }}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                <img src="{{ active_profile.user.avatar.url }}"
+                    style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
                 {% endif %}
             </div>
             <div class="ol-mobile-month-title" id="mobile-month-title">Setembro</div>
         </div>
         <div class="ol-mobile-header-right" style="gap: 20px;">
             <div style="position: relative;">
-                <div id="mobile-view-selector-icon" onclick="toggleMobileViewDropdown()" style="cursor: pointer; display: flex; align-items: center; justify-content: center; color: white;">
-                    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <div id="mobile-view-selector-icon" onclick="toggleMobileViewDropdown()"
+                    style="cursor: pointer; display: flex; align-items: center; justify-content: center; color: white;">
+                    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
                         <rect x="1" y="2" width="14" height="12" rx="2" />
                         <line x1="1" y1="6" x2="15" y2="6" />
                         <rect x="4" y="9" width="8" height="2.5" rx="0.5" />
                     </svg>
                 </div>
-                <div id="mobile-view-dropdown" style="display: none; position: absolute; right: -10px; top: 30px; background: #2d2d2d; border: 1px solid #444; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); width: 140px; z-index: 2000;">
-                    <div onclick="changeView('day'); toggleMobileViewDropdown();" class="ol-filter-item" style="padding: 12px 15px; color: white; cursor: pointer; display: flex; align-items: center; gap: 10px;">
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <div id="mobile-view-dropdown"
+                    style="display: none; position: absolute; right: -10px; top: 30px; background: #2d2d2d; border: 1px solid #444; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); width: 140px; z-index: 2000;">
+                    <div onclick="changeView('day'); toggleMobileViewDropdown();" class="ol-filter-item"
+                        style="padding: 12px 15px; color: white; cursor: pointer; display: flex; align-items: center; gap: 10px;">
+                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="1" y="2" width="14" height="12" rx="2" />
                             <line x1="1" y1="6" x2="15" y2="6" />
                             <rect x="4" y="9" width="8" height="2.5" rx="0.5" />
                         </svg> Dia
                     </div>
-                    <div onclick="changeView('week'); toggleMobileViewDropdown();" class="ol-filter-item" style="padding: 12px 15px; color: white; cursor: pointer; display: flex; align-items: center; gap: 10px; border-top: 1px solid #444;">
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <div onclick="changeView('week'); toggleMobileViewDropdown();" class="ol-filter-item"
+                        style="padding: 12px 15px; color: white; cursor: pointer; display: flex; align-items: center; gap: 10px; border-top: 1px solid #444;">
+                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="1" y="2" width="14" height="12" rx="2" />
                             <line x1="5.5" y1="5" x2="5.5" y2="11" />
                             <line x1="8" y1="5" x2="8" y2="11" />
                             <line x1="10.5" y1="5" x2="10.5" y2="11" />
                         </svg> 3 Dias
                     </div>
-                    <div onclick="changeView('month'); toggleMobileViewDropdown();" class="ol-filter-item" style="padding: 12px 15px; color: white; cursor: pointer; display: flex; align-items: center; gap: 10px; border-top: 1px solid #444;">
-                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <div onclick="changeView('month'); toggleMobileViewDropdown();" class="ol-filter-item"
+                        style="padding: 12px 15px; color: white; cursor: pointer; display: flex; align-items: center; gap: 10px; border-top: 1px solid #444;">
+                        <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="1" y="2" width="14" height="12" rx="2" />
                             <line x1="1" y1="6" x2="15" y2="6" />
                             <line x1="6" y1="6" x2="6" y2="14" />
@@ -626,133 +673,166 @@
                     </div>
                 </div>
             </div>
-            <i class="fas fa-search" style="font-size: 1.2rem; cursor: pointer; color: white;" onclick="toggleFilterDropdown()"></i>
+            <i class="fas fa-search" style="font-size: 1.2rem; cursor: pointer; color: white;"
+                onclick="toggleFilterDropdown()"></i>
         </div>
     </div>
 
     <!-- Desktop Toolbar -->
     <div class="desktop-only">
         <div class="ol-toolbar">
-        <nav class="ac-breadcrumbs ac-bc-inline" aria-label="Navegação" style="margin-right: 12px;">
-            <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
-            <span class="ac-bc-sep" aria-hidden="true">›</span>
-            <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do Atleta</span></a>
-            <span class="ac-bc-sep" aria-hidden="true">›</span>
-            <span class="ac-bc-current">Calendário</span>
-        </nav>
-        <div style="width: 1px; height: 20px; background: var(--ol-border); margin: 0 4px;"></div>
-        <button class="ol-btn ol-btn-primary" onclick="openEmptyScheduleModal()"><i class="fas fa-plus"></i> Agendar</button>
-        <div style="width: 1px; height: 20px; background: var(--ol-border); margin: 0 10px;"></div>
-        <button class="ol-btn active" id="btn-view-day" onclick="changeView('day')" style="display: flex; align-items: center; gap: 6px; padding-right: 6px;">
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="1" y="2" width="14" height="12" rx="2" />
-                <line x1="1" y1="6" x2="15" y2="6" />
-                <rect x="4" y="9" width="8" height="2.5" rx="0.5" />
-            </svg>
-            <span style="font-weight: 600;">Dia</span>
-            <i class="fas fa-chevron-down" style="font-size: 0.7em; margin-left: 2px;"></i>
-        </button>
-        <button class="ol-btn" id="btn-view-week" onclick="changeView('week')" style="display: flex; align-items: center; gap: 6px;">
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="1" y="2" width="14" height="12" rx="2" />
-                <line x1="5.5" y1="5" x2="5.5" y2="11" />
-                <line x1="8" y1="5" x2="8" y2="11" />
-                <line x1="10.5" y1="5" x2="10.5" y2="11" />
-            </svg>
-            <span style="font-weight: 600;">Semana</span>
-        </button>
-        <button class="ol-btn" id="btn-view-month" onclick="changeView('month')" style="display: flex; align-items: center; gap: 6px;">
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="1" y="2" width="14" height="12" rx="2" />
-                <line x1="1" y1="6" x2="15" y2="6" />
-                <line x1="6" y1="6" x2="6" y2="14" />
-                <line x1="11" y1="6" x2="11" y2="14" />
-                <line x1="1" y1="10" x2="15" y2="10" />
-            </svg>
-            <span style="font-weight: 600;">Mês</span>
-        </button>
-        
-        <div style="position: relative; display: inline-block; margin-left: 8px; margin-right: 8px;">
-            <button class="ol-btn" id="btn-filter" onclick="toggleFilterDropdown()" style="display: flex; align-items: center; gap: 6px;">
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="2" y1="4" x2="14" y2="4"></line>
-                    <line x1="4" y1="8" x2="12" y2="8"></line>
-                    <line x1="6" y1="12" x2="10" y2="12"></line>
+            <nav class="ac-breadcrumbs ac-bc-inline" aria-label="Navegação" style="margin-right: 12px;">
+                <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
+                <span class="ac-bc-sep" aria-hidden="true">›</span>
+                <a href="{% url 'athlete_dashboard' %}" class="ac-bc-link ac-bc-parent"><span>Painel do
+                        Atleta</span></a>
+                <span class="ac-bc-sep" aria-hidden="true">›</span>
+                <span class="ac-bc-current">Calendário</span>
+            </nav>
+            <div style="width: 1px; height: 20px; background: var(--ol-border); margin: 0 4px;"></div>
+            <button class="ol-btn ol-btn-primary" onclick="openEmptyScheduleModal()"><i class="fas fa-plus"></i>
+                Agendar</button>
+            <div style="width: 1px; height: 20px; background: var(--ol-border); margin: 0 10px;"></div>
+            <button class="ol-btn active" id="btn-view-day" onclick="changeView('day')"
+                style="display: flex; align-items: center; gap: 6px; padding-right: 6px;">
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="2" width="14" height="12" rx="2" />
+                    <line x1="1" y1="6" x2="15" y2="6" />
+                    <rect x="4" y="9" width="8" height="2.5" rx="0.5" />
                 </svg>
-                <span style="font-weight: 600;">Filtros</span>
+                <span style="font-weight: 600;">Dia</span>
                 <i class="fas fa-chevron-down" style="font-size: 0.7em; margin-left: 2px;"></i>
             </button>
-            
-            <div id="filterDropdown" style="display: none; position: absolute; top: calc(100% + 5px); left: 0; background: #2d2d2d; border: 1px solid #444; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); width: 240px; z-index: 1000; padding: 5px 0;">
-                <div style="padding: 10px 15px; border-bottom: 1px solid #444; display: flex; align-items: center; gap: 10px; color: #ccc; cursor: pointer;" onclick="clearAllFilters()">
-                    <i class="fas fa-times" style="font-size: 1rem;"></i>
-                    <span style="font-size: 0.9rem;">Limpar filtros</span>
-                </div>
-                
-                <div style="padding: 10px 15px; border-bottom: 1px solid #444; display: flex; align-items: center; justify-content: space-between; color: white;" onclick="event.stopPropagation()">
-                    <span style="font-size: 0.9rem;">Meus Jogos</span>
-                    <input type="checkbox" id="filter-meus-jogos" style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
-                </div>
-                
-                <div class="ol-filter-item" style="padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: white;" onclick="toggleCalendarFilterSubmenu('submenu-clubes')">
-                    <span style="font-size: 0.9rem;">Clubes / Ligas</span>
-                    <i class="fas fa-chevron-right" style="font-size: 0.7rem; color: #888;"></i>
-                </div>
-                <div id="submenu-clubes" style="display: none; background: #333; padding: 5px 0; border-left: 3px solid #0f6cbd;">
-                    {% for profile in my_profiles %}
-                    {% if profile.club %}
-                    <div style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;" onclick="event.stopPropagation()">
-                        <input type="checkbox" class="filter-cb-clube" value="{{ profile.club.id }}" checked style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
-                        <span style="font-size: 0.85rem; color: #eee;">{{ profile.club.name }}</span>
+            <button class="ol-btn" id="btn-view-week" onclick="changeView('week')"
+                style="display: flex; align-items: center; gap: 6px;">
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="2" width="14" height="12" rx="2" />
+                    <line x1="5.5" y1="5" x2="5.5" y2="11" />
+                    <line x1="8" y1="5" x2="8" y2="11" />
+                    <line x1="10.5" y1="5" x2="10.5" y2="11" />
+                </svg>
+                <span style="font-weight: 600;">Semana</span>
+            </button>
+            <button class="ol-btn" id="btn-view-month" onclick="changeView('month')"
+                style="display: flex; align-items: center; gap: 6px;">
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="2" width="14" height="12" rx="2" />
+                    <line x1="1" y1="6" x2="15" y2="6" />
+                    <line x1="6" y1="6" x2="6" y2="14" />
+                    <line x1="11" y1="6" x2="11" y2="14" />
+                    <line x1="1" y1="10" x2="15" y2="10" />
+                </svg>
+                <span style="font-weight: 600;">Mês</span>
+            </button>
+
+            <div style="position: relative; display: inline-block; margin-left: 8px; margin-right: 8px;">
+                <button class="ol-btn" id="btn-filter" onclick="toggleFilterDropdown()"
+                    style="display: flex; align-items: center; gap: 6px;">
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="2" y1="4" x2="14" y2="4"></line>
+                        <line x1="4" y1="8" x2="12" y2="8"></line>
+                        <line x1="6" y1="12" x2="10" y2="12"></line>
+                    </svg>
+                    <span style="font-weight: 600;">Filtros</span>
+                    <i class="fas fa-chevron-down" style="font-size: 0.7em; margin-left: 2px;"></i>
+                </button>
+
+                <div id="filterDropdown"
+                    style="display: none; position: absolute; top: calc(100% + 5px); left: 0; background: #2d2d2d; border: 1px solid #444; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); width: 240px; z-index: 1000; padding: 5px 0;">
+                    <div style="padding: 10px 15px; border-bottom: 1px solid #444; display: flex; align-items: center; gap: 10px; color: #ccc; cursor: pointer;"
+                        onclick="clearAllFilters()">
+                        <i class="fas fa-times" style="font-size: 1rem;"></i>
+                        <span style="font-size: 0.9rem;">Limpar filtros</span>
                     </div>
-                    {% endif %}
-                    {% empty %}
-                    <div style="padding: 5px 15px; font-size: 0.8rem; color: #888;">Nenhum clube/liga</div>
-                    {% endfor %}
-                </div>
-                
-                <div class="ol-filter-item" style="padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: white;" onclick="toggleCalendarFilterSubmenu('submenu-quadras')">
-                    <span style="font-size: 0.9rem;">Quadras</span>
-                    <i class="fas fa-chevron-right" style="font-size: 0.7rem; color: #888;"></i>
-                </div>
-                <div id="submenu-quadras" style="display: none; background: #333; padding: 5px 0; border-left: 3px solid #0f6cbd;">
-                    {% for court in courts %}
-                    <div class="quadra-filter-item" data-club-id="{{ court.club.id }}" style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;" onclick="event.stopPropagation()">
-                        <input type="checkbox" class="filter-cb-quadra" value="{{ court.id }}" checked style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
-                        <span style="font-size: 0.85rem; color: #eee;">{{ court.name }} ({{ court.club.name }})</span>
+
+                    <div style="padding: 10px 15px; border-bottom: 1px solid #444; display: flex; align-items: center; justify-content: space-between; color: white;"
+                        onclick="event.stopPropagation()">
+                        <span style="font-size: 0.9rem;">Meus Jogos</span>
+                        <input type="checkbox" id="filter-meus-jogos" style="accent-color: #0f6cbd; cursor: pointer;"
+                            onchange="renderMainCalendar()">
                     </div>
-                    {% empty %}
-                    <div style="padding: 5px 15px; font-size: 0.8rem; color: #888;">Nenhuma quadra</div>
-                    {% endfor %}
-                </div>
-                
-                <div class="ol-filter-item" style="padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: white;" onclick="toggleCalendarFilterSubmenu('submenu-status')">
-                    <span style="font-size: 0.9rem;">Status</span>
-                    <i class="fas fa-chevron-right" style="font-size: 0.7rem; color: #888;"></i>
-                </div>
-                <div id="submenu-status" style="display: none; background: #333; padding: 5px 0; border-left: 3px solid #0f6cbd;">
-                    <div style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;" onclick="event.stopPropagation()">
-                        <input type="checkbox" class="filter-cb-status" value="aguardando_adversario" checked style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
-                        <span style="font-size: 0.85rem; color: #eee;">Aguardando adversário</span>
+
+                    <div class="ol-filter-item"
+                        style="padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: white;"
+                        onclick="toggleCalendarFilterSubmenu('submenu-clubes')">
+                        <span style="font-size: 0.9rem;">Clubes / Ligas</span>
+                        <i class="fas fa-chevron-right" style="font-size: 0.7rem; color: #888;"></i>
                     </div>
-                    <div style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;" onclick="event.stopPropagation()">
-                        <input type="checkbox" class="filter-cb-status" value="agendado" checked style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
-                        <span style="font-size: 0.85rem; color: #eee;">Agendado</span>
+                    <div id="submenu-clubes"
+                        style="display: none; background: #333; padding: 5px 0; border-left: 3px solid #0f6cbd;">
+                        {% for profile in my_profiles %}
+                        {% if profile.club %}
+                        <div style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;"
+                            onclick="event.stopPropagation()">
+                            <input type="checkbox" class="filter-cb-clube" value="{{ profile.club.id }}" checked
+                                style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
+                            <span style="font-size: 0.85rem; color: #eee;">{{ profile.club.name }}</span>
+                        </div>
+                        {% endif %}
+                        {% empty %}
+                        <div style="padding: 5px 15px; font-size: 0.8rem; color: #888;">Nenhum clube/liga</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="ol-filter-item"
+                        style="padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: white;"
+                        onclick="toggleCalendarFilterSubmenu('submenu-quadras')">
+                        <span style="font-size: 0.9rem;">Quadras</span>
+                        <i class="fas fa-chevron-right" style="font-size: 0.7rem; color: #888;"></i>
+                    </div>
+                    <div id="submenu-quadras"
+                        style="display: none; background: #333; padding: 5px 0; border-left: 3px solid #0f6cbd;">
+                        {% for court in courts %}
+                        <div class="quadra-filter-item" data-club-id="{{ court.club.id }}"
+                            style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;"
+                            onclick="event.stopPropagation()">
+                            <input type="checkbox" class="filter-cb-quadra" value="{{ court.id }}" checked
+                                style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
+                            <span style="font-size: 0.85rem; color: #eee;">{{ court.name }} ({{ court.club.name }})</span>
+                        </div>
+                        {% empty %}
+                        <div style="padding: 5px 15px; font-size: 0.8rem; color: #888;">Nenhuma quadra</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="ol-filter-item"
+                        style="padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: white;"
+                        onclick="toggleCalendarFilterSubmenu('submenu-status')">
+                        <span style="font-size: 0.9rem;">Status</span>
+                        <i class="fas fa-chevron-right" style="font-size: 0.7rem; color: #888;"></i>
+                    </div>
+                    <div id="submenu-status"
+                        style="display: none; background: #333; padding: 5px 0; border-left: 3px solid #0f6cbd;">
+                        <div style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;"
+                            onclick="event.stopPropagation()">
+                            <input type="checkbox" class="filter-cb-status" value="aguardando_adversario" checked
+                                style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
+                            <span style="font-size: 0.85rem; color: #eee;">Aguardando adversário</span>
+                        </div>
+                        <div style="padding: 5px 15px; display: flex; align-items: center; gap: 10px;"
+                            onclick="event.stopPropagation()">
+                            <input type="checkbox" class="filter-cb-status" value="agendado" checked
+                                style="accent-color: #0f6cbd; cursor: pointer;" onchange="renderMainCalendar()">
+                            <span style="font-size: 0.85rem; color: #eee;">Agendado</span>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-        
-        <div style="flex: 1;"></div>
-        
-        <div id="court-filter" style="display:none;">
-            <select>
-                <option value="all">Todas as Quadras</option>
-                {% for court in courts %}
-                <option value="{{ court.id }}">{{ court.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
+
+            <div style="flex: 1;"></div>
+
+            <div id="court-filter" style="display:none;">
+                <select>
+                    <option value="all">Todas as Quadras</option>
+                    {% for court in courts %}
+                    <option value="{{ court.id }}">{{ court.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
     </div>
 
@@ -760,77 +840,102 @@
         <!-- Sidebar -->
         <div class="desktop-only" style="display: flex; flex-direction: column; height: 100%;">
             <div class="ol-sidebar" style="flex: 1;">
-            <div class="ol-mini-cal-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; font-size: 0.95rem;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <i class="fas fa-chevron-down" style="font-size: 0.75rem; cursor: pointer; color: var(--ol-text-muted);"></i>
-                    <span id="mini-cal-month-year">Setembro 2026</span>
+                <div class="ol-mini-cal-header"
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; font-size: 0.95rem;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-chevron-down"
+                            style="font-size: 0.75rem; cursor: pointer; color: var(--ol-text-muted);"></i>
+                        <span id="mini-cal-month-year">Setembro 2026</span>
+                    </div>
+                    <div class="ol-mini-cal-nav" style="display: flex; gap: 15px; margin-right: 5px;">
+                        <i class="fas fa-arrow-up"
+                            style="font-size: 0.85rem; cursor: pointer; color: var(--ol-primary);"
+                            onclick="changeMiniMonth(-1)"></i>
+                        <i class="fas fa-arrow-down"
+                            style="font-size: 0.85rem; cursor: pointer; color: var(--ol-primary);"
+                            onclick="changeMiniMonth(1)"></i>
+                    </div>
                 </div>
-                <div class="ol-mini-cal-nav" style="display: flex; gap: 15px; margin-right: 5px;">
-                    <i class="fas fa-arrow-up" style="font-size: 0.85rem; cursor: pointer; color: var(--ol-primary);" onclick="changeMiniMonth(-1)"></i>
-                    <i class="fas fa-arrow-down" style="font-size: 0.85rem; cursor: pointer; color: var(--ol-primary);" onclick="changeMiniMonth(1)"></i>
-                </div>
-            </div>
-            
-            <div class="ol-mini-cal-grid" style="color: var(--ol-text-muted); margin-bottom: 5px; font-weight: bold;">
-                <div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div>
-            </div>
-            <div class="ol-mini-cal-grid" id="mini-cal-days">
-                <!-- JS populated -->
-            </div>
-            
-            <div style="position: relative; text-align: center; margin: 20px 0;">
-                <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--ol-border); z-index: 1;"></div>
-                <button id="btn-toggle-next-month" onclick="toggleNextMonth()" style="position: relative; z-index: 2; background: var(--ol-bg); border: 1px solid var(--ol-border); color: var(--ol-text-muted); padding: 2px 15px; border-radius: 4px; cursor: pointer;">
-                    <i id="icon-toggle-next-month" class="fas fa-chevron-down" style="font-size: 0.75rem;"></i>
-                </button>
-            </div>
 
-            <!-- Next Month Container -->
-            <div id="mini-cal-next-month-container" style="display: none; margin-bottom: 15px;">
-                <div class="ol-mini-cal-header" style="margin-bottom: 10px; font-weight: bold; font-size: 0.95rem;">
-                    <span id="mini-cal-next-month-year">Outubro 2026</span>
+                <div class="ol-mini-cal-grid"
+                    style="color: var(--ol-text-muted); margin-bottom: 5px; font-weight: bold;">
+                    <div>D</div>
+                    <div>S</div>
+                    <div>T</div>
+                    <div>Q</div>
+                    <div>Q</div>
+                    <div>S</div>
+                    <div>S</div>
                 </div>
-                <div class="ol-mini-cal-grid" style="color: var(--ol-text-muted); margin-bottom: 5px; font-weight: bold;">
-                    <div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div>
-                </div>
-                <div class="ol-mini-cal-grid" id="mini-cal-next-days">
+                <div class="ol-mini-cal-grid" id="mini-cal-days">
                     <!-- JS populated -->
                 </div>
-            </div>
-            
-            <div style="max-height: calc(100vh - 450px); overflow-y: auto; padding-right: 5px; margin-right: -5px;">
-                <div class="ol-standby-section">
-                    <div class="ol-standby-title" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;" onclick="toggleStandbyList()">
-                        <span>Jogos Aguardando Agendamento</span>
-                        <i id="standby-list-icon" class="fas fa-chevron-up" style="font-size: 0.8rem;"></i>
+
+                <div style="position: relative; text-align: center; margin: 20px 0;">
+                    <div
+                        style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: var(--ol-border); z-index: 1;">
                     </div>
-                    <div id="standby-list">
-                        {% for sm in standby_matches %}
-                        <div class="ol-standby-item {% if not sm.allow_player_scheduling %}not-draggable{% endif %}" 
-                             onclick="selectStandbyMatch('{{ sm.id }}', '{{ sm.title|escapejs }}', {{ sm.allow_player_scheduling|yesno:'true,false' }})"
-                             {% if sm.allow_player_scheduling %}
-                             draggable="true" 
-                             ondragstart="handleDragStart(event, '{{ sm.id }}', '{{ sm.duration|default:90 }}')"
-                             {% endif %}>
-                            <strong>{{ sm.title }}</strong><br>
-                            <span style="color: var(--ol-text-muted);">{{ sm.tournament }} - Rodada {{ sm.round }} {% if sm.club_name %}({{ sm.club_name }}){% endif %} {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}</span>
-                        </div>
-                        {% empty %}
-                        <p style="font-size: 0.8rem; color: var(--ol-text-muted);">Nenhum jogo pendente.</p>
-                        {% endfor %}
-                    </div>
+                    <button id="btn-toggle-next-month" onclick="toggleNextMonth()"
+                        style="position: relative; z-index: 2; background: var(--ol-bg); border: 1px solid var(--ol-border); color: var(--ol-text-muted); padding: 2px 15px; border-radius: 4px; cursor: pointer;">
+                        <i id="icon-toggle-next-month" class="fas fa-chevron-down" style="font-size: 0.75rem;"></i>
+                    </button>
                 </div>
-                
-                <div class="ol-standby-section" style="margin-top: 20px;">
-                    <div class="ol-standby-title" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;" onclick="toggleAllMyMatchesList()">
-                        <span>Todos os meus jogos</span>
-                        <i id="all-my-matches-icon" class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
+
+                <!-- Next Month Container -->
+                <div id="mini-cal-next-month-container" style="display: none; margin-bottom: 15px;">
+                    <div class="ol-mini-cal-header" style="margin-bottom: 10px; font-weight: bold; font-size: 0.95rem;">
+                        <span id="mini-cal-next-month-year">Outubro 2026</span>
                     </div>
-                    <div id="all-my-matches-list" style="display: none;">
+                    <div class="ol-mini-cal-grid"
+                        style="color: var(--ol-text-muted); margin-bottom: 5px; font-weight: bold;">
+                        <div>D</div>
+                        <div>S</div>
+                        <div>T</div>
+                        <div>Q</div>
+                        <div>Q</div>
+                        <div>S</div>
+                        <div>S</div>
+                    </div>
+                    <div class="ol-mini-cal-grid" id="mini-cal-next-days">
                         <!-- JS populated -->
                     </div>
                 </div>
-            </div>
+
+                <div style="max-height: calc(100vh - 450px); overflow-y: auto; padding-right: 5px; margin-right: -5px;">
+                    <div class="ol-standby-section">
+                        <div class="ol-standby-title"
+                            style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;"
+                            onclick="toggleStandbyList()">
+                            <span>Jogos Aguardando Agendamento</span>
+                            <i id="standby-list-icon" class="fas fa-chevron-up" style="font-size: 0.8rem;"></i>
+                        </div>
+                        <div id="standby-list">
+                            {% for sm in standby_matches %}
+                            <div class="ol-standby-item {% if not sm.allow_player_scheduling %}not-draggable{% endif %}"
+                                onclick="selectStandbyMatch('{{ sm.id }}', '{{ sm.title|escapejs }}', {{ sm.allow_player_scheduling|yesno:'true,false' }})"
+                                {% if sm.allow_player_scheduling %} draggable="true"
+                                ondragstart="handleDragStart(event, '{{ sm.id }}', '{{ sm.duration|default:90 }}')" {% endif %}>
+                                <strong>{{ sm.title }}</strong><br>
+                                <span style="color: var(--ol-text-muted);">{{ sm.tournament }} - Rodada {{ sm.round }} {% if sm.club_name %}({{ sm.club_name }}){% endif %} {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}</span>
+                            </div>
+                            {% empty %}
+                            <p style="font-size: 0.8rem; color: var(--ol-text-muted);">Nenhum jogo pendente.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="ol-standby-section" style="margin-top: 20px;">
+                        <div class="ol-standby-title"
+                            style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;"
+                            onclick="toggleAllMyMatchesList()">
+                            <span>Todos os meus jogos</span>
+                            <i id="all-my-matches-icon" class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
+                        </div>
+                        <div id="all-my-matches-list" style="display: none;">
+                            <!-- JS populated -->
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -842,20 +947,21 @@
                 <button class="ol-btn" onclick="changeMainDate(1)"><i class="fas fa-chevron-right"></i></button>
                 <div class="ol-date-title" id="main-date-title">11 Setembro, 2026</div>
             </div>
-            
+
             <!-- Day View Area -->
             <div class="ol-day-view" id="day-view-container">
                 <div class="ol-time-grid" id="time-grid">
                     <div class="ol-current-time-line" id="current-time-line" style="display: none;"></div>
                     <div class="ol-current-time-circle" id="current-time-circle" style="display: none;"></div>
-                    
+
                     <!-- 24 Hours populated by JS -->
                 </div>
             </div>
-            
+
             <!-- Week View Area (Hidden by default) -->
             <div class="ol-day-view" id="week-view-container" style="display: none; flex-direction: column;">
-                <div style="display: flex; border-bottom: 1px solid var(--ol-border); margin-left: 60px;" id="week-header">
+                <div style="display: flex; border-bottom: 1px solid var(--ol-border); margin-left: 60px;"
+                    id="week-header">
                     <!-- Days -->
                 </div>
                 <div class="ol-time-grid" id="week-time-grid" style="display: flex;">
@@ -865,7 +971,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <!-- Month View Area (Hidden by default) -->
             <div class="ol-day-view" id="month-view-container" style="display: none; flex-direction: column;">
                 <div style="display: flex; border-bottom: 1px solid var(--ol-border);" id="month-header">
@@ -875,7 +981,7 @@
                     <!-- Month Calendar Grid -->
                 </div>
             </div>
-            
+
         </div>
     </div>
 </div>
@@ -896,28 +1002,35 @@
 <div class="ol-bottom-sheet mobile-only" id="standbyBottomSheet">
     <div class="ol-bottom-sheet-header">
         <span>Meus Jogos</span>
-        <i class="fas fa-times" style="font-size: 1.2rem; cursor: pointer; color: var(--ol-text-muted);" onclick="toggleStandbyBottomSheet()"></i>
+        <i class="fas fa-times" style="font-size: 1.2rem; cursor: pointer; color: var(--ol-text-muted);"
+            onclick="toggleStandbyBottomSheet()"></i>
     </div>
     <div class="ol-bottom-sheet-content">
         <div class="ol-standby-section">
-            <div class="ol-standby-title" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;" onclick="toggleMobileStandbyList()">
+            <div class="ol-standby-title"
+                style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;"
+                onclick="toggleMobileStandbyList()">
                 <span style="font-size: 1.05rem;">Aguardando Agendamento</span>
                 <i id="mobile-standby-list-icon" class="fas fa-chevron-up" style="font-size: 0.8rem;"></i>
             </div>
             <div id="mobile-standby-list">
                 {% for sm in standby_matches %}
-                <div class="ol-standby-item" onclick="selectStandbyMatch('{{ sm.id }}', '{{ sm.title|escapejs }}', {{ sm.allow_player_scheduling|yesno:'true,false' }}); toggleStandbyBottomSheet();">
+                <div class="ol-standby-item"
+                    onclick="selectStandbyMatch('{{ sm.id }}', '{{ sm.title|escapejs }}', {{ sm.allow_player_scheduling|yesno:'true,false' }}); toggleStandbyBottomSheet();">
                     <strong>{{ sm.title }}</strong><br>
                     <span style="color: var(--ol-text-muted);">{{ sm.tournament }} - Rodada {{ sm.round }} {% if sm.club_name %}({{ sm.club_name }}){% endif %} {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}</span>
                 </div>
                 {% empty %}
-                <p style="font-size: 0.9rem; color: var(--ol-text-muted); text-align: center; margin-top: 20px;">Nenhum jogo pendente.</p>
+                <p style="font-size: 0.9rem; color: var(--ol-text-muted); text-align: center; margin-top: 20px;">Nenhum
+                    jogo pendente.</p>
                 {% endfor %}
             </div>
         </div>
 
         <div class="ol-standby-section" style="margin-top: 20px;">
-            <div class="ol-standby-title" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;" onclick="toggleMobileAllMyMatchesList()">
+            <div class="ol-standby-title"
+                style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;"
+                onclick="toggleMobileAllMyMatchesList()">
                 <span style="font-size: 1.05rem;">Todos os meus jogos</span>
                 <i id="mobile-all-my-matches-icon" class="fas fa-chevron-down" style="font-size: 0.8rem;"></i>
             </div>
@@ -929,22 +1042,29 @@
 </div>
 
 <!-- Novo Modal Estilo Outlook -->
-<div id="scheduleModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-    <div class="ol-modal-content" style="background: #1e1e1e; border: 1px solid #333; border-radius: 6px; width: 850px; height: 550px; color: white; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-        
+<div id="scheduleModal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+    <div class="ol-modal-content"
+        style="background: #1e1e1e; border: 1px solid #333; border-radius: 6px; width: 850px; height: 550px; color: white; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+
         <!-- Desktop Toolbar -->
         <div class="desktop-only">
-            <div style="display: flex; align-items: center; padding: 10px 15px; border-bottom: 1px solid #333; gap: 15px;">
-                <button id="modal-save-btn" type="button" onclick="submitScheduleForm()" style="background: #0f6cbd; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <div
+                style="display: flex; align-items: center; padding: 10px 15px; border-bottom: 1px solid #333; gap: 15px;">
+                <button id="modal-save-btn" type="button" onclick="submitScheduleForm()"
+                    style="background: #0f6cbd; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
                     <i class="far fa-save"></i> <span id="modal-save-btn-text">Salvar</span>
                 </button>
-                <button id="modal-accept-btn" type="button" onclick="submitAcceptSchedule()" style="background: #10b981; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
+                <button id="modal-accept-btn" type="button" onclick="submitAcceptSchedule()"
+                    style="background: #10b981; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
                     <i class="fas fa-check"></i> Aceitar
                 </button>
-                <button id="modal-delete-btn" type="button" onclick="submitDeleteSchedule()" style="background: #d13438; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
+                <button id="modal-delete-btn" type="button" onclick="submitDeleteSchedule()"
+                    style="background: #d13438; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
                     <i class="far fa-trash-alt"></i> Excluir
                 </button>
-                <button id="modal-result-btn" type="button" style="background: #eab308; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
+                <button id="modal-result-btn" type="button"
+                    style="background: #eab308; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
                     <i class="fas fa-trophy"></i> Lançar Resultado
                 </button>
                 <form method="post" style="display: none;" id="acceptResultForm">
@@ -952,131 +1072,293 @@
                     <input type="hidden" name="match_id" id="accept-result-match-id">
                     <input type="hidden" name="accept_result" value="1">
                 </form>
-                <button id="modal-accept-result-btn" type="button" onclick="document.getElementById('acceptResultForm').submit()" style="background: #10b981; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
+                <button id="modal-accept-result-btn" type="button"
+                    onclick="document.getElementById('acceptResultForm').submit()"
+                    style="background: #10b981; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
                     <i class="fas fa-check"></i> Aceitar Resultado
                 </button>
-                <button id="modal-decline-result-btn" type="button" style="background: #d13438; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
+                <button id="modal-decline-result-btn" type="button"
+                    style="background: #d13438; border: none; color: white; padding: 6px 15px; border-radius: 4px; font-weight: 600; cursor: pointer; display: none; align-items: center; gap: 6px;">
                     <i class="fas fa-times"></i> Recusar Resultado
                 </button>
-                <button type="button" onclick="document.getElementById('scheduleModal').style.display='none'" style="background: none; border: none; color: #ccc; cursor: pointer;">Descartar</button>
+                <button type="button" onclick="document.getElementById('scheduleModal').style.display='none'"
+                    style="background: none; border: none; color: #ccc; cursor: pointer;">Descartar</button>
                 <div style="flex: 1;"></div>
-                <i class="fas fa-times" style="cursor: pointer; color: #ccc;" onclick="document.getElementById('scheduleModal').style.display='none'"></i>
+                <i class="fas fa-times" style="cursor: pointer; color: #ccc;"
+                    onclick="document.getElementById('scheduleModal').style.display='none'"></i>
             </div>
         </div>
 
         <!-- Mobile Toolbar -->
-        <div class="mobile-only-flex" style="align-items: center; padding: 15px; border-bottom: 1px solid #333; justify-content: space-between;">
-            <i class="fas fa-times" style="font-size: 1.5rem; color: white; cursor: pointer;" onclick="document.getElementById('scheduleModal').style.display='none'"></i>
+        <div class="mobile-only-flex"
+            style="align-items: center; padding: 15px; border-bottom: 1px solid #333; justify-content: space-between;">
+            <i class="fas fa-times" style="font-size: 1.5rem; color: white; cursor: pointer;"
+                onclick="document.getElementById('scheduleModal').style.display='none'"></i>
             <div style="display: flex; flex-direction: column; align-items: center;">
-                <div style="font-size: 1.1rem; font-weight: bold; color: white;" id="mobile-modal-title">Novo Evento</div>
+                <div style="font-size: 1.1rem; font-weight: bold; color: white;" id="mobile-modal-title">Novo Evento
+                </div>
                 <div style="font-size: 0.75rem; color: #888;">AllCourts365</div>
             </div>
-            <i class="fas fa-check" id="mobile-modal-save-icon" style="font-size: 1.5rem; color: white; cursor: pointer;" onclick="submitScheduleForm()"></i>
+            <i class="fas fa-check" id="mobile-modal-save-icon"
+                style="font-size: 1.5rem; color: white; cursor: pointer;" onclick="submitScheduleForm()"></i>
         </div>
-        
+
         <!-- Modal Body: Split Pane -->
         <div style="display: flex; flex: 1; overflow: hidden;">
-            
+
             <!-- Left Side: Form -->
             <div class="ol-modal-left" style="flex: 1; padding: 20px; overflow-y: auto;">
                 <form id="scheduleForm" method="post" action="{% url 'athlete_calendar' %}">
                     {% csrf_token %}
-                    <input type="hidden" name="schedule_match" value="1">
-                    
-                    <div id="modal-accept-helper" style="display: none; background: rgba(16,185,129,0.15); border-left: 4px solid #10b981; padding: 10px; margin-bottom: 15px; border-radius: 4px; font-size: 0.9rem; color: #a7f3d0;">
-                        Você pode clicar em <strong>Aceitar</strong> para confirmar este horário, ou escolher um novo horário e clicar em <strong>Salvar Alteração</strong> para fazer uma contra-proposta.
+                    <input type="hidden" name="schedule_match" id="modal-schedule-match-flag" value="1">
+                    <input type="hidden" name="create_calendar_friendly" id="modal-create-friendly-flag" value="1"
+                        disabled>
+                    <input type="hidden" name="friendly_club_id" id="modal-friendly-club-id" value="">
+                    <input type="hidden" name="friendly_department_id" id="modal-friendly-dept-id" value="">
+                    <input type="hidden" name="friendly_mode" id="modal-friendly-mode-input" value="simples">
+
+                    <div id="modal-accept-helper"
+                        style="display: none; background: rgba(16,185,129,0.15); border-left: 4px solid #10b981; padding: 10px; margin-bottom: 15px; border-radius: 4px; font-size: 0.9rem; color: #a7f3d0;">
+                        Você pode clicar em <strong>Aceitar</strong> para confirmar este horário, ou escolher um novo
+                        horário e clicar em <strong>Salvar Alteração</strong> para fazer uma contra-proposta.
                     </div>
-                    
-                    <div id="modal-edit-helper" style="display: none; background: rgba(15,108,189,0.15); border-left: 4px solid #0f6cbd; padding: 10px; margin-bottom: 15px; border-radius: 4px; font-size: 0.9rem; color: #93c5fd;">
-                        Ao alterar os dados e salvar, o agendamento atual será cancelado e uma <strong>nova proposta</strong> será enviada para o seu adversário.
+
+                    <div id="modal-edit-helper"
+                        style="display: none; background: rgba(15,108,189,0.15); border-left: 4px solid #0f6cbd; padding: 10px; margin-bottom: 15px; border-radius: 4px; font-size: 0.9rem; color: #93c5fd;">
+                        Ao alterar os dados e salvar, o agendamento atual será cancelado e uma <strong>nova
+                            proposta</strong> será enviada para o seu adversário.
                     </div>
-                    
-                    <!-- Adicionar Jogo -->
-                    <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
-                        <i class="fas fa-trophy" style="width: 30px; text-align: center; color: #888;"></i>
-                        <select name="match_id" id="modal-match-id" onchange="onMatchSelected()" required style="flex: 1; background: transparent; border: none; color: white; font-size: 1.2rem; outline: none;">
-                            <option value="" style="background: #1e1e1e; color: #888;">Adicionar jogo (Rodada Atual)</option>
-                            {% for sm in standby_matches %}
-                            <option value="{{ sm.id }}" 
-                                    data-adversary="{{ sm.adversary }}" 
-                                    data-duration="{{ sm.duration }}" 
-                                    data-club="{{ sm.club_id }}" 
-                                    data-allow-scheduling="{{ sm.allow_player_scheduling|yesno:'true,false' }}" 
+
+                    {% if calendar_friendly_contexts %}
+                    <!-- Seletor de Tipo de Agendamento (Torneio / Jogo Pendente vs Novo Amistoso) -->
+                    <div id="modal-type-switcher"
+                        style="display: flex; gap: 8px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #333;">
+                        <button type="button" id="tab-mode-existing" onclick="setCalendarModalType('existing')"
+                            style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #0f6cbd; background: #0f6cbd; color: white; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                            <i class="fas fa-trophy"></i> Jogo Pendente
+                        </button>
+                        <button type="button" id="tab-mode-friendly" onclick="setCalendarModalType('friendly')"
+                            style="flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #444; background: #262626; color: #cbd5e1; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                            <i class="fas fa-handshake"></i> Novo Amistoso
+                        </button>
+                    </div>
+                    {% endif %}
+
+                    <!-- BLOCO 1: Agendar Jogo Pendente (Torneio ou Amistoso Aceito) -->
+                    <div id="modal-existing-match-fields">
+                        <!-- Adicionar Jogo -->
+                        <div
+                            style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="fas fa-trophy" style="width: 30px; text-align: center; color: #888;"></i>
+                            <select name="match_id" id="modal-match-id" onchange="onMatchSelected()" required
+                                style="flex: 1; background: transparent; border: none; color: white; font-size: 1.08rem; outline: none;">
+                                <option value="" style="background: #1e1e1e; color: #888;">Selecionar jogo pendente
+                                    (Torneio / Amistoso)</option>
+                                {% for sm in standby_matches %}
+                                <option value="{{ sm.id }}" data-adversary="{{ sm.adversary }}"
+                                    data-duration="{{ sm.duration }}" data-club="{{ sm.club_id }}"
+                                    data-dept="{{ sm.department_id|default:'' }}"
+                                    data-allow-scheduling="{{ sm.allow_player_scheduling|yesno:'true,false' }}"
                                     style="background: #1e1e1e; color: {% if sm.allow_player_scheduling %}white{% else %}#555{% endif %};"
                                     {% if not sm.allow_player_scheduling %}disabled{% endif %}>
-                                {{ sm.title }} ({{ sm.tournament }}) {% if not sm.allow_player_scheduling %}- Apenas Admin{% endif %}
-                            </option>
-                            {% empty %}
-                            <option value="" disabled style="background: #1e1e1e; color: #888;">Nenhum jogo da rodada atual disponível</option>
-                            {% endfor %}
-                        </select>
+                                    {{ sm.title }} ({{ sm.tournament }}) {% if not sm.allow_player_scheduling %}- Apenas
+                                    Admin{% endif %}
+                                </option>
+                                {% empty %}
+                                <option value="" disabled style="background: #1e1e1e; color: #888;">Nenhum jogo pendente
+                                    disponível</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Adversário -->
+                        <div
+                            style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="far fa-user" style="width: 30px; text-align: center; color: #888;"></i>
+                            <input type="text" id="modal-adversary" readonly placeholder="Adversário"
+                                style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
+                        </div>
                     </div>
-                    
-                    <!-- Adversário -->
-                    <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
-                        <i class="far fa-user" style="width: 30px; text-align: center; color: #888;"></i>
-                        <input type="text" id="modal-adversary" readonly placeholder="Adversário" style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
+
+                    <!-- BLOCO 2: Criar Novo Amistoso direto pelo Calendário (Simples / Duplas / Equipes) -->
+                    <div id="modal-new-friendly-fields" style="display: none;">
+                        <!-- Clube / Esporte -->
+                        <div
+                            style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="fas fa-running" style="width: 24px; text-align: center; color: #60a5fa;"></i>
+                            <label for="modal-friendly-ctx"
+                                style="font-size: 0.78rem; color: #94a3b8; white-space: nowrap; font-weight: 600;">Esporte:</label>
+                            <select id="modal-friendly-ctx" onchange="onFriendlyContextChanged()"
+                                style="flex: 1; background: #262626; border: 1px solid #4b5563; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; font-weight: 600; outline: none; cursor: pointer;">
+                                {% for ctx in calendar_friendly_contexts %}
+                                <option value="{{ ctx.key }}" style="background: #1e1e1e; color: white;">{{ ctx.label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Modalidade (Simples / Duplas / Equipes) -->
+                        <div id="modal-friendly-modality-row"
+                            style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px; flex-wrap: wrap;">
+                            <i class="fas fa-users" style="width: 24px; text-align: center; color: #888;"></i>
+                            <button type="button" id="modal-fmode-simples" onclick="setFriendlySubMode('simples')"
+                                style="padding: 5px 12px; border-radius: 999px; border: 1px solid #0f6cbd; background: #0f6cbd; color: white; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Simples
+                                (Individual)</button>
+                            <button type="button" id="modal-fmode-team" onclick="setFriendlySubMode('team')"
+                                style="padding: 5px 12px; border-radius: 999px; border: 1px solid #444; background: #262626; color: #cbd5e1; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Duplas
+                                / Equipes</button>
+                        </div>
+
+                        <!-- Simples: Atleta Adversário -->
+                        <div id="modal-friendly-simples-box"
+                            style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                            <i class="far fa-user" style="width: 24px; text-align: center; color: #888;"></i>
+                            <select name="friendly_player_b_id" id="modal-friendly-player-b" onchange="syncFromInputs()"
+                                style="flex: 1; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; outline: none; cursor: pointer;">
+                                <option value="" style="background: #1e1e1e;">Selecione o atleta adversário...</option>
+                            </select>
+                        </div>
+
+                        <!-- Duplas / Equipes: Sua Equipe + Adversário -->
+                        <div id="modal-friendly-team-box" style="display: none;">
+                            <div id="modal-friendly-no-team-hint"
+                                style="display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.82rem; color: #fde68a;">
+                                <div id="modal-friendly-no-team-text" style="margin-bottom: 6px;">Você ainda não possui
+                                    dupla/equipe como capitão neste esporte.</div>
+                                <a id="modal-friendly-my-teams-link" href="#"
+                                    style="display: inline-flex; align-items: center; gap: 6px; background: #0f6cbd; color: white; text-decoration: none; padding: 4px 10px; border-radius: 4px; font-weight: 600; font-size: 0.78rem;">
+                                    <i class="fas fa-users-cog"></i> Criar / Gerenciar em Meus Times
+                                </a>
+                            </div>
+                            <div id="modal-friendly-team-selects">
+                                <div
+                                    style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; border-bottom: 1px solid #333; padding-bottom: 9px;">
+                                    <i class="fas fa-shield-alt"
+                                        style="width: 24px; text-align: center; color: #60a5fa;"></i>
+                                    <select name="friendly_team_a_id" id="modal-friendly-team-a"
+                                        onchange="filterModalFriendlyTeamB()"
+                                        style="flex: 1; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; outline: none; cursor: pointer;">
+                                        <option value="" style="background: #1e1e1e;">Sua Equipe / Dupla...</option>
+                                    </select>
+                                </div>
+                                <div
+                                    style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 9px;">
+                                    <i class="fas fa-user-friends"
+                                        style="width: 24px; text-align: center; color: #888;"></i>
+                                    <select name="friendly_team_b_id" id="modal-friendly-team-b"
+                                        onchange="syncFromInputs()"
+                                        style="flex: 1; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 10px; color: white; font-size: 0.92rem; outline: none; cursor: pointer;">
+                                        <option value="" style="background: #1e1e1e;">Selecione o adversário...</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tipo de Placar + Formato de Sets -->
+                        <div
+                            style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px; flex-wrap: wrap;">
+                            <i class="fas fa-sliders-h" style="width: 24px; text-align: center; color: #888;"></i>
+                            <select name="friendly_scoring_system" id="modal-friendly-scoring"
+                                onchange="syncModalFriendlySetFormat()"
+                                style="flex: 1; min-width: 145px; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 8px; color: white; font-size: 0.88rem; outline: none; cursor: pointer;">
+                                <option value="sets_games" style="background: #1e1e1e;">Sets com Games</option>
+                                <option value="sets_points" style="background: #1e1e1e;">Sets por Pontos</option>
+                                <option value="direct_score" style="background: #1e1e1e;">Placar Direto (Gols/Pontos)
+                                </option>
+                            </select>
+                            <select name="friendly_set_format" id="modal-friendly-set-format"
+                                style="flex: 1; min-width: 165px; background: #262626; border: 1px solid #3f3f46; border-radius: 6px; padding: 6px 8px; color: #93c5fd; font-size: 0.85rem; outline: none; cursor: pointer;">
+                                {% for group_label, group_opts in set_format_groups %}
+                                <optgroup label="{{ group_label }}" style="background: #1e1e1e; color: #94a3b8;">
+                                    {% for code, label in group_opts %}
+                                    <option value="{{ code }}" style="background: #1e1e1e; color: white;"{% if code == '3_super' %} selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                                {% endfor %}
+                            </select>
+                        </div>
                     </div>
-                    
+
                     <!-- Data/Hora -->
-                    <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; gap: 10px;">
+                    <div
+                        style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; gap: 10px;">
                         <i class="far fa-clock" style="width: 20px; text-align: center; color: #888;"></i>
-                        <input type="date" name="date" id="modal-date" oninput="syncFromInputs()" required style="background: transparent; border: none; color: white; outline: none; font-family: inherit;">
-                        <input type="time" name="time" id="modal-time" oninput="onStartTimeChanged()" required style="background: transparent; border: none; color: white; outline: none; font-family: inherit;">
+                        <input type="date" name="date" id="modal-date" oninput="syncFromInputs()" required
+                            style="background: transparent; border: none; color: white; outline: none; font-family: inherit;">
+                        <input type="time" name="time" id="modal-time" oninput="onStartTimeChanged()" required
+                            style="background: transparent; border: none; color: white; outline: none; font-family: inherit;">
                         <span style="color: #888;">—</span>
-                        <input type="time" name="end_time" id="modal-time-end" oninput="syncFromInputs()" required style="background: transparent; border: none; color: white; outline: none; font-family: inherit;">
+                        <input type="time" name="end_time" id="modal-time-end" oninput="syncFromInputs()" required
+                            style="background: transparent; border: none; color: white; outline: none; font-family: inherit;">
                     </div>
-                    
+
                     <!-- Local -->
-                    <div style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+                    <div
+                        style="display: flex; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;">
                         <i class="fas fa-map-marker-alt" style="width: 30px; text-align: center; color: #888;"></i>
-                        <select name="court" id="modal-court" onchange="syncFromInputs()" required style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
+                        <select name="court" id="modal-court" onchange="syncFromInputs()" required
+                            style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none;">
                             <option value="" style="background: #1e1e1e;">Procurar um local</option>
                             {% for court in courts %}
-                            <option value="{{ court.id }}" data-club="{{ court.club_id }}" style="background: #1e1e1e; color: white;">
-                                {{ court.name }} ({{ court.club.name }})
+                            <option value="{{ court.id }}" data-club="{{ court.club_id }}"
+                                data-dept="{{ court.department_id|default:'' }}"
+                                data-friendly="{{ court.is_friendly_court|yesno:'true,false' }}"
+                                data-ranking="{{ court.is_ranking_court|yesno:'true,false' }}"
+                                style="background: #1e1e1e; color: white;">
+                                {{ court.name }} ({{ court.club.name }}{% if court.department %} — {{ court.department.name }}{% endif %})
                             </option>
                             {% endfor %}
                         </select>
                     </div>
-                    
+
                     <!-- Descrição -->
                     <div style="display: flex; align-items: flex-start; margin-bottom: 15px;">
-                        <i class="fas fa-align-left" style="width: 30px; text-align: center; color: #888; margin-top: 5px;"></i>
-                        <textarea placeholder="Adicione uma descrição..." style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none; resize: none; height: 100px; font-family: inherit;"></textarea>
+                        <i class="fas fa-align-left"
+                            style="width: 30px; text-align: center; color: #888; margin-top: 5px;"></i>
+                        <textarea placeholder="Adicione uma descrição..."
+                            style="flex: 1; background: transparent; border: none; color: white; font-size: 0.95rem; outline: none; resize: none; height: 100px; font-family: inherit;"></textarea>
                     </div>
 
                     <!-- Mobile Bottom Buttons -->
-                    <div class="mobile-only-flex" style="flex-direction: column; gap: 10px; margin-top: 20px; padding-bottom: 40px;">
-                        <button id="mobile-bottom-accept-btn" type="button" onclick="submitAcceptSchedule()" style="background: #10b981; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
+                    <div class="mobile-only-flex"
+                        style="flex-direction: column; gap: 10px; margin-top: 20px; padding-bottom: 40px;">
+                        <button id="mobile-bottom-accept-btn" type="button" onclick="submitAcceptSchedule()"
+                            style="background: #10b981; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
                             <i class="fas fa-check"></i> Aceitar Agendamento
                         </button>
-                        <button id="mobile-bottom-delete-btn" type="button" onclick="submitDeleteSchedule()" style="background: #d13438; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
+                        <button id="mobile-bottom-delete-btn" type="button" onclick="submitDeleteSchedule()"
+                            style="background: #d13438; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
                             <i class="far fa-trash-alt"></i> Excluir Evento
                         </button>
-                        <button id="mobile-bottom-result-btn" type="button" style="background: #eab308; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
+                        <button id="mobile-bottom-result-btn" type="button"
+                            style="background: #eab308; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
                             <i class="fas fa-trophy"></i> Lançar Resultado
                         </button>
-                        <button id="mobile-bottom-accept-result-btn" type="button" onclick="document.getElementById('acceptResultForm').submit()" style="background: #10b981; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
+                        <button id="mobile-bottom-accept-result-btn" type="button"
+                            onclick="document.getElementById('acceptResultForm').submit()"
+                            style="background: #10b981; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
                             <i class="fas fa-check"></i> Aceitar Resultado
                         </button>
-                        <button id="mobile-bottom-decline-result-btn" type="button" style="background: #d13438; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
+                        <button id="mobile-bottom-decline-result-btn" type="button"
+                            style="background: #d13438; border: none; color: white; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; display: none; align-items: center; justify-content: center; gap: 8px;">
                             <i class="fas fa-times"></i> Recusar Resultado
                         </button>
                     </div>
                 </form>
             </div>
-            
+
             <!-- Right Side: Mini Grid (Day View) -->
-            <div class="ol-modal-right" style="width: 280px; border-left: 1px solid #333; background: #252525; display: flex; flex-direction: column;">
-                <div style="padding: 10px 15px; border-bottom: 1px solid #333; font-weight: 600; font-size: 0.9rem;" id="modal-right-date-title">
+            <div class="ol-modal-right"
+                style="width: 280px; border-left: 1px solid #333; background: #252525; display: flex; flex-direction: column;">
+                <div style="padding: 10px 15px; border-bottom: 1px solid #333; font-weight: 600; font-size: 0.9rem;"
+                    id="modal-right-date-title">
                     Dia Selecionado
                 </div>
                 <div style="flex: 1; overflow-y: auto; position: relative;" id="modal-mini-grid-container">
                     <div id="modal-mini-grid" style="position: relative; height: 1440px;"> <!-- 24 hours * 60px -->
                         <!-- Hours Background -->
                         <script>
-                            for(let i=0; i<24; i++) {
+                            for (let i = 0; i < 24; i++) {
                                 document.write(`<div style="height: 60px; border-bottom: 1px solid #333; box-sizing: border-box; display: flex;">
                                     <div style="width: 40px; text-align: center; color: #888; font-size: 0.75rem; padding-top: 5px;">${i}</div>
                                     <div style="flex: 1; border-left: 1px solid #333;">
@@ -1085,36 +1367,106 @@
                                 </div>`);
                             }
                         </script>
-                        
+
                         <!-- Draggable Event Block -->
-                        <div id="modal-drag-block" style="position: absolute; left: 41px; right: 10px; background: #60a5fa; opacity: 0.9; border-radius: 4px; cursor: move; display: none; padding: 2px 5px; font-size: 0.75rem; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.3); box-sizing: border-box; overflow: hidden; transition: box-shadow 0.2s;">
+                        <div id="modal-drag-block"
+                            style="position: absolute; left: 41px; right: 10px; background: #60a5fa; opacity: 0.9; border-radius: 4px; cursor: move; display: none; padding: 2px 5px; font-size: 0.75rem; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.3); box-sizing: border-box; overflow: hidden; transition: box-shadow 0.2s;">
                             <span id="modal-drag-time-label"></span>
                         </div>
                     </div>
                 </div>
             </div>
-            
+
         </div>
     </div>
 </div>
 
 <script>
 
-    const matchesJson = {{ matches_json|safe }};
-    const allMatchesJson = {{ all_matches_json|safe }};
-    const standbyMatchesJson = {{ standby_matches_json|safe }};
-    const futureMatchesJson = {{ future_matches_json|safe }};
-    const clubsHours = {{ clubs_hours_json|safe }};
+    const matchesJson = {{ matches_json| safe }};
+    const allMatchesJson = {{ all_matches_json| safe }};
+    const standbyMatchesJson = {{ standby_matches_json| safe }};
+    const futureMatchesJson = {{ future_matches_json| safe }};
+    const clubsHours = {{ clubs_hours_json| safe }};
+    const defaultHighlightColor = "{{ default_highlight_color|default:'#3b82f6' }}";
     const activeClubIdStr = "{{ linked_club.id|default_if_none:'' }}";
+    const calendarFriendlyContexts = {{ calendar_friendly_contexts_json| safe }};
+    let currentCalendarModalType = 'existing'; // 'existing' | 'friendly'
+
+    function parseHexRgb(hexStr) {
+        if (!hexStr || typeof hexStr !== 'string') return null;
+        let h = hexStr.trim().replace(/^#/, '');
+        if (h.length === 3) {
+            h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        }
+        if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+        return {
+            r: parseInt(h.slice(0, 2), 16),
+            g: parseInt(h.slice(2, 4), 16),
+            b: parseInt(h.slice(4, 6), 16),
+            hex: '#' + h,
+        };
+    }
+
+    function getEventVisualStyle(ev) {
+        // Jogos ainda não confirmados: estilo Outlook Dark em vermelho profundo + barra viva + texto branco nítido
+        if (ev && ev.status === 'aguardando_adversario') {
+            return {
+                bg: (ev.is_mine) ? '#7a1920' : '#5e1419',
+                borderLeft: '4px solid #ef4444',
+                color: '#ffffff',
+                borderColor: 'rgba(248, 113, 113, 0.55)',
+            };
+        }
+
+        // Estilo Outlook / Google Calendar Dark:
+        // Barra lateral e borda na Cor de Destaque viva do clube + fundo no tom profundo da cor + texto branco puro (contraste AAA)
+        const rawHex = (ev && ev.highlight_color)
+            || (ev && ev.club_id && clubsHours[ev.club_id] && clubsHours[ev.club_id].highlight_color)
+            || defaultHighlightColor
+            || '#3b82f6';
+        const rgb = parseHexRgb(rawHex) || { r: 59, g: 130, b: 246, hex: '#3b82f6' };
+        const rawLum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+
+        // Ajusta a mistura com base escura (#0b1120) conforme o brilho da cor do clube
+        // para garantir que texto branco (#ffffff) tenha contraste altíssimo com qualquer cor (amarelo, azul, verde, etc.)
+        let mix;
+        if (rawLum > 0.65) {
+            mix = (ev && ev.is_mine) ? 0.30 : 0.22;
+        } else if (rawLum > 0.30) {
+            mix = (ev && ev.is_mine) ? 0.44 : 0.32;
+        } else {
+            mix = (ev && ev.is_mine) ? 0.68 : 0.50;
+        }
+        const bgR = Math.round(rgb.r * mix + 11 * (1 - mix));
+        const bgG = Math.round(rgb.g * mix + 17 * (1 - mix));
+        const bgB = Math.round(rgb.b * mix + 32 * (1 - mix));
+
+        return {
+            bg: `rgb(${bgR}, ${bgG}, ${bgB})`,
+            borderLeft: `4px solid ${rgb.hex}`,
+            color: '#ffffff',
+            borderColor: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(ev && ev.is_mine) ? 0.65 : 0.45})`,
+        };
+    }
+
+    function applyEventVisualStyle(el, ev) {
+        if (!el) return;
+        const st = getEventVisualStyle(ev);
+        el.style.backgroundColor = st.bg;
+        el.style.borderColor = st.borderColor;
+        el.style.borderLeft = st.borderLeft;
+        el.style.color = st.color;
+    }
 
     function validateOpeningHours(dateStr, timeStr, clubId, endTimeStr = null) {
         if (!dateStr || !timeStr || !clubId) return { valid: true };
         const club = clubsHours[clubId];
         if (!club) return { valid: true };
-        
+
         const d = new Date(dateStr + 'T00:00:00');
         const day = d.getDay(); // 0=Sunday, 6=Saturday
-        
+
         let openTime, closeTime;
         if (day === 0) {
             openTime = club.sunday_open; closeTime = club.sunday_close;
@@ -1123,24 +1475,24 @@
         } else {
             openTime = club.weekday_open; closeTime = club.weekday_close;
         }
-        
+
         if (!openTime || !closeTime) return { valid: false, reason: "closed" };
-        
+
         const timePx = timeToPx(timeStr);
         const openPx = timeToPx(openTime);
         const closePx = timeToPx(closeTime);
-        
+
         if (timePx < openPx || timePx >= closePx) {
             return { valid: false, reason: "start_time" };
         }
-        
+
         if (endTimeStr) {
             const endPx = timeToPx(endTimeStr);
             if (endPx > closePx) {
                 return { valid: false, reason: "end_time", closeTime: closeTime };
             }
         }
-        
+
         return { valid: true };
     }
 
@@ -1149,33 +1501,42 @@
         const timeStr = document.getElementById('modal-time').value;
         const endTimeStr = document.getElementById('modal-time-end').value;
         const matchSel = document.getElementById('modal-match-id');
-        
+
         if (!dateStr || !timeStr) return true;
-        
+
         // Validação de horário no passado
         const selectedDate = new Date(`${dateStr}T${timeStr}:00`);
         const now = new Date();
-        
+
         let isEditingAcceptedPendingMatch = false;
-        if (matchSel && matchSel.value) {
+        if (currentCalendarModalType !== 'friendly' && matchSel && matchSel.value) {
             const matchId = matchSel.value;
             const match = allMatchesJson.find(m => m.id == matchId) || matchesJson.find(m => m.id == matchId);
             if (match && match.status === 'agendado' && match.match_status === 'pending') {
                 isEditingAcceptedPendingMatch = true;
             }
         }
-        
+
         if (selectedDate < now && !isEditingAcceptedPendingMatch) {
             alert(`Não é possível agendar um jogo em um horário no passado.`);
             return false;
         }
-        
+
         let clubId = activeClubIdStr; // default to active club if none selected
-        if (matchSel && matchSel.selectedIndex > 0) {
+        if (currentCalendarModalType === 'friendly') {
+            const fClub = document.getElementById('modal-friendly-club-id');
+            if (fClub && fClub.value) clubId = fClub.value;
+        } else if (matchSel && matchSel.selectedIndex > 0) {
             const optClub = matchSel.options[matchSel.selectedIndex].getAttribute('data-club');
             if (optClub) clubId = optClub;
+        } else {
+            const courtSel = document.getElementById('modal-court');
+            if (courtSel && courtSel.selectedIndex > 0) {
+                const cClub = courtSel.options[courtSel.selectedIndex].getAttribute('data-club');
+                if (cClub) clubId = cClub;
+            }
         }
-        
+
         const validation = validateOpeningHours(dateStr, timeStr, clubId, endTimeStr);
         if (validation && !validation.valid) {
             if (validation.reason === "start_time") {
@@ -1206,32 +1567,32 @@
     function initDragLogic() {
         dragBlock = document.getElementById('modal-drag-block');
         gridContainer = document.getElementById('modal-mini-grid');
-        
-        dragBlock.addEventListener('mousedown', function(e) {
+
+        dragBlock.addEventListener('mousedown', function (e) {
             isDragging = true;
             dragStartY = e.clientY;
             initialTop = parseInt(dragBlock.style.top || 0);
             dragBlock.style.boxShadow = '0 5px 15px rgba(0,0,0,0.5)';
             e.preventDefault();
         });
-        
-        document.addEventListener('mousemove', function(e) {
+
+        document.addEventListener('mousemove', function (e) {
             if (!isDragging) return;
             const deltaY = e.clientY - dragStartY;
             let newTop = initialTop + deltaY;
-            
+
             // Snap to 15 mins (15px) for smoother dragging than 30
             newTop = Math.round(newTop / 15) * 15;
-            
+
             if (newTop < 0) newTop = 0;
             const maxTop = 1440 - parseInt(dragBlock.style.height || 0);
             if (newTop > maxTop) newTop = maxTop;
-            
+
             dragBlock.style.top = newTop + 'px';
             syncToInputs(); // Update inputs as we drag
         });
-        
-        document.addEventListener('mouseup', function(e) {
+
+        document.addEventListener('mouseup', function (e) {
             if (isDragging) {
                 isDragging = false;
                 dragBlock.style.boxShadow = '0 2px 5px rgba(0,0,0,0.3)';
@@ -1241,63 +1602,45 @@
     }
 
     function timeToPx(timeStr) {
-        if(!timeStr) return 0;
+        if (!timeStr) return 0;
         const parts = timeStr.split(':');
         return (parseInt(parts[0]) * 60) + parseInt(parts[1]);
     }
-    
+
     function pxToTime(px) {
         let totalMins = px;
         let h = Math.floor(totalMins / 60);
         let m = totalMins % 60;
-        return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
+        return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
     }
 
     function renderModalMiniGrid() {
         const dateVal = document.getElementById('modal-date').value;
         const courtVal = document.getElementById('modal-court').value;
         const grid = document.getElementById('modal-mini-grid');
-        
+
         // Remove existing old events
         document.querySelectorAll('.modal-event').forEach(el => el.remove());
-        
+
         if (!dateVal) return;
-        
+
         allMatchesJson.forEach(ev => {
             if (!ev.start || !dateVal) return;
             // Compare using local date
             const evDate0 = new Date(ev.start);
-            const evLocalDate0 = `${evDate0.getFullYear()}-${String(evDate0.getMonth()+1).padStart(2,'0')}-${String(evDate0.getDate()).padStart(2,'0')}`;
+            const evLocalDate0 = `${evDate0.getFullYear()}-${String(evDate0.getMonth() + 1).padStart(2, '0')}-${String(evDate0.getDate()).padStart(2, '0')}`;
             if (evLocalDate0 !== dateVal) return;
             // Show all events, but we could optionally filter by court if desired
             if (courtVal && ev.court_id && ev.court_id != courtVal) return;
-            
-            const currentEditingMatchId = document.getElementById('modal-match-id').value;
+
+            const currentEditingMatchId = (currentCalendarModalType === 'friendly') ? '' : document.getElementById('modal-match-id').value;
             if (currentEditingMatchId && ev.id == currentEditingMatchId) return;
-            
+
             const evDate = new Date(ev.start);
             const top = (evDate.getHours() * 60) + evDate.getMinutes();
             const height = ev.duration || 90;
-            
-            let bg = '#4b5563'; // Occupied gray
-            let borderLeft = '4px solid #374151';
-            let color = 'white';
-            
-            if (ev.status === 'aguardando_adversario') {
-                bg = 'rgba(220, 38, 38, 0.4)';
-                borderLeft = '4px solid #dc2626';
-            } else if (ev.status === 'agendado') {
-                bg = 'rgba(34, 197, 94, 0.4)';
-                borderLeft = '4px solid #16a34a';
-                color = '#064e3b';
-            } else if (ev.status === 'unagendado') {
-                bg = 'rgba(56, 189, 248, 0.4)';
-                borderLeft = '4px solid #0284c7';
-            } else if (ev.is_completed) {
-                bg = 'rgba(34, 197, 94, 0.4)';
-                borderLeft = '4px solid #16a34a';
-            }
-            
+
+            const evStyle = getEventVisualStyle(ev);
             const evDiv = document.createElement('div');
             evDiv.className = 'modal-event';
             evDiv.style.position = 'absolute';
@@ -1305,19 +1648,20 @@
             evDiv.style.right = '10px';
             evDiv.style.top = top + 'px';
             evDiv.style.height = height + 'px';
-            evDiv.style.backgroundColor = bg;
-            evDiv.style.borderLeft = borderLeft;
-            evDiv.style.color = color;
+            evDiv.style.backgroundColor = evStyle.bg;
+            evDiv.style.border = `1px solid ${evStyle.borderColor}`;
+            evDiv.style.borderLeft = evStyle.borderLeft;
+            evDiv.style.color = evStyle.color;
             evDiv.style.borderRadius = '0px';
             evDiv.style.padding = '2px 5px';
             evDiv.style.fontSize = '0.7rem';
             evDiv.style.overflow = 'hidden';
             evDiv.style.boxSizing = 'border-box';
-            
+
             const startStr = `${evDate.getHours().toString().padStart(2, '0')}:${evDate.getMinutes().toString().padStart(2, '0')}`;
             const endMins = (evDate.getHours() * 60) + evDate.getMinutes() + height;
             const endStr = pxToTime(endMins);
-            
+
             let miniMiddleText = `${startStr} às ${endStr}`;
             if (ev.is_completed) {
                 miniMiddleText = `REALIZADO ${ev.date_str_br} das ${startStr} às ${endStr}`;
@@ -1337,42 +1681,46 @@
         const start = document.getElementById('modal-time').value;
         const end = document.getElementById('modal-time-end').value;
         const dateVal = document.getElementById('modal-date').value;
-        
+
         if (dateVal) {
             const d = new Date(dateVal + 'T00:00:00');
             const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
             const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
             document.getElementById('modal-right-date-title').innerText = `${dayNames[d.getDay()]}, ${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
         }
-        
+
         renderModalMiniGrid();
 
         if (start && end && dragBlock) {
             const startPx = timeToPx(start);
             let endPx = timeToPx(end);
-            if(endPx <= startPx) endPx = startPx + 30; // minimum 30 min block if invalid
-            
+            if (endPx <= startPx) endPx = startPx + 30; // minimum 30 min block if invalid
+
             let bg = '#60a5fa'; // default blue
             let borderLeft = '';
             let color = 'white';
             let title = '';
 
-            const currentEditingMatchId = document.getElementById('modal-match-id').value;
-            if (currentEditingMatchId) {
+            const currentEditingMatchId = (currentCalendarModalType === 'friendly') ? '' : document.getElementById('modal-match-id').value;
+            if (currentCalendarModalType === 'friendly') {
+                const fMode = document.getElementById('modal-friendly-mode-input') ? document.getElementById('modal-friendly-mode-input').value : 'simples';
+                let oppLabel = '';
+                if (fMode === 'simples') {
+                    const pbSel = document.getElementById('modal-friendly-player-b');
+                    if (pbSel && pbSel.value && pbSel.selectedIndex > 0) oppLabel = ' vs ' + pbSel.options[pbSel.selectedIndex].text;
+                } else {
+                    const tbSel = document.getElementById('modal-friendly-team-b');
+                    if (tbSel && tbSel.value && tbSel.selectedIndex > 0) oppLabel = ' vs ' + tbSel.options[tbSel.selectedIndex].text;
+                }
+                title = `<strong>🤝 Novo Amistoso${oppLabel}</strong><br>`;
+            } else if (currentEditingMatchId) {
                 const match = allMatchesJson.find(m => m.id == currentEditingMatchId);
                 if (match) {
                     title = `<strong>${match.title}</strong><br>`;
-                    if (match.status === 'aguardando_adversario') {
-                        bg = 'rgba(220, 38, 38, 0.4)';
-                        borderLeft = '4px solid #dc2626';
-                    } else if (match.status === 'agendado') {
-                        bg = '#86efac';
-                        borderLeft = '4px solid #16a34a';
-                        color = '#064e3b';
-                    } else {
-                        bg = '#4b5563';
-                        borderLeft = '4px solid #374151';
-                    }
+                    const mStyle = getEventVisualStyle(match);
+                    bg = mStyle.bg;
+                    borderLeft = mStyle.borderLeft;
+                    color = mStyle.color;
                 }
             }
 
@@ -1389,10 +1737,10 @@
     function syncToInputs() {
         const topPx = parseInt(dragBlock.style.top || 0);
         const heightPx = parseInt(dragBlock.style.height || 0);
-        
+
         const start = pxToTime(topPx);
         const end = pxToTime(topPx + heightPx);
-        
+
         document.getElementById('modal-time').value = start;
         document.getElementById('modal-time-end').value = end;
         document.getElementById('modal-drag-time-label').innerText = `${start} às ${end}`;
@@ -1401,11 +1749,11 @@
     function onStartTimeChanged() {
         const sel = document.getElementById('modal-match-id');
         let duration = 90; // Default
-        if (sel && sel.selectedIndex > 0) {
+        if (currentCalendarModalType !== 'friendly' && sel && sel.selectedIndex > 0) {
             const opt = sel.options[sel.selectedIndex];
             duration = parseInt(opt.getAttribute('data-duration') || 90);
         }
-        
+
         const startTimeStr = document.getElementById('modal-time').value;
         if (startTimeStr) {
             let startMins = timeToPx(startTimeStr);
@@ -1413,14 +1761,14 @@
             if (endMins > 1440) endMins = 1440;
             document.getElementById('modal-time-end').value = pxToTime(endMins);
         }
-        
+
         syncFromInputs();
     }
 
     function onMatchSelected() {
         const sel = document.getElementById('modal-match-id');
         const opt = sel.options[sel.selectedIndex];
-        
+
         if (opt && opt.value) {
             const allowScheduling = opt.getAttribute('data-allow-scheduling') === 'true';
             if (!allowScheduling) {
@@ -1433,28 +1781,47 @@
             const adversary = opt.getAttribute('data-adversary');
             const duration = parseInt(opt.getAttribute('data-duration') || 90);
             const clubId = opt.getAttribute('data-club');
-            
+            const deptId = opt.getAttribute('data-dept') || '';
+
             document.getElementById('modal-adversary').value = adversary;
-            
+
             // Calculate end time based on start time + duration
             const startTimeStr = document.getElementById('modal-time').value;
             if (startTimeStr) {
                 let startMins = timeToPx(startTimeStr);
                 let endMins = startMins + duration;
-                if(endMins > 1440) endMins = 1440;
+                if (endMins > 1440) endMins = 1440;
                 document.getElementById('modal-time-end').value = pxToTime(endMins);
                 syncFromInputs();
             }
-            
-            // Filter Courts by club
+
+            // Filter Courts by club and department
             const courtSel = document.getElementById('modal-court');
+            let hasDeptCourts = false;
+            if (deptId) {
+                for (let i = 0; i < courtSel.options.length; i++) {
+                    const cOpt = courtSel.options[i];
+                    if (cOpt.value !== "" && cOpt.getAttribute('data-club') === clubId && (cOpt.getAttribute('data-dept') || '') === deptId) {
+                        hasDeptCourts = true;
+                        break;
+                    }
+                }
+            }
             let firstValid = null;
-            for(let i=0; i<courtSel.options.length; i++) {
+            for (let i = 0; i < courtSel.options.length; i++) {
                 const cOpt = courtSel.options[i];
-                if(cOpt.value === "") continue;
-                if(cOpt.getAttribute('data-club') === clubId) {
+                if (cOpt.value === "") continue;
+                const sameClub = (cOpt.getAttribute('data-club') === clubId);
+                const cDept = cOpt.getAttribute('data-dept') || '';
+                let deptMatches = true;
+                if (hasDeptCourts) {
+                    deptMatches = (cDept === deptId);
+                } else if (deptId) {
+                    deptMatches = (cDept === '');
+                }
+                if (sameClub && deptMatches) {
                     cOpt.style.display = 'block';
-                    if(!firstValid) firstValid = cOpt.value;
+                    if (!firstValid) firstValid = cOpt.value;
                 } else {
                     cOpt.style.display = 'none';
                 }
@@ -1467,12 +1834,234 @@
         }
     }
 
+    function filterModalCourtsForContext(clubId, deptId, friendlyOnly) {
+        const courtSel = document.getElementById('modal-court');
+        if (!courtSel) return;
+        const clubStr = String(clubId || '');
+        const deptStr = String(deptId || '');
+        let hasDeptCourts = false;
+        if (deptStr) {
+            for (let i = 0; i < courtSel.options.length; i++) {
+                const cOpt = courtSel.options[i];
+                if (!cOpt.value) continue;
+                const okFlag = !friendlyOnly || cOpt.getAttribute('data-friendly') === 'true';
+                if (okFlag && cOpt.getAttribute('data-club') === clubStr && (cOpt.getAttribute('data-dept') || '') === deptStr) {
+                    hasDeptCourts = true;
+                    break;
+                }
+            }
+        }
+        let firstValid = null;
+        for (let i = 0; i < courtSel.options.length; i++) {
+            const cOpt = courtSel.options[i];
+            if (!cOpt.value) continue;
+            const sameClub = !clubStr || (cOpt.getAttribute('data-club') === clubStr);
+            const okFlag = !friendlyOnly || cOpt.getAttribute('data-friendly') === 'true';
+            const cDept = cOpt.getAttribute('data-dept') || '';
+            let deptMatches = true;
+            if (hasDeptCourts) {
+                deptMatches = (cDept === deptStr);
+            } else if (deptStr) {
+                deptMatches = (cDept === '');
+            }
+            if (sameClub && okFlag && deptMatches) {
+                cOpt.style.display = 'block';
+                if (!firstValid) firstValid = cOpt.value;
+            } else {
+                cOpt.style.display = 'none';
+            }
+        }
+        if (firstValid) {
+            courtSel.value = firstValid;
+        } else {
+            courtSel.value = '';
+        }
+    }
+
+    function setCalendarModalType(mode) {
+        if (mode === 'friendly' && (!calendarFriendlyContexts || calendarFriendlyContexts.length === 0)) {
+            mode = 'existing';
+        }
+        currentCalendarModalType = mode;
+        const existingBox = document.getElementById('modal-existing-match-fields');
+        const friendlyBox = document.getElementById('modal-new-friendly-fields');
+        const schedFlag = document.getElementById('modal-schedule-match-flag');
+        const friendFlag = document.getElementById('modal-create-friendly-flag');
+        const matchSel = document.getElementById('modal-match-id');
+        const tabEx = document.getElementById('tab-mode-existing');
+        const tabFr = document.getElementById('tab-mode-friendly');
+
+        const isFriendly = (mode === 'friendly');
+        if (existingBox) existingBox.style.display = isFriendly ? 'none' : 'block';
+        if (friendlyBox) friendlyBox.style.display = isFriendly ? 'block' : 'none';
+        if (schedFlag) schedFlag.disabled = isFriendly;
+        if (friendFlag) friendFlag.disabled = !isFriendly;
+        if (matchSel) matchSel.required = !isFriendly;
+
+        if (tabEx && tabFr) {
+            tabEx.style.background = isFriendly ? '#262626' : '#0f6cbd';
+            tabEx.style.borderColor = isFriendly ? '#444' : '#0f6cbd';
+            tabEx.style.color = isFriendly ? '#cbd5e1' : 'white';
+            tabFr.style.background = isFriendly ? '#0f6cbd' : '#262626';
+            tabFr.style.borderColor = isFriendly ? '#0f6cbd' : '#444';
+            tabFr.style.color = isFriendly ? 'white' : '#cbd5e1';
+        }
+
+        if (isFriendly) {
+            document.getElementById('modal-save-btn-text').innerText = 'Enviar Convite';
+            onFriendlyContextChanged();
+        } else {
+            document.getElementById('modal-save-btn-text').innerText = initialEditState ? 'Salvar Alteração' : 'Salvar';
+        }
+        syncFromInputs();
+    }
+
+    function syncModalFriendlySetFormat() {
+        const sc = document.getElementById('modal-friendly-scoring');
+        const sf = document.getElementById('modal-friendly-set-format');
+        if (!sc || !sf) return;
+        const isDirect = (sc.value === 'direct_score');
+        sf.style.display = isDirect ? 'none' : 'block';
+        sf.disabled = isDirect;
+    }
+
+    function setFriendlySubMode(subMode) {
+        const ctxKey = document.getElementById('modal-friendly-ctx') ? document.getElementById('modal-friendly-ctx').value : '';
+        const ctx = (calendarFriendlyContexts || []).find(c => c.key === ctxKey);
+        if (!ctx) return;
+
+        if (subMode === 'simples' && !ctx.can_simples) subMode = 'team';
+
+        document.getElementById('modal-friendly-mode-input').value = subMode;
+        const simBox = document.getElementById('modal-friendly-simples-box');
+        const teamBox = document.getElementById('modal-friendly-team-box');
+        const noTeamHint = document.getElementById('modal-friendly-no-team-hint');
+        const teamSelects = document.getElementById('modal-friendly-team-selects');
+        const bSim = document.getElementById('modal-fmode-simples');
+        const bTeam = document.getElementById('modal-fmode-team');
+
+        const isSim = (subMode === 'simples');
+        if (simBox) simBox.style.display = isSim ? 'flex' : 'none';
+        if (teamBox) teamBox.style.display = isSim ? 'none' : 'block';
+        if (!isSim) {
+            const hasMyTeams = ctx.my_teams && ctx.my_teams.length > 0;
+            if (noTeamHint) noTeamHint.style.display = hasMyTeams ? 'none' : 'block';
+            if (teamSelects) teamSelects.style.display = hasMyTeams ? 'block' : 'none';
+        }
+        if (bSim && bTeam) {
+            bSim.style.background = isSim ? '#0f6cbd' : '#262626';
+            bSim.style.borderColor = isSim ? '#0f6cbd' : '#444';
+            bSim.style.color = isSim ? 'white' : '#cbd5e1';
+            bTeam.style.background = isSim ? '#262626' : '#0f6cbd';
+            bTeam.style.borderColor = isSim ? '#444' : '#0f6cbd';
+            bTeam.style.color = isSim ? '#cbd5e1' : 'white';
+        }
+        syncFromInputs();
+    }
+
+    function filterModalFriendlyTeamB() {
+        const taSel = document.getElementById('modal-friendly-team-a');
+        const tbSel = document.getElementById('modal-friendly-team-b');
+        if (!taSel || !tbSel) return;
+        const chosenA = taSel.value;
+        Array.from(tbSel.options).forEach(o => {
+            if (!o.value) { o.style.display = ''; return; }
+            o.style.display = (o.value === chosenA) ? 'none' : '';
+        });
+        if (tbSel.value === chosenA) tbSel.value = '';
+    }
+
+    function onFriendlyContextChanged() {
+        const ctxSel = document.getElementById('modal-friendly-ctx');
+        if (!ctxSel || !calendarFriendlyContexts || !calendarFriendlyContexts.length) return;
+        const ctx = calendarFriendlyContexts.find(c => c.key === ctxSel.value) || calendarFriendlyContexts[0];
+        if (!ctx) return;
+
+        document.getElementById('modal-friendly-club-id').value = ctx.club_id || '';
+        document.getElementById('modal-friendly-dept-id').value = ctx.dept_id || '';
+
+        // Popula atletas (Simples)
+        const pbSel = document.getElementById('modal-friendly-player-b');
+        if (pbSel) {
+            let html = `<option value="" style="background:#1e1e1e;">Selecione o atleta (${ctx.athletes.length} disponível)...</option>`;
+            ctx.athletes.forEach(a => {
+                html += `<option value="${a.id}" style="background:#1e1e1e;color:white;">${a.name}</option>`;
+            });
+            pbSel.innerHTML = html;
+        }
+
+        // Popula equipes/duplas
+        const taSel = document.getElementById('modal-friendly-team-a');
+        const tbSel = document.getElementById('modal-friendly-team-b');
+        const isPureCollective = (!ctx.can_simples) || (ctx.has_equipes && !ctx.has_duplas);
+        const noun = isPureCollective ? 'equipe' : (ctx.has_duplas && !ctx.has_equipes ? 'dupla' : 'dupla / equipe');
+        if (taSel) {
+            let htmlA = ctx.my_teams.length
+                ? ''
+                : `<option value="" style="background:#1e1e1e;">Você não é capitão de nenhuma ${noun} neste esporte</option>`;
+            ctx.my_teams.forEach(t => {
+                htmlA += `<option value="${t.id}" style="background:#1e1e1e;color:white;">${t.name}</option>`;
+            });
+            taSel.innerHTML = htmlA;
+        }
+        if (tbSel) {
+            let htmlB = `<option value="" style="background:#1e1e1e;">Selecione a ${noun} adversária...</option>`;
+            ctx.opp_teams.forEach(t => {
+                htmlB += `<option value="${t.id}" style="background:#1e1e1e;color:white;">${t.name}</option>`;
+            });
+            tbSel.innerHTML = htmlB;
+        }
+        filterModalFriendlyTeamB();
+
+        const noTeamText = document.getElementById('modal-friendly-no-team-text');
+        const myTeamsLink = document.getElementById('modal-friendly-my-teams-link');
+        if (noTeamText) {
+            noTeamText.innerText = `Você ainda não é capitão de nenhuma ${noun} em ${ctx.dept_name || ctx.club_name}.`;
+        }
+        if (myTeamsLink && ctx.my_teams_url) {
+            myTeamsLink.href = ctx.my_teams_url;
+        }
+
+        // Modalidade switcher: sempre visível (Simples + Duplas/Equipes ou apenas Equipes)
+        const modRow = document.getElementById('modal-friendly-modality-row');
+        const bSim = document.getElementById('modal-fmode-simples');
+        const bTeam = document.getElementById('modal-fmode-team');
+        if (modRow) modRow.style.display = 'flex';
+        if (bSim) bSim.style.display = ctx.can_simples ? '' : 'none';
+        if (bTeam) {
+            bTeam.style.display = '';
+            if (isPureCollective) {
+                bTeam.innerText = 'Equipes (Coletivo)';
+            } else if (ctx.has_duplas && !ctx.has_equipes) {
+                bTeam.innerText = 'Duplas';
+            } else {
+                bTeam.innerText = 'Duplas / Equipes';
+            }
+        }
+
+        // Se o esporte for coletivo ou o atleta for capitão de uma equipe ('equipe') nele, já abre em Equipes!
+        const hasMyEquipe = (ctx.my_teams || []).some(t => t.team_type === 'equipe');
+        const defaultSubMode = (!ctx.can_simples || (hasMyEquipe && isPureCollective)) ? 'team' : 'simples';
+        setFriendlySubMode(defaultSubMode);
+
+        // Tipo de placar padrão conforme esporte
+        const scSel = document.getElementById('modal-friendly-scoring');
+        if (scSel) {
+            scSel.value = isPureCollective ? 'direct_score' : 'sets_games';
+            syncModalFriendlySetFormat();
+        }
+
+        // Filtra quadras para o clube + esporte selecionado (amistoso)
+        filterModalCourtsForContext(ctx.club_id, ctx.dept_id, true);
+        syncFromInputs();
+    }
+
     function openScheduleModal(dateStr, timeStr, prefillMatchId = null) {
         initialEditState = null;
-        // Prevent opening if all standby matches are blocked by the admin
-        if (standbyMatchesJson && standbyMatchesJson.length > 0) {
-            const canScheduleAny = standbyMatchesJson.some(m => m.allow_player_scheduling !== false);
-            if (!canScheduleAny) {
+        const canScheduleAnyStandby = (standbyMatchesJson || []).some(m => m.allow_player_scheduling !== false);
+        const canCreateAnyFriendly = (calendarFriendlyContexts && calendarFriendlyContexts.length > 0);
+        if (!canScheduleAnyStandby && !canCreateAnyFriendly) {
+            if (standbyMatchesJson && standbyMatchesJson.length > 0) {
                 alert('Você não tem jogos com permissão de agendamento. O agendamento é realizado pelo Administrador.');
                 return;
             }
@@ -1482,6 +2071,14 @@
             initDragLogic();
         }
 
+        const switcher = document.getElementById('modal-type-switcher');
+        if (switcher) switcher.style.display = 'flex';
+        const matchSelEl = document.getElementById('modal-match-id');
+        if (matchSelEl) {
+            matchSelEl.style.pointerEvents = '';
+            matchSelEl.style.opacity = '1';
+        }
+        document.getElementById('modal-save-btn').style.display = 'flex';
         document.getElementById('modal-accept-btn').style.display = 'none';
         document.getElementById('modal-accept-helper').style.display = 'none';
         document.getElementById('modal-edit-helper').style.display = 'none';
@@ -1493,30 +2090,34 @@
 
         document.getElementById('modal-date').value = dateStr;
         document.getElementById('modal-time').value = timeStr;
-        
+
         // Reset match select and end time
         document.getElementById('modal-match-id').value = '';
         document.getElementById('modal-adversary').value = '';
         document.getElementById('modal-court').value = '';
-        document.getElementById('modal-time-end').value = pxToTime(timeToPx(timeStr) + 90); // temp default until match selected
-        
+        document.getElementById('modal-time-end').value = pxToTime(timeToPx(timeStr) + 90);
+
         if (prefillMatchId) {
+            setCalendarModalType('existing');
             const selectEl = document.getElementById('modal-match-id');
             selectEl.value = prefillMatchId;
-            if (selectEl.value === prefillMatchId) { // Check if valid
+            if (selectEl.value === String(prefillMatchId)) {
                 onMatchSelected();
             }
+        } else if (!canScheduleAnyStandby && canCreateAnyFriendly) {
+            setCalendarModalType('friendly');
+        } else {
+            setCalendarModalType('existing');
         }
-        
+
         syncFromInputs();
-        
+
         // Show modal and scroll mini-grid to time
         document.getElementById('scheduleModal').style.display = 'flex';
         setTimeout(() => {
             document.getElementById('modal-mini-grid-container').scrollTop = timeToPx(timeStr) - 100;
         }, 10);
-        
-        // Alert if clicking outside of hours, but only if they explicitly clicked a slot (not via 'Agendar Jogo' button)
+
         if (arguments.length < 3 || arguments[2] !== false) {
             if (!checkHoursAndAlert()) {
                 document.getElementById('scheduleModal').style.display = 'none';
@@ -1535,6 +2136,11 @@
             initDragLogic();
         }
 
+        const switcher = document.getElementById('modal-type-switcher');
+        if (switcher) switcher.style.display = 'flex';
+        setCalendarModalType('existing');
+
+        document.getElementById('modal-save-btn').style.display = 'flex';
         document.getElementById('modal-accept-btn').style.display = 'none';
         document.getElementById('modal-accept-helper').style.display = 'none';
         document.getElementById('modal-edit-helper').style.display = 'none';
@@ -1552,21 +2158,20 @@
         document.getElementById('modal-save-btn-text').innerText = 'Salvar';
         document.getElementById('mobile-modal-title').innerText = 'Novo Evento';
 
-        // Set default date and time to the current system date and time
         const now = new Date();
-        const dateStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')}`;
-        const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        const dateStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
+        const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
         document.getElementById('modal-date').value = dateStr;
         document.getElementById('modal-time').value = timeStr;
-        
-        // Select the match and trigger its logic
+
         const matchSelect = document.getElementById('modal-match-id');
+        matchSelect.style.pointerEvents = '';
+        matchSelect.style.opacity = '1';
         matchSelect.value = id;
-        onMatchSelected(); // This fills adversary, duration, court, and end_time
-        
+        onMatchSelected();
+
         syncFromInputs();
-        
-        // Show modal
+
         document.getElementById('scheduleModal').style.display = 'flex';
         setTimeout(() => {
             document.getElementById('modal-mini-grid-container').scrollTop = timeToPx(timeStr) - 100;
@@ -1574,63 +2179,83 @@
     }
 
     function openEmptyScheduleModal() {
-        // Prevent opening if all standby matches are blocked by the admin
-        if (standbyMatchesJson && standbyMatchesJson.length > 0) {
-            const canScheduleAny = standbyMatchesJson.some(m => m.allow_player_scheduling !== false);
-            if (!canScheduleAny) {
-                alert('Você não tem jogos com permissão de agendamento. O agendamento é realizado pelo Administrador.');
-                return;
-            }
+        const canScheduleAnyStandby = (standbyMatchesJson || []).some(m => m.allow_player_scheduling !== false);
+        const canCreateAnyFriendly = (calendarFriendlyContexts && calendarFriendlyContexts.length > 0);
+        if (!canScheduleAnyStandby && !canCreateAnyFriendly && standbyMatchesJson && standbyMatchesJson.length > 0) {
+            alert('Você não tem jogos com permissão de agendamento. O agendamento é realizado pelo Administrador.');
+            return;
         }
 
         const now = new Date();
-        const dateStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')}`;
-        // Add 1 hour so it's not automatically in the past
+        const dateStr = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
         let h = now.getHours() + 1;
         if (h > 23) h = 23;
-        const timeStr = `${h.toString().padStart(2,'0')}:00`;
+        const timeStr = `${h.toString().padStart(2, '0')}:00`;
         openScheduleModal(dateStr, timeStr, false);
     }
 
     function submitScheduleForm() {
-        if(!checkHoursAndAlert(false)) {
+        if (!checkHoursAndAlert(false)) {
             return;
         }
-        if(!document.getElementById('modal-match-id').value) {
+        if (currentCalendarModalType === 'friendly') {
+            const subMode = document.getElementById('modal-friendly-mode-input').value;
+            if (subMode === 'simples') {
+                if (!document.getElementById('modal-friendly-player-b').value) {
+                    alert("Por favor, selecione o atleta adversário.");
+                    return;
+                }
+            } else {
+                const ta = document.getElementById('modal-friendly-team-a').value;
+                const tb = document.getElementById('modal-friendly-team-b').value;
+                if (!ta || !tb) {
+                    alert("Por favor, selecione sua equipe/dupla e o adversário.");
+                    return;
+                }
+            }
+            if (!document.getElementById('modal-court').value) {
+                alert("Por favor, selecione uma quadra / campo.");
+                return;
+            }
+            document.getElementById('scheduleForm').submit();
+            return;
+        }
+
+        if (!document.getElementById('modal-match-id').value) {
             alert("Por favor, selecione um jogo para agendar.");
             return;
         }
-        if(!document.getElementById('modal-court').value) {
+        if (!document.getElementById('modal-court').value) {
             alert("Por favor, selecione uma quadra.");
             return;
         }
-        
+
         if (initialEditState) {
             const currentDate = document.getElementById('modal-date').value;
             const currentTime = document.getElementById('modal-time').value;
             const currentCourt = document.getElementById('modal-court').value;
-            
-            if (currentDate === initialEditState.date && 
-                currentTime === initialEditState.time && 
+
+            if (currentDate === initialEditState.date &&
+                currentTime === initialEditState.time &&
                 currentCourt === initialEditState.court) {
                 alert("Nenhuma alteração foi realizada.");
                 return;
             }
         }
-        
+
         document.getElementById('scheduleForm').submit();
     }
-    
+
     function submitDeleteSchedule() {
-        if(!confirm("Tem certeza que deseja excluir este agendamento/proposta?")) return;
+        if (!confirm("Tem certeza que deseja excluir este agendamento/proposta?")) return;
         const form = document.getElementById('scheduleForm');
-        
+
         // Disable the schedule_match input so backend doesn't trigger the scheduling logic
         const scheduleMatchInput = form.querySelector('input[name="schedule_match"]');
         if (scheduleMatchInput) {
             scheduleMatchInput.disabled = true;
         }
-        
+
         let input = document.createElement('input');
         input.type = 'hidden';
         input.name = 'delete_schedule';
@@ -1638,10 +2263,10 @@
         form.appendChild(input);
         form.submit();
     }
-    
+
     function submitAcceptSchedule() {
         let form = document.getElementById('scheduleForm');
-        
+
         // Disable the schedule_match input so backend doesn't trigger the scheduling logic
         const scheduleMatchInput = form.querySelector('input[name="schedule_match"]');
         if (scheduleMatchInput) {
@@ -1655,32 +2280,36 @@
         form.appendChild(input);
         form.submit();
     }
-    
+
     function editExistingSchedule(matchId, title, dateStr, timeStr, courtId, status, duration, clubId, canAccept, allowScheduling) {
         if (dateStr && timeStr) {
             const selectedDate = new Date(`${dateStr}T${timeStr}:00`);
             const now = new Date();
-            
+
             let canEditPast = false;
             const match = allMatchesJson.find(m => m.id == matchId) || matchesJson.find(m => m.id == matchId);
             if (match && match.match_status !== 'completed') {
                 canEditPast = true;
             }
-            
+
             if (selectedDate < now && !canEditPast) {
                 alert('Não é possível modificar um agendamento que está no passado e já finalizado.');
                 return;
             }
         }
-        
+
         if (allowScheduling === false) {
             alert('O agendamento deste jogo só é realizado pelo Administrador.');
             return;
         }
-        
+
         if (!dragBlock) {
             initDragLogic();
         }
+        const switcher = document.getElementById('modal-type-switcher');
+        if (switcher) switcher.style.display = 'none';
+        setCalendarModalType('existing');
+        document.getElementById('modal-save-btn').style.display = 'flex';
         let select = document.getElementById('modal-match-id');
         let optionExists = Array.from(select.options).some(opt => opt.value == matchId);
         if (!optionExists) {
@@ -1695,57 +2324,57 @@
         select.value = matchId;
         select.style.pointerEvents = 'none';
         select.style.opacity = '0.7';
-        
+
         document.getElementById('modal-date').value = dateStr;
         document.getElementById('modal-time').value = timeStr;
-        
+
         onMatchSelected();
-        
+
         if (courtId) {
             document.getElementById('modal-court').value = courtId;
         }
         syncFromInputs();
-        
+
         initialEditState = {
             date: document.getElementById('modal-date').value,
             time: document.getElementById('modal-time').value,
             court: document.getElementById('modal-court').value
         };
-        
+
         document.getElementById('modal-save-btn-text').innerText = 'Salvar Alteração';
         document.getElementById('mobile-modal-title').innerText = 'Editar Evento';
         document.getElementById('modal-delete-btn').style.display = 'flex';
         const mobileDelBtn = document.getElementById('mobile-bottom-delete-btn');
         if (mobileDelBtn) mobileDelBtn.style.display = 'flex';
-        
+
         const resultBtn = document.getElementById('modal-result-btn');
         const mobileResBtn = document.getElementById('mobile-bottom-result-btn');
         const acceptResultBtn = document.getElementById('modal-accept-result-btn');
         const declineResultBtn = document.getElementById('modal-decline-result-btn');
-        
+
         const match = allMatchesJson.find(m => m.id == matchId) || matchesJson.find(m => m.id == matchId);
-        
+
         const mobileAccResBtn = document.getElementById('mobile-bottom-accept-result-btn');
         const mobileDecResBtn = document.getElementById('mobile-bottom-decline-result-btn');
-        
+
         if (match && match.result_status === 'pending_approval' && !match.reported_by_me) {
             if (acceptResultBtn) acceptResultBtn.style.display = 'flex';
             if (mobileAccResBtn) mobileAccResBtn.style.display = 'flex';
-            
+
             if (declineResultBtn) {
                 declineResultBtn.style.display = 'flex';
-                declineResultBtn.onclick = function() {
+                declineResultBtn.onclick = function () {
                     openSubmitResultModal(match.id, match.title, dateStr, timeStr, courtId);
                 };
             }
             if (mobileDecResBtn) {
                 mobileDecResBtn.style.display = 'flex';
-                mobileDecResBtn.onclick = function() {
+                mobileDecResBtn.onclick = function () {
                     openSubmitResultModal(match.id, match.title, dateStr, timeStr, courtId);
                 };
             }
             document.getElementById('accept-result-match-id').value = match.id;
-            
+
             document.getElementById('modal-save-btn').style.display = 'none';
             document.getElementById('modal-delete-btn').style.display = 'none';
             if (mobileDelBtn) mobileDelBtn.style.display = 'none';
@@ -1754,13 +2383,13 @@
         } else if (match && match.status === 'agendado' && match.allow_player_results !== false) {
             if (resultBtn) {
                 resultBtn.style.display = 'flex';
-                resultBtn.onclick = function() {
+                resultBtn.onclick = function () {
                     openSubmitResultModal(match.id, match.title, dateStr, timeStr, courtId);
                 };
             }
             if (mobileResBtn) {
                 mobileResBtn.style.display = 'flex';
-                mobileResBtn.onclick = function() {
+                mobileResBtn.onclick = function () {
                     openSubmitResultModal(match.id, match.title, dateStr, timeStr, courtId);
                 };
             }
@@ -1768,7 +2397,7 @@
             if (resultBtn) resultBtn.style.display = 'none';
             if (mobileResBtn) mobileResBtn.style.display = 'none';
         }
-        
+
         const mobileAccBtn = document.getElementById('mobile-bottom-accept-btn');
         if (canAccept) {
             document.getElementById('modal-accept-btn').style.display = 'flex';
@@ -1781,7 +2410,7 @@
             document.getElementById('modal-edit-helper').style.display = 'block';
             if (mobileAccBtn) mobileAccBtn.style.display = 'none';
         }
-        
+
         document.getElementById('scheduleModal').style.display = 'flex';
         setTimeout(() => {
             document.getElementById('modal-mini-grid-container').scrollTop = timeToPx(timeStr) - 100;
@@ -1789,7 +2418,7 @@
     }
     // --- Fim Nova Lógica ---
 
-    
+
     function toggleNextMonth() {
         isNextMonthExpanded = !isNextMonthExpanded;
         const container = document.getElementById('mini-cal-next-month-container');
@@ -1878,9 +2507,9 @@
     function renderAllMyMatches() {
         const container = document.getElementById('all-my-matches-list');
         const mobileContainer = document.getElementById('mobile-all-my-matches-list');
-        
+
         let allMatches = [];
-        
+
         // Add scheduled / aguardando_adversario matches
         const standbyIds = standbyMatchesJson.map(sm => sm.id);
         let myMatches = allMatchesJson.filter(m => m.is_mine && !standbyIds.includes(m.id) && !m.is_completed && !m.is_tournament_finished);
@@ -1894,7 +2523,7 @@
                 category: cat
             });
         });
-        
+
         // Add future matches
         futureMatchesJson.forEach(m => {
             allMatches.push({
@@ -1902,45 +2531,45 @@
                 category: "Não liberados para agendamento"
             });
         });
-        
+
         if (allMatches.length === 0) {
             const emptyHtml = '<p style="font-size: 0.8rem; color: var(--ol-text-muted); margin-top: 10px;">Nenhum jogo encontrado.</p>';
             if (container) container.innerHTML = emptyHtml;
             if (mobileContainer) mobileContainer.innerHTML = emptyHtml;
             return;
         }
-        
+
         // Grouping: Club -> Category -> Court
         let grouped = {};
         allMatches.forEach(m => {
             const club = m.club_name || 'Amistosos / Sem Clube';
             const cat = m.category;
             const court = m.court_name || 'Quadra a definir';
-            
+
             if (!grouped[club]) grouped[club] = {};
             if (!grouped[club][cat]) grouped[club][cat] = {};
             if (!grouped[club][cat][court]) grouped[club][cat][court] = [];
-            
+
             grouped[club][cat][court].push(m);
         });
-        
+
         // Categories order
         const catOrder = ["Agendado e Agendados pelo ADM", "Aguardando Adversário", "Não liberados para agendamento"];
-        
+
         let html = '';
         for (let club in grouped) {
             html += `<div style="margin-top: 15px; font-weight: bold; color: var(--ol-primary); font-size: 0.95rem; border-bottom: 1px solid var(--ol-border); padding-bottom: 3px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="toggleSubSection(this)">
                 <span>${club}</span> <i class="fas fa-chevron-up" style="font-size: 0.75rem;"></i>
             </div>
             <div style="display: block;">`; // Club wrapper
-            
+
             catOrder.forEach(cat => {
                 if (grouped[club][cat]) {
                     html += `<div style="margin-top: 10px; margin-left: 10px; font-weight: 600; font-size: 0.85rem; color: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="toggleSubSection(this)">
                         <span>${cat}</span> <i class="fas fa-chevron-up" style="font-size: 0.7rem; color: #ccc;"></i>
                     </div>
                     <div style="display: block; margin-left: 10px;">`; // Cat wrapper
-                    
+
                     if (cat === "Não liberados para agendamento") {
                         // Don't group by court for future matches
                         for (let court in grouped[club][cat]) {
@@ -1959,9 +2588,9 @@
                             grouped[club][cat][court].sort((a, b) => new Date(a.start) - new Date(b.start));
                             grouped[club][cat][court].forEach(m => {
                                 const d = new Date(m.start);
-                                const dateStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth()+1).toString().padStart(2, '0')}/${d.getFullYear()}`;
+                                const dateStr = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
                                 const timeStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
-                                
+
                                 html += `<div class="ol-standby-item not-draggable" style="margin-left: 5px; margin-top: 5px; opacity: 1; cursor: default; padding: 8px;">
                                     <strong>${m.title}</strong><br>
                                     <span style="color: var(--ol-text-muted); font-size: 0.8rem;">${dateStr} às ${timeStr} - ${m.status_display}</span>
@@ -1974,15 +2603,15 @@
             });
             html += `</div>`; // End Club wrapper
         }
-        
+
         if (container) container.innerHTML = html;
         if (mobileContainer) mobileContainer.innerHTML = html;
     }
 
-    
+
     // Mobile UI state
     let isBottomSheetOpen = false;
-    
+
     function toggleStandbyBottomSheet() {
         const sheet = document.getElementById('standbyBottomSheet');
         if (isBottomSheetOpen) {
@@ -2008,20 +2637,20 @@
         renderAllMyMatches();
         updateCurrentTimeLine();
         setInterval(updateCurrentTimeLine, 60000); // update every minute
-        
+
         // Scroll to 14:00 by default as in the screenshot
         const dayView = document.getElementById('day-view-container');
         if (dayView) {
             dayView.scrollTop = 14 * 60 - 20;
         }
     });
-    
+
     function changeView(view) {
         currentView = view;
         document.querySelectorAll('.ol-toolbar .ol-btn').forEach(btn => btn.classList.remove('active'));
-        
+
         // Dont set active on the filter button
-        if(view !== 'filter') {
+        if (view !== 'filter') {
             const btn = document.getElementById(`btn-view-${view}`);
             if (btn) btn.classList.add('active');
         }
@@ -2068,12 +2697,12 @@
         }
         renderMainCalendar();
     }
-    
+
     function toggleFilterDropdown() {
         const dropdown = document.getElementById('filterDropdown');
         dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
     }
-    
+
     function toggleCalendarFilterSubmenu(id) {
         const el = document.getElementById(id);
         const allSubmenus = ['submenu-clubes', 'submenu-quadras', 'submenu-status'];
@@ -2088,22 +2717,22 @@
         if (document.getElementById('filter-meus-jogos')) document.getElementById('filter-meus-jogos').checked = false;
         renderMainCalendar();
     }
-    
-    document.addEventListener('click', function(event) {
+
+    document.addEventListener('click', function (event) {
         const dropdown = document.getElementById('filterDropdown');
         const btn = document.getElementById('btn-filter');
         if (dropdown && dropdown.style.display === 'block' && !dropdown.contains(event.target) && !btn.contains(event.target)) {
             dropdown.style.display = 'none';
         }
     });
-    
+
     function goToToday() {
         currentDate = new Date();
         miniCalDate = new Date();
         renderMiniCalendar();
         renderMainCalendar();
     }
-    
+
     function changeMainDate(delta) {
         if (currentView === 'day') {
             currentDate.setDate(currentDate.getDate() + delta);
@@ -2115,40 +2744,40 @@
         }
         renderMainCalendar();
     }
-    
+
     function changeMiniMonth(delta) {
         miniCalDate.setMonth(miniCalDate.getMonth() + delta);
         renderMiniCalendar();
     }
-    
+
     function selectMiniDate(year, month, day) {
         currentDate = new Date(year, month, day);
         renderMainCalendar();
         renderMiniCalendar();
     }
-    
+
     function renderMiniCalendar() {
         const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-        
+
         function generateMonthHTML(year, month) {
             const firstDay = new Date(year, month, 1).getDay();
             const daysInMonth = new Date(year, month + 1, 0).getDate();
-            
+
             let html = '';
             const prevMonthDays = new Date(year, month, 0).getDate();
             for (let i = 0; i < firstDay; i++) {
                 html += `<div class="empty" style="opacity: 0.3;">${prevMonthDays - firstDay + i + 1}</div>`;
             }
-            
+
             const today = new Date();
             for (let i = 1; i <= daysInMonth; i++) {
                 let classes = [];
                 if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) classes.push('today');
                 if (i === currentDate.getDate() && month === currentDate.getMonth() && year === currentDate.getFullYear()) classes.push('selected');
-                
+
                 html += `<div class="${classes.join(' ')}" onclick="selectMiniDate(${year}, ${month}, ${i})">${i}</div>`;
             }
-            
+
             const remaining = 42 - (firstDay + daysInMonth);
             for (let i = 1; i <= remaining; i++) {
                 html += `<div class="empty" style="opacity: 0.3;">${i}</div>`;
@@ -2167,7 +2796,7 @@
         document.getElementById('mini-cal-next-month-year').innerText = `${monthNames[month2]} ${year2}`;
         document.getElementById('mini-cal-next-days').innerHTML = generateMonthHTML(year2, month2);
     }
-    
+
     function navigateToDay(dateStr) {
         const parts = dateStr.split('-');
         if (parts.length === 3) {
@@ -2175,7 +2804,7 @@
             changeView('day');
         }
     }
-    
+
     function getLocalDateStr(dateObj) {
         const y = dateObj.getFullYear();
         const m = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -2186,9 +2815,9 @@
     function renderMainCalendar() {
         const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
         const dayNames = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-        
+
         const uncheckedClubes = Array.from(document.querySelectorAll('.filter-cb-clube:not(:checked)')).map(cb => cb.value);
-        
+
         // Hide/show courts in the filter dropdown based on club selection
         document.querySelectorAll('.quadra-filter-item').forEach(item => {
             const clubId = item.getAttribute('data-club-id');
@@ -2201,7 +2830,7 @@
 
         const uncheckedQuadras = Array.from(document.querySelectorAll('.filter-cb-quadra:not(:checked)')).map(cb => cb.value);
         const uncheckedStatus = Array.from(document.querySelectorAll('.filter-cb-status:not(:checked)')).map(cb => cb.value);
-        
+
         const filterMeusJogos = document.getElementById('filter-meus-jogos') ? document.getElementById('filter-meus-jogos').checked : false;
 
         const filteredMatches = allMatchesJson.filter(ev => {
@@ -2210,19 +2839,19 @@
 
             // Se o status está na lista de DESMARCADOS, esconde
             if (ev.status && uncheckedStatus.includes(ev.status)) return false;
-            
+
             // Se o clube do evento está na lista de DESMARCADOS, esconde
             if (ev.club_id && uncheckedClubes.includes(String(ev.club_id))) return false;
-            
+
             // Se a quadra está na lista de DESMARCADAS, esconde
             if (ev.court_id && uncheckedQuadras.includes(String(ev.court_id))) return false;
-            
+
             return true;
         });
-        
+
         if (currentView === 'day') {
             document.getElementById('main-date-title').innerText = `${currentDate.getDate()} ${monthNames[currentDate.getMonth()]}, ${currentDate.getFullYear()}`;
-            
+
             const localDateStr = getLocalDateStr(currentDate);
             let html = '';
             for (let h = 0; h < 24; h++) {
@@ -2237,20 +2866,20 @@
                     </div>
                 </div>`;
             }
-            
+
             // Add events
             const timeGrid = document.getElementById('time-grid');
             timeGrid.innerHTML = `
                 <div class="ol-current-time-line" id="current-time-line" style="display: none;"></div>
                 <div class="ol-current-time-circle" id="current-time-circle" style="display: none;"></div>
             ` + html;
-            
+
             // Filter events for this day — compare LOCAL dates
             const ly = currentDate.getFullYear();
             const lm = String(currentDate.getMonth() + 1).padStart(2, '0');
             const ld = String(currentDate.getDate()).padStart(2, '0');
             const dateStr = `${ly}-${lm}-${ld}`;
-            
+
             const dailyEvents = [];
             filteredMatches.forEach(ev => {
                 if (!ev.start) return;
@@ -2260,19 +2889,19 @@
                 const evD = String(evDate.getDate()).padStart(2, '0');
                 const evLocalDate = `${evY}-${evM}-${evD}`;
                 if (evLocalDate !== dateStr) return;
-                
+
                 const top = (evDate.getHours() * 60) + evDate.getMinutes();
                 const height = ev.duration || 90;
-                
+
                 dailyEvents.push({ ev, evDate, top, height });
             });
-            
+
             dailyEvents.sort((a, b) => a.top - b.top);
-            
+
             let groups = [];
             let currentGroup = [];
             let currentGroupEnd = 0;
-            
+
             dailyEvents.forEach(item => {
                 if (currentGroup.length === 0) {
                     currentGroup.push(item);
@@ -2289,7 +2918,7 @@
                 }
             });
             if (currentGroup.length > 0) groups.push(currentGroup);
-            
+
             groups.forEach(group => {
                 let widthPercent = 100 / group.length;
                 group.forEach((item, index) => {
@@ -2297,105 +2926,110 @@
                     const evDate = item.evDate;
                     const top = item.top;
                     const height = item.height;
-                
-                var statusClass = '';
-                if (ev.is_completed) {
-                    statusClass = 'finalizado';
-                } else if (ev.status === 'aguardando_adversario') {
-                    statusClass = 'aguardando';
-                } else if (ev.status === 'agendado') {
-                    statusClass = 'agendado';
-                } else if (ev.status === 'unagendado') {
-                    statusClass = 'unagendado';
-                }
-                
-                const endDate = new Date(evDate.getTime() + height * 60000);
-                const startStr = `${evDate.getHours().toString().padStart(2, '0')}:${evDate.getMinutes().toString().padStart(2, '0')}`;
-                const endStr = `${endDate.getHours().toString().padStart(2, '0')}:${endDate.getMinutes().toString().padStart(2, '0')}`;
-                
-                const evDiv = document.createElement('div');
-                evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
-                evDiv.style.top = `${top}px`;
-                evDiv.style.height = `${height}px`;
-                evDiv.style.left = `calc(60px + (100% - 60px) * ${index} / ${group.length})`;
-                evDiv.style.width = `calc((100% - 60px) / ${group.length})`;
-                var middleText = `das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
-                if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado' && ev.status !== 'unagendado') {
-                    middleText = `REALIZADO ${ev.date_str_br} das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
-                }
-                
-                var statusText = ev.status_display;
-                if (ev.status === 'unagendado') statusText = 'MARCADO PELO ADM';
-                else if (ev.status === 'aguardando_adversario') statusText = 'AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO';
-                else if (ev.status === 'agendado') statusText = 'CONFIRMADO';
-                else if (ev.is_completed) statusText = 'FINALIZADO';
-                
-                var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} - <strong>${statusText}</strong></span>`;
-                if (ev.status === 'unagendado') {
+
+                    var statusClass = '';
                     if (ev.is_completed) {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E FINALIZADO</span>${scoreHtml}`;
+                        statusClass = 'finalizado';
+                    } else if (ev.status === 'aguardando_adversario') {
+                        statusClass = 'aguardando';
+                    } else if (ev.status === 'agendado') {
+                        statusClass = 'agendado';
+                    } else if (ev.status === 'unagendado') {
+                        statusClass = 'unagendado';
+                    }
+
+                    const endDate = new Date(evDate.getTime() + height * 60000);
+                    const startStr = `${evDate.getHours().toString().padStart(2, '0')}:${evDate.getMinutes().toString().padStart(2, '0')}`;
+                    const endStr = `${endDate.getHours().toString().padStart(2, '0')}:${endDate.getMinutes().toString().padStart(2, '0')}`;
+
+                    const evDiv = document.createElement('div');
+                    evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
+                    applyEventVisualStyle(evDiv, ev);
+                    evDiv.style.top = `${top}px`;
+                    evDiv.style.height = `${height}px`;
+                    evDiv.style.left = `calc(60px + (100% - 60px) * ${index} / ${group.length})`;
+                    evDiv.style.width = `calc((100% - 60px) / ${group.length})`;
+                    var middleText = `das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
+                    if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado' && ev.status !== 'unagendado') {
+                        middleText = `REALIZADO ${ev.date_str_br} das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
+                    }
+
+                    var statusText = ev.status_display;
+                    if (ev.status === 'unagendado') statusText = 'MARCADO PELO ADM';
+                    else if (ev.status === 'aguardando_adversario') statusText = 'AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO';
+                    else if (ev.status === 'agendado') statusText = 'CONFIRMADO';
+                    else if (ev.is_completed) statusText = 'FINALIZADO';
+
+                    var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} - <strong>${statusText}</strong></span>`;
+                    if (ev.status === 'unagendado') {
+                        if (ev.is_completed) {
+                            let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                            htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E FINALIZADO</span>${scoreHtml}`;
+                        } else {
+                            htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E AGUARDANDO REALIZAÇÃO</span>`;
+                        }
+                    } else if (ev.status === 'agendado') {
+                        if (ev.is_completed) {
+                            let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                            htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E FINALIZADO</span>${scoreHtml}`;
+                        } else {
+                            htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E AGUARDANDO REALIZAÇÃO</span>`;
+                        }
+                    } else if (ev.status === 'aguardando_adversario') {
+                        if (ev.is_completed) {
+                            let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                            htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO</span>${scoreHtml}`;
+                        } else {
+                            htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E REALIZAÇÃO</span>`;
+                        }
                     } else {
-                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO PELO ADM E AGUARDANDO REALIZAÇÃO</span>`;
+                        if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
+                            htmlContent = `<span style="display:block;">${middleText} - <strong>${statusText}</strong></span>`;
+                        }
+                        if (ev.is_completed && ev.score_str && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
+                            let scoreHtml = ev.score_str ? `<div style="margin-top: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
+                            htmlContent += scoreHtml;
+                        }
                     }
-                } else if (ev.status === 'agendado') {
-                    if (ev.is_completed) {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E FINALIZADO</span>${scoreHtml}`;
-                    } else {
-                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // MARCADO E AGUARDANDO REALIZAÇÃO</span>`;
+
+                    const isMobileDay = window.innerWidth <= 768;
+                    const dynamicFontSize = isMobileDay
+                        ? Math.min(0.72, Math.max(0.60, 0.68 * (height / 90)))
+                        : Math.min(0.85, Math.max(0.65, 0.75 * (height / 90)));
+                    evDiv.style.fontSize = `${dynamicFontSize.toFixed(2)}rem`;
+                    evDiv.style.lineHeight = isMobileDay ? '1.18' : '1.25';
+                    evDiv.style.wordBreak = 'break-word';
+                    evDiv.style.whiteSpace = 'normal';
+                    evDiv.style.overflowX = 'hidden';
+                    evDiv.style.overflowY = 'auto';
+                    evDiv.style.padding = '4px 6px';
+
+                    evDiv.innerHTML = htmlContent;
+                    evDiv.id = 'ev-div-' + ev.id;
+                    // Click to edit own matches
+                    if (ev.is_mine && (ev.status === 'aguardando_adversario' || ev.status === 'agendado')) {
+                        evDiv.style.cursor = 'pointer';
+                        evDiv.title = 'Clique para editar ou excluir este agendamento';
+                        evDiv.onclick = () => editExistingSchedule(ev.id, ev.title, dateStr, startStr, ev.court_id, ev.status, ev.duration || 90, ev.club_id, ev.can_accept, ev.allow_player_scheduling);
                     }
-                } else if (ev.status === 'aguardando_adversario') {
-                    if (ev.is_completed) {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO</span>${scoreHtml}`;
-                    } else {
-                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${middleText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E REALIZAÇÃO</span>`;
-                    }
-                } else {
-                    if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
-                        htmlContent = `<span style="display:block;">${middleText} - <strong>${statusText}</strong></span>`;
-                    }
-                    if (ev.is_completed && ev.score_str && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
-                        let scoreHtml = ev.score_str ? `<div style="position: absolute; top: 30px; left: 4px; font-weight: bold;">${ev.score_str}</div>` : '';
-                        htmlContent += scoreHtml;
-                    }
-                }
-                
-                const dynamicFontSize = Math.min(0.85, Math.max(0.65, 0.75 * (height / 90)));
-                evDiv.style.fontSize = `${dynamicFontSize.toFixed(2)}rem`;
-                evDiv.style.lineHeight = '1.25';
-                evDiv.style.wordBreak = 'break-word';
-                evDiv.style.whiteSpace = 'normal';
-                evDiv.style.overflow = 'hidden';
-                evDiv.style.padding = '2px 4px';
-                
-                evDiv.innerHTML = htmlContent;
-                evDiv.id = 'ev-div-' + ev.id;
-                // Click to edit own matches
-                if (ev.is_mine && (ev.status === 'aguardando_adversario' || ev.status === 'agendado')) {
-                    evDiv.style.cursor = 'pointer';
-                    evDiv.title = 'Clique para editar ou excluir este agendamento';
-                    evDiv.onclick = () => editExistingSchedule(ev.id, ev.title, dateStr, startStr, ev.court_id, ev.status, ev.duration || 90, ev.club_id, ev.can_accept, ev.allow_player_scheduling);
-                }
-                timeGrid.appendChild(evDiv);
+                    timeGrid.appendChild(evDiv);
                 });
             });
-            
+
         } else if (currentView === 'week') {
             const isMobile = window.innerWidth <= 768;
             const numDays = isMobile ? 3 : 7;
-            
+
             const startOfWeek = new Date(currentDate);
             if (!isMobile) {
                 // Desktop: week starts on Sunday
                 startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
             }
             // Mobile: 3-days view starts on currentDate
-            
+
             const endOfWeek = new Date(startOfWeek);
             endOfWeek.setDate(startOfWeek.getDate() + (numDays - 1));
-            
+
             if (isMobile) {
                 const month1 = monthNames[startOfWeek.getMonth()];
                 const month2 = monthNames[endOfWeek.getMonth()];
@@ -2407,17 +3041,17 @@
             } else {
                 document.getElementById('main-date-title').innerText = `${startOfWeek.getDate()}-${endOfWeek.getDate()} de ${monthNames[currentDate.getMonth()]} de ${currentDate.getFullYear()}`;
             }
-            
+
             let headers = '';
             let columns = '';
-            
+
             const dayNamesShort = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
 
             for (let i = 0; i < numDays; i++) {
                 const d = new Date(startOfWeek);
                 d.setDate(d.getDate() + i);
                 const isToday = (d.getDate() === new Date().getDate() && d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear());
-                
+
                 if (isMobile) {
                     headers += `<div style="flex: 1; text-align: center; padding: 10px 0; border-left: 1px solid var(--ol-border); border-bottom: 1px solid var(--ol-border);">
                         <div style="font-size: 0.85rem; color: ${isToday ? 'var(--ol-text)' : 'var(--ol-text-muted)'}; background-color: ${isToday ? 'white' : 'transparent'}; color: ${isToday ? 'black' : 'inherit'}; border-radius: 12px; display: inline-block; padding: 2px 8px; font-weight: ${isToday ? 'bold' : 'normal'};">
@@ -2430,7 +3064,7 @@
                         <div style="font-size: 0.8rem; color: var(--ol-text-muted);">${dayNames[d.getDay()]}</div>
                     </div>`;
                 }
-                
+
                 const localDateStr = getLocalDateStr(d);
                 let cells = '';
                 for (let h = 0; h < 24; h++) {
@@ -2444,56 +3078,56 @@
                 }
                 columns += `<div style="flex: 1; position: relative;">${cells}</div>`;
             }
-            
+
             document.getElementById('week-header').innerHTML = headers;
-            
+
             let timeLabels = '';
             for (let h = 0; h < 24; h++) {
                 timeLabels += `<div style="height: 60px; text-align: right; padding-right: 10px; font-size: 0.75rem; color: var(--ol-text-muted); position: relative; top: 2px;">${h.toString().padStart(2, '0')}:00</div>`;
             }
             document.getElementById('week-time-labels').innerHTML = timeLabels;
             document.getElementById('week-columns').innerHTML = columns;
-            
+
             // Render events in week view columns
             const weekCols = document.getElementById('week-columns').children;
-            
+
             const eventsByDay = Array.from({ length: numDays }, () => []);
-            
+
             filteredMatches.forEach(ev => {
                 if (!ev.start) return;
                 const evDate = new Date(ev.start);
                 // Use LOCAL date of the event
-                const evLocalDateStr = `${evDate.getFullYear()}-${String(evDate.getMonth()+1).padStart(2,'0')}-${String(evDate.getDate()).padStart(2,'0')}`;
-                
+                const evLocalDateStr = `${evDate.getFullYear()}-${String(evDate.getMonth() + 1).padStart(2, '0')}-${String(evDate.getDate()).padStart(2, '0')}`;
+
                 // Find which day column this event belongs to — compare LOCAL dates
                 let dayIndex = -1;
                 for (let i = 0; i < numDays; i++) {
                     const d = new Date(startOfWeek);
                     d.setDate(d.getDate() + i);
-                    const dLocal = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                    const dLocal = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                     if (dLocal === evLocalDateStr) {
                         dayIndex = i;
                         break;
                     }
                 }
                 if (dayIndex === -1 || !weekCols[dayIndex]) return;
-                
+
                 const top = (evDate.getHours() * 60) + evDate.getMinutes();
                 const height = ev.duration || 90;
-                
+
                 eventsByDay[dayIndex].push({ ev, evDate, top, height });
             });
-            
+
             for (let i = 0; i < numDays; i++) {
                 const dailyEvents = eventsByDay[i];
                 if (dailyEvents.length === 0) continue;
-                
+
                 dailyEvents.sort((a, b) => a.top - b.top);
-                
+
                 let groups = [];
                 let currentGroup = [];
                 let currentGroupEnd = 0;
-                
+
                 dailyEvents.forEach(item => {
                     if (currentGroup.length === 0) {
                         currentGroup.push(item);
@@ -2510,7 +3144,7 @@
                     }
                 });
                 if (currentGroup.length > 0) groups.push(currentGroup);
-                
+
                 groups.forEach(group => {
                     let widthPercent = 100 / group.length;
                     group.forEach((item, index) => {
@@ -2519,85 +3153,86 @@
                         const top = item.top;
                         const height = item.height;
                         const dayIndex = i;
-                
-                var statusClass = '';
-                if (ev.is_completed) statusClass = 'finalizado';
-                else if (ev.status === 'aguardando_adversario') statusClass = 'aguardando';
-                else if (ev.status === 'agendado') statusClass = 'agendado';
-                else if (ev.status === 'unagendado') statusClass = 'unagendado';
-                
-                const startStr = `${evDate.getHours().toString().padStart(2,'0')}:${evDate.getMinutes().toString().padStart(2,'0')}`;
-                const endDate = new Date(evDate.getTime() + height * 60000);
-                const endStr = `${endDate.getHours().toString().padStart(2,'0')}:${endDate.getMinutes().toString().padStart(2,'0')}`;
-                
-                const evDiv = document.createElement('div');
-                evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
-                evDiv.style.top = `${top}px`;
-                evDiv.style.height = `${height}px`;
-                evDiv.style.left = (index * widthPercent) + '%';
-                evDiv.style.width = widthPercent + '%';
-                evDiv.style.right = 'auto';
-                // Dynamic font size proportionally scaled to height
-                // Capped between 0.65rem and 0.85rem.
-                const dynamicFontSize = Math.min(0.85, Math.max(0.65, 0.75 * (height / 90)));
-                evDiv.style.fontSize = `${dynamicFontSize.toFixed(2)}rem`;
-                evDiv.style.lineHeight = '1.25';
-                evDiv.style.wordBreak = 'break-word';
-                evDiv.style.whiteSpace = 'normal';
-                evDiv.style.overflow = 'hidden';
-                evDiv.style.padding = '2px 4px';
 
-                var timeSpanText = `das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
-                if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado' && ev.status !== 'unagendado') {
-                    timeSpanText = `REALIZADO ${ev.date_str_br} das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
-                }
-                
-                var statusText = ev.status_display;
-                if (ev.status === 'unagendado') statusText = 'MARCADO PELO ADM';
-                else if (ev.status === 'aguardando_adversario') statusText = 'AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO';
-                else if (ev.status === 'agendado') statusText = 'CONFIRMADO';
-                else if (ev.is_completed) statusText = 'FINALIZADO';
-                
-                var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} - <strong>${statusText}</strong></span>`;
-                if (ev.status === 'unagendado') {
-                    if (ev.is_completed) {
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
-                    } else {
-                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E AGUARDANDO REALIZAÇÃO</span>`;
-                    }
-                } else if (ev.status === 'agendado') {
-                    if (ev.is_completed) {
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
-                    } else {
-                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E AGUARDANDO REALIZAÇÃO</span>`;
-                    }
-                } else if (ev.status === 'aguardando_adversario') {
-                    if (ev.is_completed) {
-                        htmlContent = `<span style="display:block; margin-bottom: 20px;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
-                    } else {
-                        htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E REALIZAÇÃO</span>`;
-                    }
-                } else {
-                    if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
-                        htmlContent = `<span style="display:block;">${timeSpanText} - <strong>${statusText}</strong></span>`;
-                    }
-                    if (ev.is_completed && ev.score_str && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
-                        htmlContent += `<br><span style="font-weight: bold;">${ev.score_str}</span>`;
-                    }
-                }
-                evDiv.innerHTML = htmlContent;
-                
-                evDiv.id = 'ev-div-' + ev.id;
-                // Click to edit own matches
-                if (ev.is_mine && (ev.status === 'aguardando_adversario' || ev.status === 'agendado')) {
-                    evDiv.style.cursor = 'pointer';
-                    evDiv.title = 'Clique para editar ou excluir este agendamento';
-                    const evLocalDateStr2 = `${evDate.getFullYear()}-${String(evDate.getMonth()+1).padStart(2,'0')}-${String(evDate.getDate()).padStart(2,'0')}`;
-                    const evStartStr2 = `${evDate.getHours().toString().padStart(2,'0')}:${evDate.getMinutes().toString().padStart(2,'0')}`;
-                    evDiv.onclick = () => editExistingSchedule(ev.id, ev.title, evLocalDateStr2, evStartStr2, ev.court_id, ev.status, ev.duration || 90, ev.club_id, ev.can_accept, ev.allow_player_scheduling);
-                }
-                
-                weekCols[dayIndex].appendChild(evDiv);
+                        var statusClass = '';
+                        if (ev.is_completed) statusClass = 'finalizado';
+                        else if (ev.status === 'aguardando_adversario') statusClass = 'aguardando';
+                        else if (ev.status === 'agendado') statusClass = 'agendado';
+                        else if (ev.status === 'unagendado') statusClass = 'unagendado';
+
+                        const startStr = `${evDate.getHours().toString().padStart(2, '0')}:${evDate.getMinutes().toString().padStart(2, '0')}`;
+                        const endDate = new Date(evDate.getTime() + height * 60000);
+                        const endStr = `${endDate.getHours().toString().padStart(2, '0')}:${endDate.getMinutes().toString().padStart(2, '0')}`;
+
+                        const evDiv = document.createElement('div');
+                        evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
+                        applyEventVisualStyle(evDiv, ev);
+                        evDiv.style.top = `${top}px`;
+                        evDiv.style.height = `${height}px`;
+                        evDiv.style.left = (index * widthPercent) + '%';
+                        evDiv.style.width = widthPercent + '%';
+                        evDiv.style.right = 'auto';
+                        // Dynamic font size proportionally scaled to height
+                        // Capped between 0.65rem and 0.85rem.
+                        const dynamicFontSize = Math.min(0.85, Math.max(0.65, 0.75 * (height / 90)));
+                        evDiv.style.fontSize = `${dynamicFontSize.toFixed(2)}rem`;
+                        evDiv.style.lineHeight = '1.25';
+                        evDiv.style.wordBreak = 'break-word';
+                        evDiv.style.whiteSpace = 'normal';
+                        evDiv.style.overflow = 'hidden';
+                        evDiv.style.padding = '2px 4px';
+
+                        var timeSpanText = `das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
+                        if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado' && ev.status !== 'unagendado') {
+                            timeSpanText = `REALIZADO ${ev.date_str_br} das ${startStr} até ${endStr} ${ev.court_name ? 'na ' + ev.court_name : '(Quadra a definir)'}`;
+                        }
+
+                        var statusText = ev.status_display;
+                        if (ev.status === 'unagendado') statusText = 'MARCADO PELO ADM';
+                        else if (ev.status === 'aguardando_adversario') statusText = 'AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO';
+                        else if (ev.status === 'agendado') statusText = 'CONFIRMADO';
+                        else if (ev.is_completed) statusText = 'FINALIZADO';
+
+                        var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} - <strong>${statusText}</strong></span>`;
+                        if (ev.status === 'unagendado') {
+                            if (ev.is_completed) {
+                                htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
+                            } else {
+                                htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO PELO ADM E AGUARDANDO REALIZAÇÃO</span>`;
+                            }
+                        } else if (ev.status === 'agendado') {
+                            if (ev.is_completed) {
+                                htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
+                            } else {
+                                htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // MARCADO E AGUARDANDO REALIZAÇÃO</span>`;
+                            }
+                        } else if (ev.status === 'aguardando_adversario') {
+                            if (ev.is_completed) {
+                                htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E FINALIZADO<br><span style="font-weight: bold;">${ev.score_str || ''}</span></span>`;
+                            } else {
+                                htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${timeSpanText} // AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO E REALIZAÇÃO</span>`;
+                            }
+                        } else {
+                            if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
+                                htmlContent = `<span style="display:block;">${timeSpanText} - <strong>${statusText}</strong></span>`;
+                            }
+                            if (ev.is_completed && ev.score_str && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado') {
+                                htmlContent += `<br><span style="font-weight: bold;">${ev.score_str}</span>`;
+                            }
+                        }
+                        evDiv.innerHTML = htmlContent;
+
+                        evDiv.id = 'ev-div-' + ev.id;
+                        // Click to edit own matches
+                        if (ev.is_mine && (ev.status === 'aguardando_adversario' || ev.status === 'agendado')) {
+                            evDiv.style.cursor = 'pointer';
+                            evDiv.title = 'Clique para editar ou excluir este agendamento';
+                            const evLocalDateStr2 = `${evDate.getFullYear()}-${String(evDate.getMonth() + 1).padStart(2, '0')}-${String(evDate.getDate()).padStart(2, '0')}`;
+                            const evStartStr2 = `${evDate.getHours().toString().padStart(2, '0')}:${evDate.getMinutes().toString().padStart(2, '0')}`;
+                            evDiv.onclick = () => editExistingSchedule(ev.id, ev.title, evLocalDateStr2, evStartStr2, ev.court_id, ev.status, ev.duration || 90, ev.club_id, ev.can_accept, ev.allow_player_scheduling);
+                        }
+
+                        weekCols[dayIndex].appendChild(evDiv);
                     });
                 });
             }
@@ -2606,9 +3241,9 @@
             const month = currentDate.getMonth();
             const firstDay = new Date(year, month, 1).getDay();
             const daysInMonth = new Date(year, month + 1, 0).getDate();
-            
+
             document.getElementById('main-date-title').innerText = `${monthNames[month]} ${year}`;
-            
+
             // Build header
             let headerHTML = '';
             for (let i = 0; i < 7; i++) {
@@ -2618,24 +3253,24 @@
                 </div>`;
             }
             document.getElementById('month-header').innerHTML = headerHTML;
-            
+
             // Build grid
             let gridHTML = '<div style="display: flex; flex-wrap: wrap; flex: 1;">';
             for (let i = 0; i < firstDay; i++) {
                 gridHTML += `<div style="width: calc(100% / 7); border-left: 1px solid var(--ol-border); border-bottom: 1px solid var(--ol-border); background: rgba(0,0,0,0.1);"></div>`;
             }
             for (let i = 1; i <= daysInMonth; i++) {
-                const dateStr = `${year}-${(month+1).toString().padStart(2,'0')}-${i.toString().padStart(2,'0')}`;
-                
+                const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
+
                 // Collect events for this day — compare LOCAL dates
                 const dayEvents = filteredMatches.filter(ev => {
                     if (!ev.start) return false;
                     const d = new Date(ev.start);
-                    const dStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                    const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                     return dStr === dateStr;
                 });
-                dayEvents.sort((a,b) => new Date(a.start) - new Date(b.start));
-                
+                dayEvents.sort((a, b) => new Date(a.start) - new Date(b.start));
+
                 let eventsHTML = '';
                 dayEvents.forEach(ev => {
                     var statusClass = '';
@@ -2643,11 +3278,12 @@
                     else if (ev.status === 'aguardando_adversario') statusClass = 'aguardando';
                     else if (ev.status === 'agendado') statusClass = 'agendado';
                     else if (ev.status === 'unagendado') statusClass = 'unagendado';
-                    
+
                     const d = new Date(ev.start);
-                    const timeStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+                    const timeStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
                     const evDiv = document.createElement('div');
                     evDiv.className = `ol-event ${ev.is_mine ? 'mine' : 'occupied'} ${statusClass}`;
+                    applyEventVisualStyle(evDiv, ev);
                     evDiv.style.position = 'relative';
                     evDiv.style.left = '0';
                     evDiv.style.right = '0';
@@ -2663,13 +3299,13 @@
                     if (ev.is_completed && ev.status !== 'aguardando_adversario' && ev.status !== 'agendado' && ev.status !== 'unagendado') {
                         monthMiddleText = `REALIZADO ${ev.date_str_br} às ${timeStr}`;
                     }
-                    
+
                     var statusText = ev.status_display;
                     if (ev.status === 'unagendado') statusText = 'MARCADO PELO ADM';
                     else if (ev.status === 'aguardando_adversario') statusText = 'AGUARDANDO CONFIRMAÇÃO DO ADVERSÁRIO';
                     else if (ev.status === 'agendado') statusText = 'CONFIRMADO';
                     else if (ev.is_completed) statusText = 'FINALIZADO';
-                    
+
                     var htmlContent = `<span style="display:block;">HORÁRIO RESERVADO para o jogo de ${ev.title} // ${monthMiddleText} - <strong>${statusText}</strong></span>`;
                     if (ev.status === 'unagendado') {
                         if (ev.is_completed) {
@@ -2698,9 +3334,9 @@
                         }
                     }
                     evDiv.innerHTML = htmlContent;
-                    
+
                     evDiv.id = 'ev-div-' + ev.id;
-                    const evLocalDateStr2 = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                    const evLocalDateStr2 = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
                     if (ev.is_mine && (ev.status === 'aguardando_adversario' || ev.status === 'agendado')) {
                         evDiv.style.cursor = 'pointer';
                         evDiv.title = 'Clique para editar ou excluir este agendamento';
@@ -2711,34 +3347,34 @@
                     }
                     eventsHTML += evDiv.outerHTML;
                 });
-                
+
                 gridHTML += `<div onclick="navigateToDay('${dateStr}')" style="cursor: pointer; width: calc(100% / 7); border-left: 1px solid var(--ol-border); border-bottom: 1px solid var(--ol-border); padding: 5px; min-height: 100px; box-sizing: border-box; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='rgba(255,255,255,0.05)'" onmouseout="this.style.backgroundColor='transparent'">
                     <div style="text-align: right; margin-bottom: 5px; font-weight: 500; font-size: 0.85rem;">${i}</div>
                     <div style="display: flex; flex-direction: column;">${eventsHTML}</div>
                 </div>`;
             }
-            
+
             // Fill remainder
             const remainingDays = 42 - (firstDay + daysInMonth); // usually month grids are 6 rows x 7 days = 42 cells
             for (let i = 0; i < remainingDays; i++) {
                 gridHTML += `<div style="width: calc(100% / 7); border-left: 1px solid var(--ol-border); border-bottom: 1px solid var(--ol-border); background: rgba(0,0,0,0.1);"></div>`;
             }
             gridHTML += '</div>';
-            
+
             document.getElementById('month-grid').innerHTML = gridHTML;
         }
 
-        
+
         updateCurrentTimeLine();
     }
-    
+
     function updateCurrentTimeLine() {
         const now = new Date();
-        if (currentView === 'day' && 
-            currentDate.getDate() === now.getDate() && 
-            currentDate.getMonth() === now.getMonth() && 
+        if (currentView === 'day' &&
+            currentDate.getDate() === now.getDate() &&
+            currentDate.getMonth() === now.getMonth() &&
             currentDate.getFullYear() === now.getFullYear()) {
-            
+
             const top = (now.getHours() * 60) + now.getMinutes();
             document.getElementById('current-time-line').style.display = 'block';
             document.getElementById('current-time-circle').style.display = 'block';
@@ -2751,8 +3387,8 @@
             }
         }
     }
-    
-    
+
+
     function selectSlot(el) {
         document.querySelectorAll('.ol-half-hour').forEach(slot => slot.classList.remove('selected-slot'));
         el.classList.add('selected-slot');
@@ -2761,14 +3397,14 @@
     window.addEventListener('DOMContentLoaded', () => {
         const urlParams = new URLSearchParams(window.location.search);
         const openMatchId = urlParams.get('open_match_id');
-        
+
         if (openMatchId) {
             const matchToOpen = matchesJson.find(m => m.id == openMatchId) || allMatchesJson.find(m => m.id == openMatchId);
             if (matchToOpen && matchToOpen.start) {
                 const matchDate = new Date(matchToOpen.start);
                 currentDate = matchDate;
                 changeView('day'); // Renderiza a aba Dia com a data do jogo e abre modal
-                
+
                 setTimeout(() => {
                     const evDiv = document.getElementById(`ev-div-${openMatchId}`);
                     if (evDiv) {

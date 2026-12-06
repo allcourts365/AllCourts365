@@ -70,22 +70,117 @@
 
     .ranking-table {
         width: 100%;
+        table-layout: fixed;
         border-collapse: collapse;
-        margin-top: 20px;
+        margin-top: 12px;
     }
     .ranking-table th, .ranking-table td {
-        padding: 12px 15px;
-        text-align: left;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
+        padding: 9px 4px;
+        text-align: center;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        white-space: nowrap;
+        font-size: 0.84rem;
+        font-variant-numeric: tabular-nums;
+        vertical-align: middle;
     }
     .ranking-table th {
         color: var(--highlight-color);
-        font-weight: 600;
+        font-weight: 700;
         text-transform: uppercase;
-        font-size: 0.85rem;
+        font-size: 0.72rem;
+        letter-spacing: 0.4px;
+    }
+    .ranking-table th.col-pos, .ranking-table td.col-pos {
+        width: 34px;
+        padding-left: 6px;
+        padding-right: 2px;
+    }
+    .ranking-table th.col-team, .ranking-table td.col-team {
+        width: auto;
+        text-align: left;
+        padding-left: 6px;
+        padding-right: 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ranking-table th.col-pts, .ranking-table td.col-pts {
+        width: 38px;
+    }
+    .ranking-table th.col-num, .ranking-table td.col-num {
+        width: 32px;
+    }
+    .ranking-table th.col-group, .ranking-table td.col-group {
+        width: 68px;
+    }
+    .ranking-table th.col-status, .ranking-table td.col-status {
+        width: 96px;
+    }
+    .team-cell-link {
+        color: #fff;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .team-cell-link:hover .team-cell-name {
+        color: var(--highlight-color);
+    }
+    .team-cell-logo {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+    .team-cell-name {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
     }
     .ranking-table tbody tr:hover {
         background: rgba(255,255,255,0.05);
+    }
+    .mobile-stats-hint {
+        display: none;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        margin: 0 0 6px;
+    }
+    .mobile-row-caret {
+        display: none;
+        font-size: 0.65rem;
+        color: #94a3b8;
+        margin-left: 4px;
+        flex-shrink: 0;
+        transition: transform 0.2s;
+    }
+    .standing-main-row.is-open .mobile-row-caret {
+        transform: rotate(180deg);
+        color: var(--highlight-color);
+    }
+    .mobile-detail-row {
+        display: none;
+    }
+    .mobile-detail-row td {
+        padding: 7px 10px !important;
+        background: rgba(0, 0, 0, 0.28);
+        text-align: left !important;
+        font-size: 0.75rem !important;
+        color: #cbd5e1;
+        white-space: normal !important;
+    }
+    .mobile-detail-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+    .mobile-detail-pills span strong {
+        color: #fff;
     }
     .match-card {
         background: rgba(0,0,0,0.2);
@@ -237,6 +332,247 @@
         white-space: normal;
     }
 
+    .match-card.team-expandable {
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .match-card.team-expandable:hover {
+        border-color: rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.05);
+    }
+    .match-scout-drawer {
+        display: none;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .match-card.is-expanded .match-scout-drawer {
+        display: block;
+    }
+    .match-card .scout-chevron {
+        font-size: 0.72rem;
+        color: var(--subtitle-color);
+        opacity: 0.7;
+        margin-top: 4px;
+        transition: transform 0.2s ease;
+    }
+    .match-card.is-expanded .scout-chevron {
+        transform: rotate(180deg);
+        color: var(--highlight-color);
+        opacity: 1;
+    }
+    .scout-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    .scout-team-box {
+        background: rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 10px;
+        padding: 12px 14px;
+    }
+    .scout-team-title {
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--highlight-color);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .scout-player-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 0.84rem;
+        color: #e2e8f0;
+    }
+    .scout-player-row:last-child {
+        border-bottom: none;
+    }
+    .scout-badges {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        font-size: 0.76rem;
+        font-weight: 700;
+    }
+    @media (max-width: 680px) {
+        .scout-cols {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ── Duas Fases (Grupos + Mata-Mata) ── */
+    .tp-groups-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+    .tp-group-card {
+        background: rgba(0, 0, 0, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 14px 12px;
+        min-width: 0;
+    }
+    @media (max-width: 1100px) {
+        .tp-groups-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    .tp-group-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tp-row-direct td:first-child {
+        border-left: 3px solid #10b981;
+    }
+    .tp-row-wildcard td:first-child {
+        border-left: 3px solid #38bdf8;
+    }
+    .tp-legend {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        font-size: 0.8rem;
+        color: #94a3b8;
+        margin-bottom: 16px;
+    }
+    .tp-legend-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin-right: 6px;
+        vertical-align: middle;
+    }
+    .tp-bracket-grid {
+        display: flex;
+        gap: 24px;
+        overflow-x: auto;
+        padding: 12px 4px 20px;
+        align-items: stretch;
+    }
+    .tp-bracket-col {
+        min-width: 270px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .tp-bracket-col-title {
+        text-align: center;
+        font-size: 0.88rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--highlight-color);
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tp-bracket-matches {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+        gap: 16px;
+    }
+    .tp-tie-card {
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .tp-tie-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+        color: #e2e8f0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        gap: 10px;
+    }
+    .tp-tie-row:last-of-type {
+        border-bottom: none;
+    }
+    .tp-tie-row.is-winner {
+        color: var(--highlight-color);
+        font-weight: 800;
+        background: rgba(255, 255, 255, 0.04);
+    }
+    .tp-tie-meta {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        padding: 6px 14px;
+        background: rgba(0, 0, 0, 0.28);
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    @media (max-width: 680px) {
+        .tp-groups-grid {
+            grid-template-columns: 1fr;
+        }
+        .tp-group-card {
+            padding: 12px 8px;
+        }
+        .ranking-table th, .ranking-table td {
+            padding: 8px 2px;
+            font-size: 0.78rem;
+        }
+        .ranking-table th {
+            font-size: 0.68rem;
+        }
+        .ranking-table th.col-pos, .ranking-table td.col-pos {
+            width: 28px;
+            padding-left: 4px;
+        }
+        .ranking-table th.col-pts, .ranking-table td.col-pts {
+            width: 32px;
+        }
+        .ranking-table th.col-num, .ranking-table td.col-num {
+            width: 26px;
+        }
+        .ranking-table th.col-group, .ranking-table td.col-group {
+            width: 50px;
+        }
+        .ranking-table th.col-status, .ranking-table td.col-status {
+            width: 72px;
+        }
+        .col-mobile-hide {
+            display: none !important;
+        }
+        .mobile-stats-hint {
+            display: block;
+        }
+        .mobile-row-caret {
+            display: inline-block;
+        }
+        .standing-main-row {
+            cursor: pointer;
+        }
+        .mobile-detail-row.is-open {
+            display: table-row;
+        }
+    }
+
     @media (max-width: 600px) {
         .my-match-badge {
             font-size: 0.55rem;
@@ -292,11 +628,22 @@
         {% endif %}
     </div>
 
-    <!-- Categorias -->
-    <h3 style="font-size: 1.6rem; color: #fff; margin-bottom: 20px; font-weight: 700;">Categorias</h3>
+    <!-- Categorias (agrupadas por Modalidade quando houver Simples + Duplas) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
+        <h3 style="font-size: 1.6rem; color: #fff; margin: 0; font-weight: 700;">{% if show_modalities %}Modalidades e Categorias{% else %}Categorias{% endif %}</h3>
+        {% if show_modalities %}
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            {% for mg in modality_groups %}
+            <button type="button" class="rk-mod-pill {% if forloop.first %}active{% endif %}" onclick="switchRankingModality('{{ mg.key }}', this)" style="padding: 9px 20px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
+                {{ mg.label }} ({{ mg.items|length }})
+            </button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
     <div class="desktop-3-cols" style="display: grid; gap: 20px;">
         {% for cat, info in data.items %}
-        <div class="glass-card category-card" onclick="showCategory('cat-{{ cat.id }}', '{{ cat.name|escapejs }}')" style="position: relative; padding: 30px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; display: flex; flex-direction: column; justify-content: space-between; min-height: 160px;">
+        <div class="glass-card category-card rk-cat-card" data-modality="{{ cat.modality }}" onclick="showCategory('cat-{{ cat.id }}', '{% if show_modalities %}{{ cat.get_modality_display|escapejs }} — {% endif %}{{ cat.name|escapejs }}')" style="position: relative; padding: 30px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; display: {% if show_modalities and cat.modality != modality_groups.0.key %}none{% else %}flex{% endif %}; flex-direction: column; justify-content: space-between; min-height: 160px;">
             <div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center;">
                     {% if cat.is_finished %}
@@ -356,7 +703,7 @@
                             {{ forloop.counter }}
                         </div>
                         <div style="flex-grow: 1;">
-                            <div style="color: #f8fafc; font-size: 1.05rem; font-weight: 600;">{{ cp.player.name }}</div>
+                            <div style="color: #f8fafc; font-size: 1.05rem; font-weight: 600;">{{ cp.participant_name }}</div>
                         </div>
                     </div>
                     {% empty %}
@@ -396,42 +743,227 @@
         {% for cat, info in data.items %}
         <div id="cat-{{ cat.id }}" class="category-content" style="display: none;">
             
-            <!-- Sub-Abas: Classificação e Rodadas -->
-            <div style="display: flex; gap: 25px; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.1);">
-                <button class="sub-tab-btn cat-{{ cat.id }}-sub active" onclick="openSubTab('cat-{{ cat.id }}', 'tabela', this)" style="background: none; border: none; color: #fff; font-size: 1.15rem; font-weight: 600; cursor: pointer; padding: 0 0 12px 0; border-bottom: 3px solid var(--highlight-color); margin-bottom: -1px;">Classificação</button>
-                <button class="sub-tab-btn cat-{{ cat.id }}-sub" onclick="openSubTab('cat-{{ cat.id }}', 'rodadas', this)" style="background: none; border: none; color: var(--subtitle-color); font-size: 1.15rem; font-weight: 600; cursor: pointer; padding: 0 0 12px 0; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color 0.2s;">Rodadas e Jogos</button>
+            <!-- Sub-Abas: Classificação, Rodadas e (se Duas Fases) Mata-Mata -->
+            <div style="display: flex; gap: 25px; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.1); flex-wrap: wrap;">
+                <button class="sub-tab-btn cat-{{ cat.id }}-sub active" onclick="openSubTab('cat-{{ cat.id }}', 'tabela', this)" style="background: none; border: none; color: #fff; font-size: 1.15rem; font-weight: 600; cursor: pointer; padding: 0 0 12px 0; border-bottom: 3px solid var(--highlight-color); margin-bottom: -1px;">{% if ranking.is_two_phase and ranking.use_groups %}Grupos & Classificação{% else %}Classificação{% endif %}</button>
+                <button class="sub-tab-btn cat-{{ cat.id }}-sub" onclick="openSubTab('cat-{{ cat.id }}', 'rodadas', this)" style="background: none; border: none; color: var(--subtitle-color); font-size: 1.15rem; font-weight: 600; cursor: pointer; padding: 0 0 12px 0; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color 0.2s;">{% if ranking.is_two_phase %}1ª Fase (Rodadas){% else %}Rodadas e Jogos{% endif %}</button>
+                {% if ranking.is_two_phase %}
+                <button class="sub-tab-btn cat-{{ cat.id }}-sub" onclick="openSubTab('cat-{{ cat.id }}', 'matamata', this)" style="background: none; border: none; color: var(--subtitle-color); font-size: 1.15rem; font-weight: 600; cursor: pointer; padding: 0 0 12px 0; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color 0.2s;">
+                    <i class="fas fa-sitemap" style="margin-right: 6px;"></i>2ª Fase (Mata-Mata)
+                    {% if info.two_phase.has_knockout %}
+                    <span style="font-size:0.72rem; background:rgba(16,185,129,0.2); color:#34d399; padding:2px 8px; border-radius:12px; margin-left:6px;">ATIVO</span>
+                    {% endif %}
+                </button>
+                {% endif %}
             </div>
 
             <!-- Tabela -->
             <div id="cat-{{ cat.id }}-tabela" class="sub-content">
-                <div style="overflow-x: auto;">
+                {% if ranking.is_two_phase and info.two_phase %}
+                <div class="tp-legend">
+                    <span><span class="tp-legend-dot" style="background:#10b981;"></span>Classificação Direta (2ª Fase)</span>
+                    {% if info.two_phase.wildcard_needed %}
+                    <span><span class="tp-legend-dot" style="background:#38bdf8;"></span>Repescagem ({{ info.two_phase.wildcard_needed }} melhores {{ info.two_phase.wildcard_rank }}º colocados)</span>
+                    {% endif %}
+                    <span style="margin-left:auto; color:#cbd5e1;">
+                        1ª Fase: <strong>{{ info.two_phase.group_completed }}/{{ info.two_phase.group_total }}</strong> jogos concluídos
+                    </span>
+                </div>
+
+                <div class="{% if ranking.use_groups %}tp-groups-grid{% endif %}">
+                    {% for grp_name, grp_rows in info.two_phase.groups.items %}
+                    <div class="{% if ranking.use_groups %}tp-group-card{% endif %}">
+                        {% if ranking.use_groups %}
+                        <div class="tp-group-header">
+                            <h3 style="margin:0; font-size:1.05rem; color:var(--highlight-color); font-weight:800;">Grupo {{ grp_name }}</h3>
+                            <span style="font-size:0.76rem; color:#94a3b8;">Top {{ ranking.qualifiers_per_group }} direto(s)</span>
+                        </div>
+                        {% endif %}
+                        {% if ranking.is_direct_score %}<div class="mobile-stats-hint"><i class="fas fa-hand-pointer" style="margin-right:4px;"></i>Toque na linha para ver E / D / GP / GC</div>{% endif %}
+                        <div style="width: 100%; overflow: hidden;">
+                            <table class="ranking-table" style="margin-top: 2px;">
+                                <thead>
+                                    <tr>
+                                        <th class="col-pos">Pos</th>
+                                        <th class="col-team">{% if cat.modality == 'duplas' %}Dupla{% elif cat.modality == 'equipes' or ranking.is_team_based %}Equipe{% else %}Atleta{% endif %}</th>
+                                        <th class="col-pts">PTS</th>
+                                        <th class="col-num">J</th>
+                                        <th class="col-num">V</th>
+                                        {% if ranking.is_direct_score %}<th class="col-num col-mobile-hide">E</th>{% endif %}
+                                        <th class="col-num {% if ranking.is_direct_score %}col-mobile-hide{% endif %}">D</th>
+                                        {% if ranking.is_direct_score %}
+                                        <th class="col-num col-mobile-hide">GP</th>
+                                        <th class="col-num col-mobile-hide">GC</th>
+                                        <th class="col-num">SG</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in grp_rows %}
+                                    <tr class="standing-main-row {% if row.status == 'direct' %}tp-row-direct{% elif row.status == 'wildcard' %}tp-row-wildcard{% endif %}" {% if ranking.is_direct_score %}onclick="toggleStandingDetail(this)"{% endif %}>
+                                        <td class="col-pos"><strong>{{ row.rank }}º</strong></td>
+                                        <td class="col-team" style="color: #fff; font-weight: 500;" title="{{ row.cp.participant_name }}">
+                                            {% if row.cp.team %}
+                                            <div style="display:flex; align-items:center; justify-content:space-between; min-width:0; gap:4px;">
+                                                <a href="{% url 'clubs:team_detail' club.id row.cp.team.id %}?torneio={{ ranking.id }}" class="team-cell-link" onclick="event.stopPropagation();">
+                                                    {% if row.cp.team.logo %}<img src="{{ row.cp.team.logo.url }}" alt="" class="team-cell-logo">{% endif %}
+                                                    <span class="team-cell-name">{{ row.cp.team.name }}</span>
+                                                </a>
+                                                {% if ranking.is_direct_score %}<i class="fas fa-chevron-down mobile-row-caret"></i>{% endif %}
+                                            </div>
+                                            {% else %}
+                                                <span class="team-cell-name">{{ row.cp.participant_name }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="col-pts" style="color: var(--highlight-color); font-weight: 800;">{{ row.cp.points }}</td>
+                                        <td class="col-num">{{ row.cp.matches_played }}</td>
+                                        <td class="col-num">{{ row.cp.wins }}</td>
+                                        {% if ranking.is_direct_score %}<td class="col-num col-mobile-hide">{{ row.cp.draws }}</td>{% endif %}
+                                        <td class="col-num {% if ranking.is_direct_score %}col-mobile-hide{% endif %}">{{ row.cp.losses }}</td>
+                                        {% if ranking.is_direct_score %}
+                                        <td class="col-num col-mobile-hide">{{ row.cp.goals_for }}</td>
+                                        <td class="col-num col-mobile-hide">{{ row.cp.goals_against }}</td>
+                                        <td class="col-num">{{ row.cp.goal_difference }}</td>
+                                        {% endif %}
+                                    </tr>
+                                    {% if ranking.is_direct_score %}
+                                    <tr class="mobile-detail-row">
+                                        <td colspan="6">
+                                            <div class="mobile-detail-pills">
+                                                <span>Empates: <strong>{{ row.cp.draws }}</strong></span>
+                                                <span>Derrotas: <strong>{{ row.cp.losses }}</strong></span>
+                                                <span>GP: <strong>{{ row.cp.goals_for }}</strong></span>
+                                                <span>GC: <strong>{{ row.cp.goals_against }}</strong></span>
+                                                <span>SG: <strong>{{ row.cp.goal_difference }}</strong></span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if info.two_phase.wildcards_table %}
+                <div class="tp-group-card" style="margin-top: 20px;">
+                    <div class="tp-group-header" style="flex-wrap: wrap; gap: 6px;">
+                        <h3 style="margin:0; font-size:1rem; color:#38bdf8; font-weight:800;">
+                            <i class="fas fa-star" style="margin-right:6px;"></i>Classificação dos {{ info.two_phase.wildcard_rank }}º Colocados (Repescagem — {{ info.two_phase.wildcard_needed }} vaga{{ info.two_phase.wildcard_needed|pluralize }})
+                        </h3>
+                        <span style="font-size:0.75rem; color:#94a3b8;">Aproveitamento (PTS/J), Pontos, Vitórias e Saldo</span>
+                    </div>
+                    <div style="width: 100%; overflow: hidden;">
+                        <table class="ranking-table" style="margin-top: 2px;">
+                            <thead>
+                                <tr>
+                                    <th class="col-pos">Pos</th>
+                                    <th class="col-group">Grupo</th>
+                                    <th class="col-team">{% if cat.modality == 'duplas' %}Dupla{% elif cat.modality == 'equipes' or ranking.is_team_based %}Equipe{% else %}Atleta{% endif %}</th>
+                                    <th class="col-pts">PTS</th>
+                                    <th class="col-num">J</th>
+                                    <th class="col-num col-mobile-hide">V</th>
+                                    {% if ranking.is_direct_score %}<th class="col-num">SG</th><th class="col-num col-mobile-hide">GP</th>{% endif %}
+                                    <th class="col-status">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for w in info.two_phase.wildcards_table %}
+                                <tr class="{% if w.status == 'wildcard' %}tp-row-wildcard{% endif %}">
+                                    <td class="col-pos"><strong>{{ forloop.counter }}º</strong></td>
+                                    <td class="col-group">Grp {{ w.group }}</td>
+                                    <td class="col-team" style="color:#fff; font-weight:600;" title="{{ w.cp.participant_name }}">
+                                        <span class="team-cell-name">{{ w.cp.participant_name }}</span>
+                                    </td>
+                                    <td class="col-pts" style="color:var(--highlight-color); font-weight:800;">{{ w.cp.points }}</td>
+                                    <td class="col-num">{{ w.cp.matches_played }}</td>
+                                    <td class="col-num col-mobile-hide">{{ w.cp.wins }}</td>
+                                    {% if ranking.is_direct_score %}<td class="col-num">{{ w.cp.goal_difference }}</td><td class="col-num col-mobile-hide">{{ w.cp.goals_for }}</td>{% endif %}
+                                    <td class="col-status">
+                                        {% if w.status == 'wildcard' %}
+                                            <span style="font-size:0.72rem; background:rgba(56,189,248,0.2); color:#38bdf8; padding:2px 8px; border-radius:12px; font-weight:700;">Classificado</span>
+                                        {% else %}
+                                            <span style="font-size:0.72rem; color:#64748b;">Fora</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% else %}
+                {% if ranking.is_direct_score %}<div class="mobile-stats-hint"><i class="fas fa-hand-pointer" style="margin-right:4px;"></i>Toque na linha para ver E / D / GP / GC</div>{% endif %}
+                <div style="width: 100%; overflow: hidden;">
                     <table class="ranking-table">
                         <thead>
                             <tr>
-                                <th>Pos</th>
-                                <th>Atleta</th>
-                                <th>Pontos</th>
-                                <th>J</th>
-                                <th>V</th>
-                                <th>D</th>
+                                <th class="col-pos">Pos</th>
+                                <th class="col-team">{% if cat.modality == 'duplas' %}Dupla{% elif cat.modality == 'equipes' or ranking.is_team_based %}Equipe{% else %}Atleta{% endif %}</th>
+                                <th class="col-pts">PTS</th>
+                                <th class="col-num">J</th>
+                                <th class="col-num">V</th>
+                                {% if ranking.is_direct_score %}<th class="col-num col-mobile-hide">E</th>{% endif %}
+                                <th class="col-num {% if ranking.is_direct_score %}col-mobile-hide{% endif %}">D</th>
+                                {% if ranking.is_direct_score %}
+                                <th class="col-num col-mobile-hide">GP</th>
+                                <th class="col-num col-mobile-hide">GC</th>
+                                <th class="col-num">SG</th>
+                                {% endif %}
                             </tr>
                         </thead>
                         <tbody>
                             {% for cp in info.players %}
-                            <tr>
-                                <td><strong>{{ forloop.counter }}º</strong></td>
-                                <td style="color: #fff; font-weight: 500;">{{ cp.player.name }}</td>
-                                <td style="color: var(--highlight-color); font-weight: bold;">{{ cp.points }}</td>
-                                <td>{{ cp.matches_played }}</td>
-                                <td>{{ cp.wins }}</td>
-                                <td>{{ cp.losses }}</td>
+                            <tr class="standing-main-row" {% if ranking.is_direct_score %}onclick="toggleStandingDetail(this)"{% endif %}>
+                                <td class="col-pos"><strong>{{ forloop.counter }}º</strong></td>
+                                <td class="col-team" style="color: #fff; font-weight: 500;" title="{{ cp.participant_name }}">
+                                    {% if cp.team %}
+                                    <div style="display:flex; align-items:center; justify-content:space-between; min-width:0; gap:4px;">
+                                        <a href="{% url 'clubs:team_detail' club.id cp.team.id %}?torneio={{ ranking.id }}" class="team-cell-link" onclick="event.stopPropagation();">
+                                            {% if cp.team.logo %}<img src="{{ cp.team.logo.url }}" alt="" class="team-cell-logo">{% endif %}
+                                            <span class="team-cell-name">{{ cp.team.name }}</span>
+                                        </a>
+                                        {% if ranking.is_direct_score %}<i class="fas fa-chevron-down mobile-row-caret"></i>{% endif %}
+                                    </div>
+                                    {% else %}
+                                        <span class="team-cell-name">{{ cp.participant_name }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="col-pts" style="color: var(--highlight-color); font-weight: 800;">{{ cp.points }}</td>
+                                <td class="col-num">{{ cp.matches_played }}</td>
+                                <td class="col-num">{{ cp.wins }}</td>
+                                {% if ranking.is_direct_score %}<td class="col-num col-mobile-hide">{{ cp.draws }}</td>{% endif %}
+                                <td class="col-num {% if ranking.is_direct_score %}col-mobile-hide{% endif %}">{{ cp.losses }}</td>
+                                {% if ranking.is_direct_score %}
+                                <td class="col-num col-mobile-hide">{{ cp.goals_for }}</td>
+                                <td class="col-num col-mobile-hide">{{ cp.goals_against }}</td>
+                                <td class="col-num">{{ cp.goal_difference }}</td>
+                                {% endif %}
                             </tr>
+                            {% if ranking.is_direct_score %}
+                            <tr class="mobile-detail-row">
+                                <td colspan="6">
+                                    <div class="mobile-detail-pills">
+                                        <span>Empates: <strong>{{ cp.draws }}</strong></span>
+                                        <span>Derrotas: <strong>{{ cp.losses }}</strong></span>
+                                        <span>GP: <strong>{{ cp.goals_for }}</strong></span>
+                                        <span>GC: <strong>{{ cp.goals_against }}</strong></span>
+                                        <span>SG: <strong>{{ cp.goal_difference }}</strong></span>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endif %}
                             {% empty %}
-                            <tr><td colspan="6" style="text-align: center;">Nenhum atleta nesta categoria.</td></tr>
+                            <tr><td colspan="{% if ranking.is_direct_score %}10{% else %}6{% endif %}" style="text-align: center;">Nenhum participante nesta categoria.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% endif %}
             </div>
 
             <!-- Rodadas -->
@@ -447,6 +979,14 @@
                         </option>
                         {% endfor %}
                     </select>
+                    {% if ranking.is_two_phase and info.two_phase.group_labels %}
+                    <select class="round-select cat-{{ cat.id }}-group-select" onchange="onGroupFilter('cat-{{ cat.id }}', this)">
+                        <option value="">Todos os Grupos</option>
+                        {% for gl in info.two_phase.group_labels %}
+                        <option value="{{ gl }}">Grupo {{ gl }}</option>
+                        {% endfor %}
+                    </select>
+                    {% endif %}
                 </div>
 
                 {% for round_num, matches in info.rounds.items %}
@@ -462,7 +1002,12 @@
                     
                     <div style="border-top: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px;"></div>
                     {% for m in matches %}
-                    <div class="match-card {% if round_num == ranking.current_round and request.user.is_authenticated and m.player_a.user == request.user or round_num == ranking.current_round and request.user.is_authenticated and m.player_b.user == request.user %}my-match{% endif %}" style="flex-direction: column; align-items: stretch; padding: 20px;" {% if round_num == ranking.current_round and request.user.is_authenticated and m.player_a.user == request.user or round_num == ranking.current_round and request.user.is_authenticated and m.player_b.user == request.user %}onclick="window.location.href='{% url 'athlete_calendar' %}?open_match_id={{ m.id }}'"{% endif %}>
+                    <div class="match-card {% if m.is_team_match %}team-expandable{% endif %} {% if not m.is_team_match and round_num == ranking.current_round and request.user.is_authenticated and m.player_a.user == request.user or not m.is_team_match and round_num == ranking.current_round and request.user.is_authenticated and m.player_b.user == request.user %}my-match{% endif %}" data-group="{{ m.group_name|default:'' }}" style="flex-direction: column; align-items: stretch; padding: 20px;" {% if m.is_team_match %}onclick="toggleMatchScout(this)"{% elif round_num == ranking.current_round and request.user.is_authenticated and m.player_a.user == request.user or round_num == ranking.current_round and request.user.is_authenticated and m.player_b.user == request.user %}onclick="window.location.href='{% url 'athlete_calendar' %}?open_match_id={{ m.id }}'"{% endif %}>
+                        {% if m.group_name %}
+                        <div style="text-align: center; margin-bottom: 8px;">
+                            <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--highlight-color); background: rgba(255,255,255,0.06); padding: 3px 10px; border-radius: 12px;">Grupo {{ m.group_name }}</span>
+                        </div>
+                        {% endif %}
                         {% if round_num == ranking.current_round and request.user.is_authenticated and m.player_a.user == request.user or round_num == ranking.current_round and request.user.is_authenticated and m.player_b.user == request.user %}
                             <div class="my-match-badge">
                                 {% if m.status == 'completed' %}
@@ -503,14 +1048,34 @@
                             </div>
                         {% endif %}
                         <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                            <div class="match-player {% if m.winner == m.player_a %}winner{% endif %}" style="text-align: right;">
-                                {{ m.player_a.name }}
+                            <div class="match-player {% if m.winner and m.winner == m.player_a or m.winner_team and m.winner_team == m.team_a %}winner{% endif %}" style="text-align: right;">
+                                {% if m.team_a %}
+                                    <a href="{% url 'clubs:team_detail' club.id m.team_a.id %}?torneio={{ ranking.id }}" onclick="event.stopPropagation();" style="color:inherit; text-decoration:none;">{{ m.team_a.name }}</a>
+                                {% else %}
+                                    {{ m.participant_a_name }}
+                                {% endif %}
                             </div>
                             
-                            <div class="match-score">
+                            <div class="match-score" style="display:flex; flex-direction:column; align-items:center;">
                                 {% if m.status == 'completed' %}
+                                    {% if ranking.is_direct_score %}
                                     <div style="display: flex; flex-direction: column; align-items: center;">
-                                        <div>{{ m.sets_a }} <span style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span> {{ m.sets_b }}</div>
+                                        <div>
+                                            <span style="{% if m.winner_team and m.winner_team == m.team_a or m.winner and m.winner == m.player_a %}color: var(--highlight-color);{% endif %}">{{ m.score_a|default:"0" }}</span>
+                                            <span style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span>
+                                            <span style="{% if m.winner_team and m.winner_team == m.team_b or m.winner and m.winner == m.player_b %}color: var(--highlight-color);{% endif %}">{{ m.score_b|default:"0" }}</span>
+                                        </div>
+                                        {% if m.penalties_a is not None and m.penalties_b is not None %}
+                                        <div style="font-size: 0.78rem; color: var(--subtitle-color); margin-top: 3px;">Pênaltis: {{ m.penalties_a }} - {{ m.penalties_b }}</div>
+                                        {% endif %}
+                                    </div>
+                                    {% else %}
+                                    <div style="display: flex; flex-direction: column; align-items: center;">
+                                        <div>
+                                            <span style="{% if m.winner_team and m.winner_team == m.team_a or m.winner and m.winner == m.player_a %}color: var(--highlight-color);{% endif %}">{{ m.sets_a }}</span>
+                                            <span style="color: var(--subtitle-color); font-size: 1rem; font-weight: 400;">x</span>
+                                            <span style="{% if m.winner_team and m.winner_team == m.team_b or m.winner and m.winner == m.player_b %}color: var(--highlight-color);{% endif %}">{{ m.sets_b }}</span>
+                                        </div>
                                         {% if m.set1_a is not None %}
                                         <div style="font-size: 0.8rem; color: var(--subtitle-color); margin-top: 5px; display: flex; gap: 8px;">
                                             <span>{{ m.set1_a }}-{{ m.set1_b }}</span>
@@ -521,35 +1086,104 @@
                                         </div>
                                         {% endif %}
                                     </div>
+                                    {% endif %}
                                 {% else %}
                                     <span style="font-size: 1rem; color: var(--subtitle-color);">VS</span>
                                 {% endif %}
                             </div>
                             
-                            <div class="match-player {% if m.winner == m.player_b %}winner{% endif %}">
-                                {{ m.player_b.name }}
+                            <div class="match-player {% if m.winner and m.winner == m.player_b or m.winner_team and m.winner_team == m.team_b %}winner{% endif %}">
+                                {% if m.team_b %}
+                                    <a href="{% url 'clubs:team_detail' club.id m.team_b.id %}?torneio={{ ranking.id }}" onclick="event.stopPropagation();" style="color:inherit; text-decoration:none;">{{ m.team_b.name }}</a>
+                                {% else %}
+                                    {{ m.participant_b_name }}
+                                {% endif %}
                             </div>
                         </div>
+
+                        {% if m.is_team_match %}
+                        <div style="text-align: center; line-height: 1; margin-top: 4px;">
+                            <span class="scout-chevron" style="display: inline-block; margin-top: 0;" title="Clique para ver escalação e scouts"><i class="fas fa-chevron-down"></i></span>
+                        </div>
+                        {% endif %}
+
+                        {% if m.is_team_match %}
+                        <div class="match-scout-drawer" onclick="event.stopPropagation();">
+                            <div>
+                                <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8; margin-bottom: 10px; text-align: center;">
+                                    <i class="fas fa-users" style="color: var(--highlight-color); margin-right: 5px;"></i>Escalação e Scouts
+                                </div>
+                                <div class="scout-cols">
+                                    <div class="scout-team-box">
+                                        <div class="scout-team-title">
+                                            <span>{{ m.participant_a_name }}</span>
+                                            <small style="color:#94a3b8; font-weight:600;">{{ m.lineup_a|length }} atleta(s)</small>
+                                        </div>
+                                        {% for p in m.lineup_a %}
+                                        <div class="scout-player-row">
+                                            <span>
+                                                {% if p.jersey %}<strong style="color:var(--highlight-color); margin-right:5px;">#{{ p.jersey }}</strong>{% endif %}
+                                                {{ p.name }}
+                                                {% if p.is_captain %}<i class="fas fa-crown" title="Capitão" style="color:#fbbf24; font-size:0.72rem; margin-left:4px;"></i>{% endif %}
+                                            </span>
+                                            <span class="scout-badges">
+                                                {% if p.goals %}<span style="color: var(--highlight-color);" title="Gols / Pontos">⚽ {{ p.goals }}</span>{% endif %}
+                                                {% if p.assists %}<span style="color: #38bdf8;" title="Assistências">🎯 {{ p.assists }}</span>{% endif %}
+                                                {% if p.yellow %}<span style="color: #facc15;" title="Cartões Amarelos">🟨 {{ p.yellow }}</span>{% endif %}
+                                                {% if p.red %}<span style="color: #f87171;" title="Cartões Vermelhos">🟥 {{ p.red }}</span>{% endif %}
+                                            </span>
+                                        </div>
+                                        {% empty %}
+                                        <div style="font-size: 0.8rem; color: #64748b;">Elenco não informado</div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="scout-team-box">
+                                        <div class="scout-team-title">
+                                            <span>{{ m.participant_b_name }}</span>
+                                            <small style="color:#94a3b8; font-weight:600;">{{ m.lineup_b|length }} atleta(s)</small>
+                                        </div>
+                                        {% for p in m.lineup_b %}
+                                        <div class="scout-player-row">
+                                            <span>
+                                                {% if p.jersey %}<strong style="color:var(--highlight-color); margin-right:5px;">#{{ p.jersey }}</strong>{% endif %}
+                                                {{ p.name }}
+                                                {% if p.is_captain %}<i class="fas fa-crown" title="Capitão" style="color:#fbbf24; font-size:0.72rem; margin-left:4px;"></i>{% endif %}
+                                            </span>
+                                            <span class="scout-badges">
+                                                {% if p.goals %}<span style="color: var(--highlight-color);" title="Gols / Pontos">⚽ {{ p.goals }}</span>{% endif %}
+                                                {% if p.assists %}<span style="color: #38bdf8;" title="Assistências">🎯 {{ p.assists }}</span>{% endif %}
+                                                {% if p.yellow %}<span style="color: #facc15;" title="Cartões Amarelos">🟨 {{ p.yellow }}</span>{% endif %}
+                                                {% if p.red %}<span style="color: #f87171;" title="Cartões Vermelhos">🟥 {{ p.red }}</span>{% endif %}
+                                            </span>
+                                        </div>
+                                        {% empty %}
+                                        <div style="font-size: 0.8rem; color: #64748b;">Elenco não informado</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
                         
                         {% if m.scheduled_datetime or m.wo_a or m.wo_b %}
                         <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); text-align: center; font-size: 0.95rem; color: var(--subtitle-color);">
                             <i class="fas {% if m.scheduled_datetime %}fa-calendar-check{% else %}fa-exclamation-circle{% endif %}" style="color: var(--highlight-color);"></i>
                             {% if m.wo_a or m.wo_b %}
                                 {% if m.scheduled_datetime %}
-                                    <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong> na <strong>{{ m.court.name }}</strong> - NÃO REALIZADO - VITÓRIA POR W.O. - FINALIZADO
+                                    <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong>{% if m.court %} na <strong>{{ m.court.name }}</strong>{% endif %} - NÃO REALIZADO - VITÓRIA POR W.O. - FINALIZADO
                                 {% else %}
                                     NÃO REALIZADO - VITÓRIA POR W.O. - FINALIZADO
                                 {% endif %}
                             {% elif m.status == 'pending' %}
                                 {% if m.is_past %}
-                                    Marcado para <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong> na <strong>{{ m.court.name }}</strong> - EM ATRASO
+                                    Marcado para <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong>{% if m.court %} na <strong>{{ m.court.name }}</strong>{% endif %} - EM ATRASO
                                 {% else %}
-                                    Marcado para <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong> na <strong>{{ m.court.name }}</strong> - AGUARDANDO REALIZAÇÃO
+                                    Marcado para <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong>{% if m.court %} na <strong>{{ m.court.name }}</strong>{% endif %} - AGUARDANDO REALIZAÇÃO
                                 {% endif %}
                             {% elif m.status == 'completed' and m.is_past %}
-                                Realizado dia <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong> na <strong>{{ m.court.name }}</strong> - FINALIZADO
+                                Realizado dia <strong>{{ m.scheduled_datetime|date:"d/m/Y" }}</strong> das <strong>{{ m.scheduled_datetime|time:"H:i" }}</strong> até <strong>{{ m.end_datetime|time:"H:i" }}</strong>{% if m.court %} na <strong>{{ m.court.name }}</strong>{% endif %} - FINALIZADO
                             {% else %}
-                                Marcado para <strong>{{ m.scheduled_datetime|date:"d/m/Y \à\s H:i" }}</strong> na <strong>{{ m.court.name }}</strong>
+                                Marcado para <strong>{{ m.scheduled_datetime|date:"d/m/Y \à\s H:i" }}</strong>{% if m.court %} na <strong>{{ m.court.name }}</strong>{% endif %}
                             {% endif %}
                         </div>
                         {% endif %}
@@ -565,6 +1199,85 @@
                 {% endif %}
 
             </div>
+
+            {% if ranking.is_two_phase and info.two_phase %}
+            <!-- 2ª Fase: Mata-Mata -->
+            <div id="cat-{{ cat.id }}-matamata" class="sub-content" style="display: none;">
+                {% if info.two_phase.has_knockout %}
+                    {% if info.two_phase.champion_name %}
+                    <div style="text-align: center; padding: 18px 20px; margin-bottom: 22px; border-radius: 12px; background: linear-gradient(135deg, rgba(250,204,21,0.16), rgba(245,158,11,0.08)); border: 1px solid rgba(250,204,21,0.45);">
+                        <div style="font-size: 0.8rem; font-weight: 800; letter-spacing: 1px; color: #fde047; text-transform: uppercase;">🏆 Campeão da Categoria {{ cat.name }}</div>
+                        <div style="font-size: 1.65rem; font-weight: 900; color: #fff; margin-top: 4px;">{{ info.two_phase.champion_name }}</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="tp-bracket-grid">
+                        {% for kr in info.two_phase.ko_rounds %}
+                        <div class="tp-bracket-col">
+                            <div class="tp-bracket-col-title">{{ kr.phase_label }}</div>
+                            <div class="tp-bracket-matches">
+                                {% for tie in kr.ties %}
+                                <div class="tp-tie-card">
+                                    {% if tie.is_two_legs %}
+                                        <div class="tp-tie-row {% if tie.winner_side == 'a' %}is-winner{% endif %}">
+                                            <span>{{ tie.a_name }}</span>
+                                            <span style="font-weight:800;">{% if tie.agg_a is not None %}{{ tie.agg_a }}{% else %}-{% endif %}</span>
+                                        </div>
+                                        <div class="tp-tie-row {% if tie.winner_side == 'b' %}is-winner{% endif %}">
+                                            <span>{{ tie.b_name }}</span>
+                                            <span style="font-weight:800;">{% if tie.agg_b is not None %}{{ tie.agg_b }}{% else %}-{% endif %}</span>
+                                        </div>
+                                        <div class="tp-tie-meta">
+                                            <span>Ida: {% if tie.leg1.status == 'completed' %}{% if ranking.is_direct_score %}{{ tie.leg1.score_a|default:"0" }}x{{ tie.leg1.score_b|default:"0" }}{% else %}{{ tie.leg1.sets_a|default:"0" }}x{{ tie.leg1.sets_b|default:"0" }}{% endif %}{% else %}Pendente{% endif %}</span>
+                                            <span>Volta: {% if tie.leg2.status == 'completed' %}{% if ranking.is_direct_score %}{{ tie.leg2.score_a|default:"0" }}x{{ tie.leg2.score_b|default:"0" }}{% else %}{{ tie.leg2.sets_a|default:"0" }}x{{ tie.leg2.sets_b|default:"0" }}{% endif %}{% if tie.leg2.penalties_a is not None %} (Pên {{ tie.leg2.penalties_a }}-{{ tie.leg2.penalties_b }}){% endif %}{% else %}Pendente{% endif %}</span>
+                                        </div>
+                                    {% else %}
+                                        <div class="tp-tie-row {% if tie.winner_side == 'a' %}is-winner{% endif %}">
+                                            <span>{{ tie.a_name }}</span>
+                                            <span style="font-weight:800;">
+                                                {% if tie.leg1.status == 'completed' %}
+                                                    {% if ranking.is_direct_score %}{{ tie.leg1.score_a|default:"0" }}{% else %}{{ tie.leg1.sets_a|default:"0" }}{% endif %}
+                                                    {% if tie.leg1.penalties_a is not None %}<small style="font-weight:600; opacity:0.85;"> ({{ tie.leg1.penalties_a }})</small>{% endif %}
+                                                {% else %}-{% endif %}
+                                            </span>
+                                        </div>
+                                        <div class="tp-tie-row {% if tie.winner_side == 'b' %}is-winner{% endif %}">
+                                            <span>{{ tie.b_name }}</span>
+                                            <span style="font-weight:800;">
+                                                {% if tie.leg1.status == 'completed' %}
+                                                    {% if ranking.is_direct_score %}{{ tie.leg1.score_b|default:"0" }}{% else %}{{ tie.leg1.sets_b|default:"0" }}{% endif %}
+                                                    {% if tie.leg1.penalties_b is not None %}<small style="font-weight:600; opacity:0.85;"> ({{ tie.leg1.penalties_b }})</small>{% endif %}
+                                                {% else %}-{% endif %}
+                                            </span>
+                                        </div>
+                                        {% if tie.leg1.scheduled_datetime or tie.leg1.court %}
+                                        <div class="tp-tie-meta">
+                                            <span>{% if tie.leg1.scheduled_datetime %}{{ tie.leg1.scheduled_datetime|date:"d/m/Y H:i" }}{% endif %}</span>
+                                            <span>{% if tie.leg1.court %}{{ tie.leg1.court.name }}{% endif %}</span>
+                                        </div>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 36px 20px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px dashed rgba(255,255,255,0.14);">
+                        <i class="fas fa-hourglass-half" style="font-size: 2rem; color: var(--highlight-color); margin-bottom: 12px;"></i>
+                        <h3 style="margin: 0 0 8px; color: #fff; font-size: 1.15rem;">Aguardando conclusão da 1ª Fase</h3>
+                        <p style="margin: 0 auto 16px; max-width: 520px; color: #94a3b8; font-size: 0.92rem;">
+                            Foram concluídos <strong style="color:#fff;">{{ info.two_phase.group_completed }} de {{ info.two_phase.group_total }}</strong> jogos da 1ª fase ({{ info.two_phase.group_pct }}%).
+                            Assim que o último jogo terminar, o chaveamento mata-mata com os <strong style="color:#fff;">{{ ranking.knockout_stage_size }} classificados</strong> será gerado automaticamente!
+                        </p>
+                        <div style="max-width: 380px; height: 8px; background: rgba(255,255,255,0.08); border-radius: 99px; margin: 0 auto; overflow: hidden;">
+                            <div style="width: {{ info.two_phase.group_pct }}%; height: 100%; background: var(--highlight-color); transition: width 0.3s;"></div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            {% endif %}
 
         </div>
         {% endfor %}
@@ -747,9 +1460,11 @@ window.addEventListener('load', function() {
 });
 
 function openSubTab(catId, subName, btn) {
-    // Esconde ambas as sub-abas daquela categoria
-    document.getElementById(catId + '-tabela').style.display = 'none';
-    document.getElementById(catId + '-rodadas').style.display = 'none';
+    // Esconde todas as sub-abas daquela categoria
+    ['tabela', 'rodadas', 'matamata'].forEach(name => {
+        const panel = document.getElementById(catId + '-' + name);
+        if (panel) panel.style.display = 'none';
+    });
     
     // Remove estilos active dos botões
     document.querySelectorAll('.' + catId + '-sub').forEach(el => {
@@ -758,9 +1473,46 @@ function openSubTab(catId, subName, btn) {
     });
     
     // Ativa a escolhida
-    document.getElementById(catId + '-' + subName).style.display = 'block';
+    const target = document.getElementById(catId + '-' + subName);
+    if (target) target.style.display = 'block';
     btn.style.color = '#fff';
     btn.style.borderBottomColor = 'var(--highlight-color)';
+}
+
+function onGroupFilter(catId, selectEl) {
+    const grp = selectEl.value;
+    document.querySelectorAll('#' + catId + '-rodadas .match-card').forEach(card => {
+        const cardGrp = card.getAttribute('data-group') || '';
+        card.style.display = (!grp || cardGrp === grp) ? 'flex' : 'none';
+    });
+}
+
+function toggleMatchScout(cardEl) {
+    if (!cardEl) return;
+    cardEl.classList.toggle('is-expanded');
+}
+
+function switchRankingModality(modKey, btnEl) {
+    document.querySelectorAll('.rk-mod-pill').forEach(b => {
+        b.style.background = 'rgba(255,255,255,0.06)';
+        b.style.borderColor = 'rgba(255,255,255,0.2)';
+    });
+    if (btnEl) {
+        btnEl.style.background = 'var(--highlight-color)';
+        btnEl.style.borderColor = 'var(--highlight-color)';
+    }
+    document.querySelectorAll('.rk-cat-card').forEach(card => {
+        card.style.display = (card.getAttribute('data-modality') === modKey) ? 'flex' : 'none';
+    });
+}
+
+function toggleStandingDetail(rowEl) {
+    if (!rowEl || window.innerWidth > 680) return;
+    const nextRow = rowEl.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('mobile-detail-row')) {
+        rowEl.classList.toggle('is-open');
+        nextRow.classList.toggle('is-open');
+    }
 }
 
 function onRoundSelect(catId, selectEl) {

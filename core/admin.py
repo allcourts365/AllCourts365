@@ -15,7 +15,7 @@ from clubs.models import Department
 ADMIN_TYPE_CHOICES = (
     ('', 'Nenhum'),
     ('clube', 'Administrador do Clube'),
-    ('departamento', 'Administrador de Departamento'),
+    ('departamento', 'Administrador de Esporte'),
 )
 
 class BaseCustomUserForm(forms.ModelForm):
@@ -37,8 +37,8 @@ class BaseCustomUserForm(forms.ModelForm):
     managed_department = forms.ModelChoiceField(
         queryset=Department.objects.none(),
         required=False,
-        label="Departamento",
-        empty_label="-- Selecione um Departamento --"
+        label="Esporte",
+        empty_label="-- Selecione um Esporte --"
     )
 
     def __init__(self, *args, **kwargs):

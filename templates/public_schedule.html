@@ -204,23 +204,31 @@
             </div>
             
             <div class="match-players">
-                {% if match.player_a %}
+                {% if match.team_a %}
+                    {{ match.team_a.name }}
+                {% elif match.player_a %}
                     {{ match.player_a.short_name }}
                 {% else %}
                     A definir
                 {% endif %}
                 <span style="color: rgba(255,255,255,0.3); margin: 0 10px;">VS</span>
-                {% if match.player_b %}
+                {% if match.team_b %}
+                    {{ match.team_b.name }}
+                {% elif match.player_b %}
                     {{ match.player_b.short_name }}
                 {% else %}
                     A definir
                 {% endif %}
             </div>
             
-            {% if match.tournament %}
+            {% if match.tournament or match.is_friendly %}
             <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 5px;">
                 <div style="font-size: 0.85rem; color: rgba(255,255,255,0.5);">
-                    <i class="fas fa-trophy"></i> {{ match.tournament.name }}
+                    {% if match.is_friendly %}
+                        <i class="fas fa-handshake"></i> Amistoso entre Equipes
+                    {% else %}
+                        <i class="fas fa-trophy"></i> {{ match.tournament.name }}
+                    {% endif %}
                 </div>
                 {% if match.schedule_status == 'aguardando_adversario' %}
                 <div style="font-size: 0.75rem; font-weight: 700; color: #f59e0b; background: rgba(245, 158, 11, 0.1); padding: 4px 8px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.3);">

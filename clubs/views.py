@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.utils import timezone
 import datetime
-from .models import Club, Match
+from .models import Club, Match, Category
 import os
 
 def club_list(request):
@@ -66,12 +66,24 @@ def club_detail(request, club_id):
         request.user.player_profiles.filter(club=club).exists()
     )
 
+    friendlies = list(
+        Match.objects.filter(
+            is_friendly=True,
+            club=club,
+            friendly_status='accepted'
+        ).select_related('team_a', 'team_b', 'winner_team', 'court', 'department')
+        .order_by('-scheduled_datetime', '-id')
+    )
+    show_friendlies = club.allow_friendly_matches and (bool(friendlies) or club.teams.filter(is_active=True).exists())
+
     return render(request, 'club_detail.html', {
         'club': club,
         'rankings': rankings,
         'knockouts': knockouts,
         'departments': departments,
         'user_is_member': user_is_member,
+        'friendlies': friendlies,
+        'show_friendlies': show_friendlies,
     })
 
 @xframe_options_sameorigin
@@ -83,11 +95,24 @@ def department_detail(request, club_id, department_id):
     department = get_object_or_404(club.departments, id=department_id, is_active=True)
     rankings  = department.tournaments.filter(is_active=True, tournament_type='ranking')
     knockouts = department.tournaments.filter(is_active=True, tournament_type='knockout')
+    friendlies = list(
+        Match.objects.filter(
+            is_friendly=True,
+            club=club,
+            friendly_status='accepted'
+        ).filter(
+            Q(department=department) | Q(team_a__department=department) | Q(team_b__department=department)
+        ).select_related('team_a', 'team_b', 'player_a', 'player_b', 'winner_team', 'winner', 'court').distinct()
+        .order_by('-scheduled_datetime', '-id')
+    )
+    show_friendlies = department.supports_friendlies or bool(friendlies)
     return render(request, 'department_detail.html', {
         'club': club,
         'department': department,
         'rankings': rankings,
         'knockouts': knockouts,
+        'friendlies': friendlies,
+        'show_friendlies': show_friendlies,
     })
 
 def ranking_detail(request, club_id, ranking_id):
@@ -101,37 +126,260 @@ def ranking_detail(request, club_id, ranking_id):
 
     data = {}
     for cat in categories:
-        players = cat.players.exclude(Q(player__name__icontains='bye') | Q(player__name__icontains='folga'))
-        matches = cat.matches.all().order_by('round_number')
+        is_team_cat = (
+            cat.players.filter(team__isnull=False).exists()
+            or cat.modality == 'equipes'
+            or (cat.modality == 'duplas' and not cat.players.filter(player__isnull=False).exists())
+            or (ranking.is_team_based and cat.modality != 'simples')
+        )
+        if is_team_cat:
+            players = list(cat.players.filter(team__isnull=False).select_related('team').prefetch_related('roster'))
+            players.sort(key=lambda cp: (-cp.points, -cp.wins, -(cp.goal_difference), -(cp.goals_for or 0), cp.matches_played))
+            roster_by_team = {cp.team_id: list(cp.roster.all()) for cp in players}
+            matches = list(
+                cat.matches.select_related(
+                    'player_a', 'player_b', 'winner',
+                    'team_a__captain', 'team_b__captain', 'winner_team', 'court'
+                ).prefetch_related(
+                    'goal_scorers__player',
+                    'team_a__team_memberships__player',
+                    'team_b__team_memberships__player',
+                ).all().order_by('round_number', 'id')
+            )
+            for m in matches:
+                scorers_map = {}
+                for sc in m.goal_scorers.all():
+                    scorers_map[(sc.team_id, sc.player_id)] = sc
+
+                def _build_lineup(team):
+                    if not team:
+                        return [], []
+                    memberships = list(team.team_memberships.all())
+                    memberships.sort(key=lambda mem: (mem.jersey_number is None, mem.jersey_number or 999, 0 if mem.role == 'captain' else 1, mem.player.name))
+                    seen = set()
+                    lineup = []
+                    scouts = []
+                    for mem in memberships:
+                        seen.add(mem.player_id)
+                        sc = scorers_map.get((team.id, mem.player_id))
+                        row = {
+                            'name': mem.player.name,
+                            'jersey': mem.jersey_number,
+                            'is_captain': (mem.player_id == team.captain_id or mem.role == 'captain'),
+                            'goals': sc.goals_or_points if sc else 0,
+                            'assists': sc.assists if sc else 0,
+                            'yellow': sc.yellow_cards if sc else 0,
+                            'red': sc.red_cards if sc else 0,
+                        }
+                        lineup.append(row)
+                        if row['goals'] or row['assists'] or row['yellow'] or row['red']:
+                            scouts.append(row)
+                    for rp in roster_by_team.get(team.id, []):
+                        if rp.id not in seen:
+                            seen.add(rp.id)
+                            sc = scorers_map.get((team.id, rp.id))
+                            row = {
+                                'name': rp.name,
+                                'jersey': None,
+                                'is_captain': (rp.id == team.captain_id),
+                                'goals': sc.goals_or_points if sc else 0,
+                                'assists': sc.assists if sc else 0,
+                                'yellow': sc.yellow_cards if sc else 0,
+                                'red': sc.red_cards if sc else 0,
+                            }
+                            lineup.append(row)
+                            if row['goals'] or row['assists'] or row['yellow'] or row['red']:
+                                scouts.append(row)
+                    return lineup, scouts
+
+                m.lineup_a, m.scouts_a = _build_lineup(m.team_a)
+                m.lineup_b, m.scouts_b = _build_lineup(m.team_b)
+                m.has_scouts = bool(m.scouts_a or m.scouts_b)
+        else:
+            players = cat.players.exclude(Q(player__name__icontains='bye') | Q(player__name__icontains='folga')).select_related('player', 'partner')
+            matches = list(cat.matches.select_related('player_a', 'player_a2', 'player_b', 'player_b2', 'winner', 'winner_2', 'court').all().order_by('round_number', 'id'))
+
+        if ranking.is_two_phase:
+            group_matches = [m for m in matches if m.stage != 'knockout']
+            ko_matches = [m for m in matches if m.stage == 'knockout']
+        else:
+            group_matches = matches
+            ko_matches = []
 
         rounds_dict = {}
-        for m in matches:
+        group_labels_set = set()
+        for m in group_matches:
             if m.round_number not in rounds_dict:
                 rounds_dict[m.round_number] = []
             rounds_dict[m.round_number].append(m)
+            if m.group_name:
+                group_labels_set.add(m.group_name)
+
+        two_phase_info = None
+        if ranking.is_two_phase:
+            from .services import rank_group_standings
+            standings = rank_group_standings(cat)
+
+            non_cancelled_g = [m for m in group_matches if m.status != 'cancelled']
+            completed_g = sum(1 for m in non_cancelled_g if m.status == 'completed')
+
+            # Agrupa jogos da 2ª fase (Mata-Mata) em rodadas e confrontos (suportando Jogo Único e Ida e Volta)
+            ko_by_round = {}
+            for m in ko_matches:
+                ko_by_round.setdefault(m.round_number, []).append(m)
+
+            ko_rounds = []
+            champion_name = None
+            max_ko_round = max(ko_by_round.keys()) if ko_by_round else 0
+            is_direct = ranking.is_direct_score
+
+            for r_num in sorted(ko_by_round.keys()):
+                r_list = sorted(ko_by_round[r_num], key=lambda x: (x.position_in_bracket or 0, x.leg or 0, x.id))
+                ties_map = {}
+                for m in r_list:
+                    pos = m.position_in_bracket or m.id
+                    ties_map.setdefault(pos, []).append(m)
+
+                ties = []
+                base_phase = ""
+                for pos in sorted(ties_map.keys()):
+                    legs = ties_map[pos]
+                    m1 = legs[0]
+                    m2 = legs[1] if len(legs) > 1 else None
+                    if not base_phase:
+                        base_phase = (m1.phase or f"Fase {r_num}").replace(" (Ida)", "").replace(" (Volta)", "")
+
+                    # Entidades principais (na ordem do jogo de Volta/principal ou m1)
+                    if m2:
+                        # Em ida e volta, m2 tem o melhor seed como mandante (a)
+                        a_name = m2.participant_a_name if (m2.team_a_id or m2.player_a_id) else "A definir"
+                        b_name = m2.participant_b_name if (m2.team_b_id or m2.player_b_id) else "A definir"
+                        a_id = m2.team_a_id if m2.is_team_match else m2.player_a_id
+                        b_id = m2.team_b_id if m2.is_team_match else m2.player_b_id
+                        agg_a, agg_b = None, None
+                        tie_winner_side = None
+                        if m1.status == 'completed' or m2.status == 'completed':
+                            agg_a, agg_b = 0, 0
+                            for lg in (m1, m2):
+                                if lg.status != 'completed':
+                                    continue
+                                sa = (lg.score_a or 0) if is_direct else (lg.sets_a or 0)
+                                sb = (lg.score_b or 0) if is_direct else (lg.sets_b or 0)
+                                la_id = lg.team_a_id if lg.is_team_match else lg.player_a_id
+                                lb_id = lg.team_b_id if lg.is_team_match else lg.player_b_id
+                                if la_id == a_id:
+                                    agg_a += sa
+                                    agg_b += sb
+                                elif la_id == b_id:
+                                    agg_b += sa
+                                    agg_a += sb
+                        if m1.status == 'completed' and m2.status == 'completed' and agg_a is not None:
+                            if agg_a > agg_b:
+                                tie_winner_side = 'a'
+                            elif agg_b > agg_a:
+                                tie_winner_side = 'b'
+                            elif m2.penalties_a is not None and m2.penalties_b is not None and m2.penalties_a != m2.penalties_b:
+                                tie_winner_side = 'a' if m2.penalties_a > m2.penalties_b else 'b'
+                        ties.append({
+                            'pos': pos,
+                            'is_two_legs': True,
+                            'leg1': m1,
+                            'leg2': m2,
+                            'a_name': a_name,
+                            'b_name': b_name,
+                            'agg_a': agg_a,
+                            'agg_b': agg_b,
+                            'winner_side': tie_winner_side,
+                        })
+                        if r_num == max_ko_round and tie_winner_side:
+                            champion_name = a_name if tie_winner_side == 'a' else b_name
+                    else:
+                        a_name = m1.participant_a_name if (m1.team_a_id or m1.player_a_id) else "A definir"
+                        b_name = m1.participant_b_name if (m1.team_b_id or m1.player_b_id) else "A definir"
+                        w_side = None
+                        if m1.status == 'completed':
+                            if (m1.winner_team_id and m1.winner_team_id == m1.team_a_id) or (m1.winner_id and m1.winner_id == m1.player_a_id):
+                                w_side = 'a'
+                            elif (m1.winner_team_id and m1.winner_team_id == m1.team_b_id) or (m1.winner_id and m1.winner_id == m1.player_b_id):
+                                w_side = 'b'
+                        ties.append({
+                            'pos': pos,
+                            'is_two_legs': False,
+                            'leg1': m1,
+                            'leg2': None,
+                            'a_name': a_name,
+                            'b_name': b_name,
+                            'agg_a': None,
+                            'agg_b': None,
+                            'winner_side': w_side,
+                        })
+                        if r_num == max_ko_round and w_side:
+                            champion_name = a_name if w_side == 'a' else b_name
+
+                ko_rounds.append({
+                    'round_number': r_num,
+                    'phase_label': base_phase,
+                    'ties': ties,
+                })
+
+            two_phase_info = {
+                'groups': standings['groups'],
+                'wildcards_table': standings['wildcards_table'],
+                'wildcard_rank': standings['wildcard_rank'],
+                'wildcard_needed': standings['wildcard_needed'],
+                'group_labels': sorted(group_labels_set),
+                'group_completed': completed_g,
+                'group_total': len(non_cancelled_g),
+                'group_pct': int((completed_g * 100) / len(non_cancelled_g)) if non_cancelled_g else 0,
+                'ko_rounds': ko_rounds,
+                'has_knockout': bool(ko_rounds),
+                'champion_name': champion_name,
+            }
 
         data[cat] = {
             'players': players,
-            'rounds': rounds_dict
+            'rounds': rounds_dict,
+            'two_phase': two_phase_info,
         }
 
-    return render(request, 'ranking_detail.html', {'club': club, 'ranking': ranking, 'data': data})
+    modality_order = ['simples', 'duplas', 'equipes']
+    modality_labels = dict(Category.MODALITY_CHOICES)
+    mod_buckets = {}
+    for cat, info in data.items():
+        mkey = getattr(cat, 'modality', 'simples') or 'simples'
+        mod_buckets.setdefault(mkey, []).append((cat, info))
+    modality_groups = [
+        {'key': k, 'label': modality_labels.get(k, k), 'items': mod_buckets[k]}
+        for k in modality_order if k in mod_buckets
+    ]
+
+    return render(request, 'ranking_detail.html', {
+        'club': club,
+        'ranking': ranking,
+        'data': data,
+        'modality_groups': modality_groups,
+        'show_modalities': len(modality_groups) > 1,
+    })
 
 
 # ── Torneios Eliminatórios ─────────────────────────────────────────────────────
 
 def knockout_detail(request, club_id, tournament_id):
-    """Página principal do torneio eliminatório — exibe os cards de categorias."""
+    """Página principal do torneio eliminatório — exibe os cards de categorias (agrupados por modalidade quando houver 2+)."""
     from .models import Match, CategoryPlayer
     club       = get_object_or_404(Club, id=club_id)
     denied = _check_club_access(request, club)
     if denied:
         return denied
     tournament = get_object_or_404(club.tournaments, id=tournament_id, tournament_type='knockout', is_active=True)
-    categories = tournament.categories.all()
+    categories = list(tournament.categories.all().order_by('modality', 'name'))
     
     # Busca todos os jogos agendados do torneio inteiro
-    scheduled_matches = list(Match.objects.filter(tournament=tournament, schedule_status='agendado').order_by('scheduled_datetime', 'court_id'))
+    scheduled_matches = list(
+        Match.objects.filter(tournament=tournament, schedule_status='agendado')
+        .select_related('category', 'court', 'team_a', 'team_b', 'player_a', 'player_a2', 'player_b', 'player_b2')
+        .order_by('scheduled_datetime', 'court_id')
+    )
     
     # Calcula os match_numbers baseado nas chaves
     all_tourn_matches = list(Match.objects.filter(tournament=tournament).order_by('category_id', 'round_number', 'position_in_bracket'))
@@ -147,12 +395,25 @@ def knockout_detail(request, club_id, tournament_id):
         sm.match_number = match_number_map.get(sm.id, sm.id)
     
     # Busca todos os atletas inscritos no torneio
-    all_participants = CategoryPlayer.objects.filter(category__tournament=tournament).select_related('player', 'category').order_by('player__name')
+    all_participants = CategoryPlayer.objects.filter(category__tournament=tournament).select_related('player', 'partner', 'team', 'category').order_by('player__name')
+
+    modality_order = ['simples', 'duplas', 'equipes']
+    modality_labels = dict(Category.MODALITY_CHOICES)
+    mod_buckets = {}
+    for cat in categories:
+        mkey = getattr(cat, 'modality', 'simples') or 'simples'
+        mod_buckets.setdefault(mkey, []).append(cat)
+    modality_groups = [
+        {'key': k, 'label': modality_labels.get(k, k), 'categories': mod_buckets[k]}
+        for k in modality_order if k in mod_buckets
+    ]
     
     return render(request, 'knockout_detail.html', {
         'club':       club,
         'tournament': tournament,
         'categories': categories,
+        'modality_groups': modality_groups,
+        'show_modalities': len(modality_groups) > 1,
         'scheduled_matches': scheduled_matches,
         'all_participants': all_participants,
     })
@@ -168,7 +429,7 @@ def knockout_bracket(request, club_id, tournament_id, category_id):
     category   = get_object_or_404(tournament.categories, id=category_id)
 
     all_matches = list(Match.objects.filter(category=category, tournament=tournament)
-                       .select_related('player_a', 'player_b', 'winner')
+                       .select_related('player_a', 'player_a2', 'player_b', 'player_b2', 'winner', 'winner_2', 'team_a', 'team_b', 'winner_team', 'court')
                        .order_by('round_number', 'position_in_bracket'))
 
     match_by_id = {}
@@ -384,7 +645,7 @@ def knockout_schedule_print(request, club_id, tournament_id):
 
 def knockout_bracket_print(request, club_id, tournament_id, category_id):
     """View read-only para impressão do chaveamento de uma categoria."""
-    from .models import Club, Match
+    from .models import Club, Match, Category
     club       = get_object_or_404(Club, id=club_id)
     tournament = get_object_or_404(club.tournaments, id=tournament_id, tournament_type='knockout', is_active=True)
     category   = get_object_or_404(tournament.categories, id=category_id)
@@ -393,7 +654,7 @@ def knockout_bracket_print(request, club_id, tournament_id, category_id):
         return redirect('clubs:knockout_bracket', club_id=club.id, tournament_id=tournament.id, category_id=category.id)
 
     all_matches = list(Match.objects.filter(category=category, tournament=tournament)
-                       .select_related('player_a', 'player_b', 'winner')
+                       .select_related('player_a', 'player_b', 'winner', 'team_a', 'team_b', 'winner_team', 'court')
                        .order_by('round_number', 'position_in_bracket'))
 
     match_by_id = {}
@@ -489,7 +750,7 @@ from django.shortcuts import redirect
 
 @login_required
 def registration_step1(request, club_id, tournament_id):
-    from .models import Club, Tournament, Category, CategoryPlayer
+    from .models import Club, Tournament, Category, CategoryPlayer, Team
     club = get_object_or_404(Club, id=club_id)
     tournament = get_object_or_404(Tournament, id=tournament_id, club=club)
     
@@ -508,9 +769,40 @@ def registration_step1(request, club_id, tournament_id):
         if cat.use_limited_registrations and cat.max_players and cat.current_players_count >= cat.max_players:
             cat.is_full = True
 
+    captained_teams = []
+    if tournament.is_team_based:
+        captained_teams = list(
+            Team.objects.filter(club=club, captain__user=request.user, is_active=True)
+            .prefetch_related('team_memberships__player')
+        )
+
     if request.method == 'POST':
         category_id = request.POST.get('category_id')
         if category_id:
+            if tournament.is_team_based:
+                team_id = request.POST.get('team_id')
+                team = Team.objects.filter(id=team_id, club=club, captain__user=request.user, is_active=True).first()
+                if not team:
+                    messages.error(request, 'Apenas capitães podem inscrever uma equipe neste torneio coletivo.')
+                    return redirect('clubs:registration_step1', club_id=club.id, tournament_id=tournament.id)
+
+                roster_ids = [int(pid) for pid in request.POST.getlist('roster_ids') if pid.isdigit()]
+                if not roster_ids:
+                    roster_ids = list(team.team_memberships.values_list('player_id', flat=True))
+
+                if tournament.team_min_players and len(roster_ids) < tournament.team_min_players:
+                    messages.error(request, f'Selecione pelo menos {tournament.team_min_players} atletas do elenco para inscrever a equipe.')
+                    return redirect('clubs:registration_step1', club_id=club.id, tournament_id=tournament.id)
+                if tournament.team_max_players and len(roster_ids) > tournament.team_max_players:
+                    messages.error(request, f'O limite máximo é de {tournament.team_max_players} atletas por equipe.')
+                    return redirect('clubs:registration_step1', club_id=club.id, tournament_id=tournament.id)
+
+                request.session['registration_team_id'] = team.id
+                request.session['registration_roster_ids'] = roster_ids
+            else:
+                request.session.pop('registration_team_id', None)
+                request.session.pop('registration_roster_ids', None)
+
             # Armazena na sessão e vai pro passo 2
             request.session['registration_tournament_id'] = tournament_id
             request.session['registration_category_id'] = category_id
@@ -520,6 +812,7 @@ def registration_step1(request, club_id, tournament_id):
         'club': club,
         'tournament': tournament,
         'categories': categories,
+        'captained_teams': captained_teams,
     })
 
 @login_required
@@ -579,8 +872,18 @@ def registration_step3(request, club_id, tournament_id):
         
     active_players_count = category.players.exclude(payment_status__in=['waitlist', 'cancelled']).count()
     is_waitlist_mode = False
-    
-    existing_cp = CategoryPlayer.objects.filter(category=category, player=player_profile).first()
+
+    selected_team = None
+    roster_ids = request.session.get('registration_roster_ids') or []
+    if tournament.is_team_based:
+        from .models import Team
+        team_id = request.session.get('registration_team_id')
+        selected_team = Team.objects.filter(id=team_id, club=club, captain__user=request.user, is_active=True).first()
+        if not selected_team:
+            return redirect('clubs:registration_step1', club_id=club.id, tournament_id=tournament.id)
+        existing_cp = CategoryPlayer.objects.filter(category=category, team=selected_team).first()
+    else:
+        existing_cp = CategoryPlayer.objects.filter(category=category, player=player_profile).first()
     
     if category.use_limited_registrations and category.max_players and active_players_count >= category.max_players:
         if not (existing_cp and existing_cp.payment_status == 'pending_waitlist'):
@@ -597,16 +900,24 @@ def registration_step3(request, club_id, tournament_id):
             ip = x_forwarded_for.split(',')[0] if x_forwarded_for else request.META.get('REMOTE_ADDR')
             from django.utils import timezone
 
-            CategoryPlayer.objects.create(
-                category=category,
-                player=player_profile,
-                fee=fee,
-                payment_status=status,
-                terms_accepted=True,
-                terms_version="v1.0_2024",
-                consent_ip=ip,
-                consent_date=timezone.now()
-            )
+            cp_kwargs = {
+                'category': category,
+                'fee': fee,
+                'payment_status': status,
+                'terms_accepted': True,
+                'terms_version': "v1.0_2024",
+                'consent_ip': ip,
+                'consent_date': timezone.now(),
+            }
+            if selected_team:
+                cp_kwargs['team'] = selected_team
+                cp_kwargs['player'] = None
+            else:
+                cp_kwargs['player'] = player_profile
+
+            created_cp = CategoryPlayer.objects.create(**cp_kwargs)
+            if selected_team and roster_ids:
+                created_cp.roster.set(Player.objects.filter(id__in=roster_ids, club=club))
         elif existing_cp.payment_status == 'pending_waitlist':
             existing_cp.payment_status = 'pending'
             existing_cp.save()
@@ -615,6 +926,8 @@ def registration_step3(request, club_id, tournament_id):
         if 'registration_category_id' in request.session: del request.session['registration_category_id']
         if 'registration_fee_id' in request.session: del request.session['registration_fee_id']
         if 'registration_tournament_id' in request.session: del request.session['registration_tournament_id']
+        request.session.pop('registration_team_id', None)
+        request.session.pop('registration_roster_ids', None)
         
         return redirect('clubs:registration_success', club_id=club.id, tournament_id=tournament.id)
 
@@ -680,10 +993,10 @@ def public_schedule(request, club_id):
     except ValueError:
         filter_date = timezone.localdate()
 
-    # Jogos agendados e aguardando confirmação (oculta jogos cuja programação do torneio não foi publicada)
+    # Jogos agendados e aguardando confirmação (torneios publicados + amistosos aceitos do clube)
     matches = Match.objects.filter(
-        tournament__club=club,
-        tournament__hide_schedule=False,
+        Q(tournament__club=club, tournament__hide_schedule=False) |
+        Q(is_friendly=True, club=club, friendly_status='accepted'),
         schedule_status__in=['agendado', 'aguardando_adversario'],
         status='pending'
     ).annotate(
@@ -699,7 +1012,7 @@ def public_schedule(request, club_id):
         )
     ).filter(
         effective_date=filter_date
-    ).select_related('court', 'proposed_court', 'player_a', 'player_b', 'tournament').order_by('effective_datetime')
+    ).select_related('court', 'proposed_court', 'player_a', 'player_b', 'team_a', 'team_b', 'tournament').order_by('effective_datetime')
     
     from datetime import timedelta
     today = timezone.localdate()
