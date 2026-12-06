@@ -195,6 +195,9 @@ class UserProfile(models.Model):
     tennis_idol = models.CharField(max_length=100, blank=True, verbose_name="Ídolo no Tênis")
     preferred_time = models.CharField(max_length=100, blank=True, verbose_name="Horários Preferidos para Jogar")
     
+    # Identificação Pública de Atleta
+    athlete_name = models.CharField(max_length=100, blank=True, default="", verbose_name="Nome de Atleta")
+
     # Avatar
     avatar = models.CharField(max_length=100, blank=True, verbose_name="Avatar", default="")
 
@@ -229,7 +232,8 @@ class PlayerLinkRequest(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='link_requests', verbose_name="Usuário Requerente")
     club = models.ForeignKey('clubs.Club', on_delete=models.CASCADE, verbose_name="Clube")
-    player = models.ForeignKey('clubs.Player', on_delete=models.CASCADE, verbose_name="Atleta Desejado")
+    player = models.ForeignKey('clubs.Player', on_delete=models.CASCADE, null=True, blank=True, verbose_name="Atleta Desejado")
+    requested_player_name = models.CharField(max_length=100, blank=True, default="", verbose_name="Nome do Novo Atleta")
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name="Status")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
     resolved_at = models.DateTimeField(null=True, blank=True, verbose_name="Resolvido em")
@@ -239,19 +243,60 @@ class PlayerLinkRequest(models.Model):
         verbose_name_plural = "Solicitações de Vínculo de Atleta"
         ordering = ['-created_at']
 
+    @property
+    def display_player_name(self):
+        if self.player_id:
+            return self.player.name
+        if self.requested_player_name:
+            return self.requested_player_name
+        if hasattr(self.user, 'profile') and self.user.profile.athlete_name:
+            return self.user.profile.athlete_name
+        return self.user.username
+
     def __str__(self):
-        return f"{self.user.username} quer ser {self.player.name} no {self.club.name}"
+        return f"{self.user.username} quer ser {self.display_player_name} no {self.club.name}"
 
     def save(self, *args, **kwargs):
+        if not self.player_id and not self.requested_player_name:
+            if hasattr(self.user, 'profile') and self.user.profile.athlete_name:
+                self.requested_player_name = self.user.profile.athlete_name.strip().upper()
+
         super().save(*args, **kwargs)
-        # Quando a solicitação for aprovada, vinculamos de fato o Atleta ao Usuário
+
+        # Quando a solicitação for aprovada, vinculamos (ou criamos e vinculamos) o Atleta ao Usuário
         if self.status == 'approved':
-            self.player.user = self.user
-            self.player.save()
+            from clubs.models import Player
+            if not self.player_id:
+                target_name = (self.requested_player_name or self.display_player_name).strip().upper()
+                existing_free = Player.objects.filter(
+                    club=self.club,
+                    name__iexact=target_name,
+                    user__isnull=True,
+                ).first()
+                if existing_free:
+                    player_obj = existing_free
+                    player_obj.user = self.user
+                    player_obj.save(update_fields=['user'])
+                else:
+                    player_obj = Player.objects.create(
+                        club=self.club,
+                        name=target_name,
+                        user=self.user,
+                    )
+                self.player = player_obj
+                super().save(update_fields=['player'])
+            else:
+                if self.player.user_id != self.user_id:
+                    self.player.user = self.user
+                    self.player.save(update_fields=['user'])
+
+            if hasattr(self.user, 'profile') and not self.user.profile.athlete_name:
+                self.user.profile.athlete_name = self.player.name.strip().upper()
+                self.user.profile.save(update_fields=['athlete_name'])
         elif self.status in ['pending', 'rejected']:
-            if self.player.user == self.user:
+            if self.player_id and self.player.user_id == self.user_id:
                 self.player.user = None
-                self.player.save()
+                self.player.save(update_fields=['user'])
 
 class Message(models.Model):
     sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_messages', null=True, blank=True, verbose_name="Remetente")

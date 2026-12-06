@@ -15,6 +15,7 @@ urlpatterns = [
     path('redirecionar/', views.login_redirect, name='login_redirect'),
     path('painel-atleta/', views.athlete_dashboard, name='athlete_dashboard'),
     path('painel-atleta/estatisticas/', views.athlete_stats, name='athlete_stats'),
+    path('api/check-athlete-name/', views.api_check_athlete_name, name='api_check_athlete_name'),
     path('api/agenda/', views.api_court_agenda, name='api_court_agenda'),
     path('api/agenda/mensal/', views.api_monthly_agenda, name='api_monthly_agenda'),
     path('para-clubes/', views.club_landing_page, name='club_landing_page'),

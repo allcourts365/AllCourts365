@@ -584,7 +584,7 @@
                                             <span class="ac-club-pill" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">Em Análise</span>
                                         </div>
                                         <p class="ac-club-desc">
-                                            Perfil Solicitado: <strong style="color: #fbbf24;">{{ req.player.name }}</strong>
+                                            Perfil Solicitado: <strong style="color: #fbbf24;">{{ req.display_player_name }}</strong>
                                         </p>
                                     </div>
                                 </div>
@@ -605,7 +605,7 @@
                                             <span class="ac-club-pill" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">Rejeitado</span>
                                         </div>
                                         <p class="ac-club-desc">
-                                            Perfil Solicitado: <strong style="color: #f87171;">{{ req.player.name }}</strong>
+                                            Perfil Solicitado: <strong style="color: #f87171;">{{ req.display_player_name }}</strong>
                                         </p>
                                     </div>
                                 </div>
@@ -633,28 +633,55 @@
                     Escolha um clube ou liga da plataforma AllCourts365 e solicite o vínculo para ter acesso aos jogos, torneios e rankings.
                 </p>
                 
-                <form method="post" action="{% url 'athlete_dashboard' %}" id="linkFormDesktop" style="max-width: 500px; text-align: left; background: rgba(0,0,0,0.2); padding: 30px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05);">
+                <form method="post" action="{% url 'athlete_dashboard' %}" id="linkFormDesktop" style="max-width: 520px; text-align: left; background: rgba(15, 23, 42, 0.55); padding: 28px; border-radius: 16px; border: 1px solid rgba(148, 163, 184, 0.16);">
                     {% csrf_token %}
+                    <input type="hidden" name="claimed_player_id" class="claimed-player-id-input" data-claimed-club="{% if preselect_link_player %}{{ preselect_link_player.club_id }}{% endif %}" data-claimed-id="{% if preselect_link_player %}{{ preselect_link_player.id }}{% endif %}" value="{% if preselect_link_player %}{{ preselect_link_player.id }}{% endif %}">
                     <div class="custom-form-group">
                         <label for="id_club_desktop"><i class="fas fa-map-marker-alt" style="color: var(--highlight-color); margin-right: 5px;"></i> 1. Selecione o Clube / Liga</label>
-                        <select name="club" id="id_club_desktop" required>
+                        <select name="club" id="id_club_desktop" class="link-club-select" required>
                             <option value="">Escolha um clube...</option>
                             {% for club in clubs %}
-                            <option value="{{ club.id }}">{{ club.name }}</option>
+                            <option value="{{ club.id }}" {% if preselect_link_club_id == club.id %}selected{% endif %}>{{ club.name }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     
                     <div class="custom-form-group">
-                        <label for="id_player_desktop"><i class="fas fa-user-tag" style="color: var(--highlight-color); margin-right: 5px;"></i> 2. Identifique seu Perfil de Atleta</label>
-                        <select name="player" id="id_player_desktop" required disabled>
-                            <option value="">Selecione o clube primeiro</option>
-                        </select>
+                        <label><i class="fas fa-user-tag" style="color: var(--highlight-color); margin-right: 5px;"></i> 2. Seu Nome de Atleta</label>
+                        {% if user_athlete_name %}
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-radius: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.32);">
+                                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                                    <i class="fas fa-check-circle" style="color: #34d399; font-size: 1rem; flex-shrink: 0;"></i>
+                                    <span style="color: #f8fafc; font-weight: 800; font-size: 1rem; letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ user_athlete_name }}</span>
+                                </div>
+                                {% if not my_profiles and not all_link_requests %}
+                                <button type="button" onclick="openAthleteNameModal(true)" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.28); border-radius: 999px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; flex-shrink: 0;">
+                                    <i class="fas fa-pen" style="font-size: 0.7rem; margin-right: 4px;"></i> Alterar
+                                </button>
+                                {% endif %}
+                            </div>
+                            {% if preselect_link_player %}
+                            <div class="claimed-player-hint" style="margin-top: 8px; font-size: 0.84rem; color: #34d399; display: flex; align-items: center; gap: 6px;">
+                                <i class="fas fa-history"></i> Histórico existente identificado em <strong>{{ preselect_link_player.club.name }}</strong>. Clique abaixo para solicitar o vínculo!
+                            </div>
+                            {% endif %}
+                        {% else %}
+                            <div style="padding: 14px 16px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; font-size: 0.9rem; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                                <span>Defina seu Nome de Atleta para solicitar o vínculo.</span>
+                                <button type="button" onclick="openAthleteNameModal(false)" style="background: #f59e0b; color: #0f172a; border: none; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 0.8rem; cursor: pointer; white-space: nowrap;">Criar Nome</button>
+                            </div>
+                        {% endif %}
                     </div>
                     
+                    {% if user_athlete_name %}
                     <button type="submit" name="link_request" class="btn-save" style="width: 100%; margin-top: 15px; padding: 16px;">
                         <i class="fas fa-paper-plane"></i> Enviar Solicitação de Vínculo
                     </button>
+                    {% else %}
+                    <button type="button" onclick="openAthleteNameModal(false)" class="btn-save" style="width: 100%; margin-top: 15px; padding: 16px;">
+                        <i class="fas fa-user-plus"></i> Criar Nome de Atleta
+                    </button>
+                    {% endif %}
                 </form>
             </div>
         </div>
@@ -736,7 +763,7 @@
                                             <span class="ac-club-pill" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">Em Análise</span>
                                         </div>
                                         <p class="ac-club-desc">
-                                            Perfil: <strong style="color: #fbbf24;">{{ req.player.name }}</strong>
+                                            Perfil: <strong style="color: #fbbf24;">{{ req.display_player_name }}</strong>
                                         </p>
                                     </div>
                                 </div>
@@ -757,7 +784,7 @@
                                             <span class="ac-club-pill" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);">Rejeitado</span>
                                         </div>
                                         <p class="ac-club-desc">
-                                            Perfil: <strong style="color: #f87171;">{{ req.player.name }}</strong>
+                                            Perfil: <strong style="color: #f87171;">{{ req.display_player_name }}</strong>
                                         </p>
                                     </div>
                                 </div>
@@ -790,26 +817,52 @@
                     
                     <form method="post" action="{% url 'athlete_dashboard' %}" id="linkFormMobile">
                         {% csrf_token %}
+                        <input type="hidden" name="claimed_player_id" class="claimed-player-id-input" data-claimed-club="{% if preselect_link_player %}{{ preselect_link_player.club_id }}{% endif %}" data-claimed-id="{% if preselect_link_player %}{{ preselect_link_player.id }}{% endif %}" value="{% if preselect_link_player %}{{ preselect_link_player.id }}{% endif %}">
                         <div class="custom-form-group">
                             <label for="id_club_mobile">1. Selecione o Clube / Liga</label>
-                            <select name="club" id="id_club_mobile" required style="background: rgba(0,0,0,0.3);">
+                            <select name="club" id="id_club_mobile" class="link-club-select" required style="background: rgba(0,0,0,0.3);">
                                 <option value="">Escolha um clube...</option>
                                 {% for club in clubs %}
-                                <option value="{{ club.id }}" style="background: #1e293b;">{{ club.name }}</option>
+                                <option value="{{ club.id }}" style="background: #1e293b;" {% if preselect_link_club_id == club.id %}selected{% endif %}>{{ club.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         
                         <div class="custom-form-group">
-                            <label for="id_player_mobile">2. Identifique seu Perfil de Atleta</label>
-                            <select name="player" id="id_player_mobile" required disabled style="background: rgba(0,0,0,0.3);">
-                                <option value="">Selecione o clube primeiro</option>
-                            </select>
+                            <label>2. Seu Nome de Atleta</label>
+                            {% if user_athlete_name %}
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.32);">
+                                    <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                        <i class="fas fa-check-circle" style="color: #34d399; font-size: 0.95rem; flex-shrink: 0;"></i>
+                                        <span style="color: #f8fafc; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ user_athlete_name }}</span>
+                                    </div>
+                                    {% if not my_profiles and not all_link_requests %}
+                                    <button type="button" onclick="openAthleteNameModal(true)" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.28); border-radius: 999px; padding: 5px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer; flex-shrink: 0;">
+                                        Alterar
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                {% if preselect_link_player %}
+                                <div class="claimed-player-hint" style="margin-top: 8px; font-size: 0.82rem; color: #34d399; display: flex; align-items: flex-start; gap: 6px; line-height: 1.4;">
+                                    <i class="fas fa-history" style="margin-top: 2px;"></i> <span>Histórico existente identificado em <strong>{{ preselect_link_player.club.name }}</strong>. Clique abaixo para solicitar o vínculo!</span>
+                                </div>
+                                {% endif %}
+                            {% else %}
+                                <div style="padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; font-size: 0.88rem;">
+                                    Defina seu Nome de Atleta para solicitar o vínculo.
+                                </div>
+                            {% endif %}
                         </div>
                         
+                        {% if user_athlete_name %}
                         <button type="submit" name="link_request" class="btn-highlight" style="width: 100%; margin-top: 10px; padding: 14px; background: var(--highlight-color); color: #fff; border: none; border-radius: 30px; font-weight: 800; font-size: 1.05rem; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='translateY(0)';">
                             <i class="fas fa-paper-plane"></i> Enviar Solicitação
                         </button>
+                        {% else %}
+                        <button type="button" onclick="openAthleteNameModal(false)" class="btn-highlight" style="width: 100%; margin-top: 10px; padding: 14px; background: var(--highlight-color); color: #fff; border: none; border-radius: 30px; font-weight: 800; font-size: 1.05rem; cursor: pointer;">
+                            <i class="fas fa-user-plus"></i> Criar Nome de Atleta
+                        </button>
+                        {% endif %}
                     </form>
                 </div>
             </div>
@@ -1762,6 +1815,268 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Onboarding: Criar Nome de Atleta (Focus) -->
+    <style>
+        .ac-athlete-name-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2500;
+            background: rgba(2, 6, 23, 0.84);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            overflow-y: auto;
+        }
+        .ac-athlete-name-modal {
+            width: 100%;
+            max-width: 500px;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(11, 17, 32, 0.98) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 20px;
+            padding: 28px 26px 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+            position: relative;
+            text-align: left;
+            color: #f8fafc;
+        }
+        .ac-athlete-name-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: rgba(255, 255, 255, 0.04);
+            color: #94a3b8;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .ac-athlete-name-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .ac-athlete-name-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #60a5fa;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .ac-athlete-name-title {
+            margin: 0 0 8px;
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.02em;
+        }
+        .ac-athlete-name-sub {
+            margin: 0 0 20px;
+            font-size: 0.92rem;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+        .ac-athlete-input-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+        .ac-athlete-input-count {
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #94a3b8;
+            font-variant-numeric: tabular-nums;
+        }
+        .ac-athlete-name-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(2, 6, 23, 0.65);
+            border: 1.5px solid rgba(148, 163, 184, 0.28);
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .ac-athlete-name-input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .ac-athlete-name-input::placeholder {
+            color: #475569;
+            font-weight: 600;
+        }
+        .ac-athlete-status {
+            margin-top: 14px;
+            min-height: 22px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+        .ac-status-pill {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        .ac-status-pill.is-ok {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #6ee7b7;
+        }
+        .ac-status-pill.is-err {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+        }
+        .ac-status-pill.is-info {
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #cbd5e1;
+        }
+        .ac-legacy-match-card {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.38);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-top: 10px;
+            color: #fef3c7;
+        }
+        .ac-legacy-match-card p {
+            margin: 0 0 12px;
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+        .ac-legacy-match-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .ac-btn-claim-yes {
+            flex: 1 1 150px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 800;
+            font-size: 0.86rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.15s, filter 0.15s;
+        }
+        .ac-btn-claim-yes:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .ac-btn-claim-no {
+            flex: 1 1 130px;
+            background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .ac-btn-claim-no:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .ac-athlete-submit-btn {
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.98rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        .ac-athlete-submit-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+        .ac-athlete-submit-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+    </style>
+
+    <div id="athleteNameModal" class="ac-athlete-name-backdrop" role="dialog" aria-modal="true" aria-labelledby="athleteNameModalTitle">
+        <div class="ac-athlete-name-modal">
+            <button type="button" id="athleteNameCloseBtn" class="ac-athlete-name-close" onclick="closeAthleteNameModal()" aria-label="Fechar" style="display: none;">&times;</button>
+            <div class="ac-athlete-name-pill"><i class="fas fa-id-badge"></i> Nome de Atleta</div>
+            <h3 id="athleteNameModalTitle" class="ac-athlete-name-title">Crie seu Nome de Atleta</h3>
+            <p class="ac-athlete-name-sub">
+                Escolha como você aparecerá nos torneios, rankings e partidas. O texto é convertido automaticamente para <strong>MAIÚSCULAS</strong> (de 3 a 25 caracteres).
+            </p>
+
+            <form method="post" action="{% url 'athlete_dashboard' %}" id="athleteNameForm" autocomplete="off">
+                {% csrf_token %}
+                <input type="hidden" name="save_athlete_name" value="1">
+                <input type="hidden" name="claimed_player_id" id="athleteClaimedPlayerId" value="">
+
+                <div class="ac-athlete-input-head">
+                    <label for="athleteNameInput">NOME DE ATLETA</label>
+                    <span class="ac-athlete-input-count"><span id="athleteNameCounter">0</span>/25</span>
+                </div>
+                <input
+                    type="text"
+                    id="athleteNameInput"
+                    name="athlete_name"
+                    class="ac-athlete-name-input"
+                    maxlength="25"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="EX: JOÃO SILVA"
+                    value="{{ user_athlete_name|default:'' }}"
+                    required
+                >
+
+                <div id="athleteNameStatus" class="ac-athlete-status"></div>
+
+                <button type="submit" id="athleteNameSubmitBtn" class="ac-athlete-submit-btn" disabled>
+                    <i class="fas fa-check-circle"></i> Confirmar Nome e Continuar
+                </button>
+            </form>
+        </div>
+    </div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -2123,49 +2438,215 @@
         gameInputsB.forEach(input => input.addEventListener('input', calculateSets));
     });
 
-    // Lógica para carregamento dinâmico de atletas no select
-    document.addEventListener("DOMContentLoaded", function() {
-        const playersData = {{ players_json|safe }};
-        
-        function setupDynamicSelect(clubSelectId, playerSelectId) {
-            const clubSelect = document.getElementById(clubSelectId);
-            const playerSelect = document.getElementById(playerSelectId);
-            
-            if (clubSelect && playerSelect) {
-                function updatePlayerSelect(clubId) {
-                    playerSelect.innerHTML = '<option value="">Selecione o Atleta...</option>';
-                    
-                    if (clubId && playersData[clubId] && playersData[clubId].length > 0) {
-                        playerSelect.disabled = false;
-                        playersData[clubId].forEach(player => {
-                            const option = document.createElement('option');
-                            option.value = player.id;
-                            option.textContent = player.name;
-                            playerSelect.appendChild(option);
-                        });
-                    } else {
-                        playerSelect.disabled = true;
-                        if (clubId) {
-                            playerSelect.innerHTML = '<option value="">Nenhum atleta disponível neste clube</option>';
-                        } else {
-                            playerSelect.innerHTML = '<option value="">Selecione o clube primeiro</option>';
-                        }
-                    }
-                }
+    // Onboarding de Nome de Atleta + Vínculo Simplificado
+    const NEEDS_ATHLETE_NAME = {% if needs_athlete_name %}true{% else %}false{% endif %};
+    const CHECK_ATHLETE_NAME_URL = "{% url 'api_check_athlete_name' %}";
+    let athleteModalAllowClose = !NEEDS_ATHLETE_NAME;
+    let athleteNameCheckTimer = null;
+    let athleteNameRequestSeq = 0;
 
-                clubSelect.addEventListener('change', function() {
-                    updatePlayerSelect(this.value);
-                });
-                
-                // Dispara na montagem se o clube já estiver preenchido (caso do hidden input)
-                if (clubSelect.value) {
-                    updatePlayerSelect(clubSelect.value);
+    function escapeHtmlAthlete(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function openAthleteNameModal(allowClose) {
+        const modal = document.getElementById('athleteNameModal');
+        const closeBtn = document.getElementById('athleteNameCloseBtn');
+        const input = document.getElementById('athleteNameInput');
+        if (!modal) return;
+        athleteModalAllowClose = Boolean(allowClose) && !NEEDS_ATHLETE_NAME;
+        if (closeBtn) closeBtn.style.display = athleteModalAllowClose ? 'inline-flex' : 'none';
+        modal.style.display = 'flex';
+        if (input) {
+            setTimeout(() => {
+                input.focus();
+                if (input.value.trim().length > 0) {
+                    scheduleAthleteNameCheck();
                 }
+            }, 60);
+        }
+    }
+
+    function closeAthleteNameModal() {
+        if (!athleteModalAllowClose) return;
+        const modal = document.getElementById('athleteNameModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function claimLegacyAthlete(playerId, playerName) {
+        const claimedInput = document.getElementById('athleteClaimedPlayerId');
+        const nameInput = document.getElementById('athleteNameInput');
+        const form = document.getElementById('athleteNameForm');
+        if (!claimedInput || !form) return;
+        claimedInput.value = String(playerId);
+        if (nameInput) nameInput.value = String(playerName || '').toUpperCase().slice(0, 25);
+        form.submit();
+    }
+
+    function rejectLegacyAthlete(hasExact, typedName) {
+        const input = document.getElementById('athleteNameInput');
+        const statusBox = document.getElementById('athleteNameStatus');
+        const submitBtn = document.getElementById('athleteNameSubmitBtn');
+        const claimedInput = document.getElementById('athleteClaimedPlayerId');
+        if (claimedInput) claimedInput.value = '';
+        if (hasExact) {
+            if (input) {
+                input.value = '';
+                updateAthleteNameCounter();
+                input.focus();
+            }
+            if (submitBtn) submitBtn.disabled = true;
+            if (statusBox) {
+                statusBox.innerHTML = '<div class="ac-status-pill is-info"><i class="fas fa-info-circle" style="margin-top:2px;"></i><span>Sem problemas! Escolha outro Nome de Atleta (por exemplo, adicione uma inicial ou sobrenome).</span></div>';
+            }
+        } else {
+            if (submitBtn) submitBtn.disabled = false;
+            if (statusBox) {
+                statusBox.innerHTML = '<div class="ac-status-pill is-ok"><i class="fas fa-check-circle" style="margin-top:2px;"></i><span>Perfeito! O nome <strong>' + escapeHtmlAthlete(typedName) + '</strong> está disponível para cadastro.</span></div>';
             }
         }
-        
-        setupDynamicSelect('id_club_desktop', 'id_player_desktop');
-        setupDynamicSelect('id_club_mobile', 'id_player_mobile');
+    }
+
+    function updateAthleteNameCounter() {
+        const input = document.getElementById('athleteNameInput');
+        const counter = document.getElementById('athleteNameCounter');
+        if (input && counter) {
+            counter.textContent = String(input.value.length);
+        }
+    }
+
+    function scheduleAthleteNameCheck() {
+        const input = document.getElementById('athleteNameInput');
+        const statusBox = document.getElementById('athleteNameStatus');
+        const submitBtn = document.getElementById('athleteNameSubmitBtn');
+        const claimedInput = document.getElementById('athleteClaimedPlayerId');
+        if (!input || !statusBox || !submitBtn) return;
+
+        if (claimedInput) claimedInput.value = '';
+        const normalized = input.value.replace(/\s+/g, ' ').trim().toUpperCase();
+        submitBtn.disabled = true;
+
+        if (athleteNameCheckTimer) clearTimeout(athleteNameCheckTimer);
+
+        if (normalized.length === 0) {
+            statusBox.innerHTML = '';
+            return;
+        }
+        if (normalized.length < 3) {
+            statusBox.innerHTML = '<div class="ac-status-pill is-info"><i class="fas fa-keyboard" style="margin-top:2px;"></i><span>Digite pelo menos 3 caracteres.</span></div>';
+            return;
+        }
+
+        statusBox.innerHTML = '<div class="ac-status-pill is-info"><i class="fas fa-spinner fa-spin" style="margin-top:2px;"></i><span>Verificando disponibilidade...</span></div>';
+
+        const seq = ++athleteNameRequestSeq;
+        athleteNameCheckTimer = setTimeout(function() {
+            fetch(CHECK_ATHLETE_NAME_URL + '?name=' + encodeURIComponent(normalized), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(resp => resp.json())
+            .then(data => {
+                if (seq !== athleteNameRequestSeq) return;
+                if (data.status === 'available') {
+                    submitBtn.disabled = false;
+                    statusBox.innerHTML = '<div class="ac-status-pill is-ok"><i class="fas fa-check-circle" style="margin-top:2px;"></i><span><strong>' + escapeHtmlAthlete(data.normalized) + '</strong> está disponível!</span></div>';
+                } else if (data.status === 'unlinked_match' && Array.isArray(data.matches) && data.matches.length > 0) {
+                    submitBtn.disabled = true;
+                    let html = '';
+                    data.matches.forEach(function(m) {
+                        const tText = m.tournament_name
+                            ? ' que participou do torneio <strong>"' + escapeHtmlAthlete(m.tournament_name) + '"</strong>'
+                            : '';
+                        html += '<div class="ac-legacy-match-card">'
+                            + '<p><i class="fas fa-user-check" style="color:#fbbf24; margin-right:6px;"></i>'
+                            + 'O atleta <strong>' + escapeHtmlAthlete(m.player_name) + '</strong>' + tText
+                            + ' no clube <strong>' + escapeHtmlAthlete(m.club_name) + '</strong> já existe e ainda não possui conta vinculada. '
+                            + 'Se for você, poderá vincular este histórico ao seu acesso!</p>'
+                            + '<div class="ac-legacy-match-actions">'
+                            + '<button type="button" class="ac-btn-claim-yes" data-claim-id="' + m.player_id + '" data-claim-name="' + escapeHtmlAthlete(m.player_name) + '"><i class="fas fa-check"></i> Sim, sou eu</button>'
+                            + '<button type="button" class="ac-btn-claim-no" data-has-exact="' + (data.has_exact ? '1' : '0') + '" data-typed-name="' + escapeHtmlAthlete(data.normalized) + '">Não sou eu</button>'
+                            + '</div></div>';
+                    });
+                    statusBox.innerHTML = html;
+                    statusBox.querySelectorAll('.ac-btn-claim-yes').forEach(function(btn) {
+                        btn.addEventListener('click', function() {
+                            claimLegacyAthlete(this.getAttribute('data-claim-id'), this.getAttribute('data-claim-name'));
+                        });
+                    });
+                    statusBox.querySelectorAll('.ac-btn-claim-no').forEach(function(btn) {
+                        btn.addEventListener('click', function() {
+                            rejectLegacyAthlete(this.getAttribute('data-has-exact') === '1', this.getAttribute('data-typed-name'));
+                        });
+                    });
+                } else {
+                    submitBtn.disabled = true;
+                    statusBox.innerHTML = '<div class="ac-status-pill is-err"><i class="fas fa-exclamation-circle" style="margin-top:2px;"></i><span>' + escapeHtmlAthlete(data.message || 'Nome indisponível. Escolha outro nome.') + '</span></div>';
+                }
+            })
+            .catch(() => {
+                if (seq !== athleteNameRequestSeq) return;
+                submitBtn.disabled = true;
+                statusBox.innerHTML = '<div class="ac-status-pill is-err"><i class="fas fa-exclamation-triangle" style="margin-top:2px;"></i><span>Não foi possível verificar agora. Tente novamente.</span></div>';
+            });
+        }, 280);
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const input = document.getElementById('athleteNameInput');
+        const modal = document.getElementById('athleteNameModal');
+        if (input) {
+            updateAthleteNameCounter();
+            input.addEventListener('input', function() {
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                const upper = this.value.toUpperCase();
+                if (this.value !== upper) {
+                    this.value = upper;
+                    if (typeof start === 'number' && typeof end === 'number') {
+                        this.setSelectionRange(start, end);
+                    }
+                }
+                updateAthleteNameCounter();
+                scheduleAthleteNameCheck();
+            });
+        }
+
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal && athleteModalAllowClose) {
+                    closeAthleteNameModal();
+                }
+            });
+        }
+
+        // Sincroniza claimed_player_id ao trocar de clube no formulário de Solicitar Novo Vínculo
+        document.querySelectorAll('.link-club-select').forEach(function(selectEl) {
+            selectEl.addEventListener('change', function() {
+                const form = this.closest('form');
+                if (!form) return;
+                const claimedInput = form.querySelector('.claimed-player-id-input');
+                const hint = form.querySelector('.claimed-player-hint');
+                if (!claimedInput) return;
+                const origClub = claimedInput.getAttribute('data-claimed-club') || '';
+                const origId = claimedInput.getAttribute('data-claimed-id') || '';
+                if (origClub && this.value === origClub) {
+                    claimedInput.value = origId;
+                    if (hint) hint.style.display = 'flex';
+                } else {
+                    claimedInput.value = '';
+                    if (hint) hint.style.display = 'none';
+                }
+            });
+        });
+
+        if (NEEDS_ATHLETE_NAME) {
+            openAthleteNameModal(false);
+        }
     });
 
     // Auto-abrir agenda para contraproposta após recusar agendamento

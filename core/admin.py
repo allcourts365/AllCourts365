@@ -416,19 +416,22 @@ class UserProfileAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
 
 @admin.register(PlayerLinkRequest)
 class PlayerLinkRequestAdmin(ClubScopedAdminMixin, admin.ModelAdmin):
-    list_display = ('user', 'club', 'player', 'status', 'created_at')
+    list_display = ('user', 'club', 'atleta_solicitado', 'status', 'created_at')
     list_filter = ('status', ('club', admin.RelatedOnlyFieldListFilter))
-    search_fields = ('user__username', 'user__email', 'player__name')
+    search_fields = ('user__username', 'user__email', 'player__name', 'requested_player_name')
     actions = ['approve_requests', 'reject_requests']
+
+    @admin.display(description='Atleta Desejado')
+    def atleta_solicitado(self, obj):
+        if obj.player_id:
+            return obj.player.name
+        return f"{obj.display_player_name} (Novo cadastro)"
 
     @admin.action(description='Aprovar solicitações selecionadas')
     def approve_requests(self, request, queryset):
         for req in queryset.filter(status='pending'):
             req.status = 'approved'
             req.save()
-            # Efetua o vínculo
-            req.player.user = req.user
-            req.player.save()
         self.message_user(request, "Solicitações aprovadas e usuários vinculados aos atletas com sucesso.")
 
     @admin.action(description='Rejeitar solicitações selecionadas')

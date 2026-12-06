@@ -6,7 +6,7 @@ from django.http import HttpResponse, JsonResponse
 from django.conf import settings
 import os
 from .forms import UserForm, UserProfileForm, PlayerLinkRequestForm
-from .models import PlayerLinkRequest
+from .models import PlayerLinkRequest, UserProfile
 import json
 from clubs.models import Club, Player, Match, Court
 from django.db.models import Q
@@ -162,21 +162,107 @@ def athlete_dashboard(request):
                 print("UserForm Errors:", user_form.errors)
                 print("ProfileForm Errors:", profile_form.errors)
                 
-        elif 'link_request' in request.POST:
-            link_form = PlayerLinkRequestForm(request.POST)
-            if link_form.is_valid():
-                req = link_form.save(commit=False)
-                req.user = user
-                
-                # Verifica se já existe uma solicitação pendente ou se já está vinculado
-                if PlayerLinkRequest.objects.filter(user=user, club=req.club, status='pending').exists():
-                    messages.warning(request, 'Você já tem uma solicitação de vínculo em análise para este clube!')
-                elif Player.objects.filter(user=user, club=req.club).exists():
-                    messages.warning(request, 'Você já possui um vínculo com este clube!')
-                else:
-                    req.save()
-                    messages.success(request, 'Solicitação enviada! Aguarde a aprovação do clube.')
+        elif 'save_athlete_name' in request.POST:
+            import re as _re
+            claimed_player_id = (request.POST.get('claimed_player_id') or '').strip()
+            raw_name = _re.sub(r'\s+', ' ', (request.POST.get('athlete_name') or '').strip()).upper()
+
+            if claimed_player_id.isdigit():
+                claimed_player = Player.objects.filter(
+                    id=int(claimed_player_id),
+                    user__isnull=True,
+                ).select_related('club').first()
+                if not claimed_player:
+                    messages.error(request, 'Este perfil de atleta não está mais disponível para vínculo.')
+                    return redirect('athlete_dashboard')
+                profile.athlete_name = claimed_player.name.strip().upper()[:100]
+                profile.save(update_fields=['athlete_name'])
+                request.session['preselect_link_club_id'] = claimed_player.club_id
+                request.session['preselect_link_player_id'] = claimed_player.id
+                messages.success(
+                    request,
+                    f'Nome de atleta definido como {profile.athlete_name}! Agora confirme e envie sua solicitação de vínculo para {claimed_player.club.name}.',
+                )
                 return redirect('athlete_dashboard')
+
+            if len(raw_name) < 3 or len(raw_name) > 25:
+                messages.error(request, 'O Nome de Atleta deve ter entre 3 e 25 caracteres.')
+                return redirect('athlete_dashboard')
+            if 'BYE' in raw_name.split():
+                messages.error(request, 'Escolha um Nome de Atleta válido.')
+                return redirect('athlete_dashboard')
+
+            taken_by_user = (
+                UserProfile.objects.filter(athlete_name__iexact=raw_name).exclude(user=user).exists()
+                or Player.objects.filter(name__iexact=raw_name, user__isnull=False).exclude(user=user).exists()
+            )
+            if taken_by_user:
+                messages.error(request, f'O nome "{raw_name}" já está em uso por outro atleta. Escolha outro nome.')
+                return redirect('athlete_dashboard')
+
+            exact_unlinked = Player.objects.filter(
+                name__iexact=raw_name,
+                user__isnull=True,
+                club__is_visible=True,
+            ).exclude(name__icontains='Bye').exists()
+            if exact_unlinked:
+                messages.error(
+                    request,
+                    f'Já existe um atleta cadastrado como "{raw_name}" sem conta vinculada. Se for você, clique em "Sim, sou eu"; caso contrário, escolha outro nome.',
+                )
+                return redirect('athlete_dashboard')
+
+            profile.athlete_name = raw_name
+            profile.save(update_fields=['athlete_name'])
+            request.session.pop('preselect_link_club_id', None)
+            request.session.pop('preselect_link_player_id', None)
+            messages.success(request, f'Nome de atleta "{raw_name}" salvo! Agora escolha o clube e envie sua solicitação de vínculo.')
+            return redirect('athlete_dashboard')
+
+        elif 'link_request' in request.POST:
+            club_post_id = (request.POST.get('club') or '').strip()
+            claimed_player_post_id = (request.POST.get('claimed_player_id') or '').strip()
+            target_club = Club.objects.filter(id=club_post_id, is_visible=True).first() if club_post_id.isdigit() else None
+            effective_athlete_name = (profile.athlete_name or (my_profiles.first().name if my_profiles.exists() else '')).strip().upper()
+
+            if not target_club:
+                messages.error(request, 'Selecione um clube válido para solicitar vínculo.')
+                return redirect('athlete_dashboard')
+            if not effective_athlete_name:
+                messages.warning(request, 'Defina primeiro o seu Nome de Atleta antes de solicitar vínculo.')
+                return redirect('athlete_dashboard')
+
+            if PlayerLinkRequest.objects.filter(user=user, club=target_club, status='pending').exists():
+                messages.warning(request, 'Você já tem uma solicitação de vínculo em análise para este clube!')
+                return redirect('athlete_dashboard')
+            if Player.objects.filter(user=user, club=target_club).exists():
+                messages.warning(request, 'Você já possui um vínculo com este clube!')
+                return redirect('athlete_dashboard')
+
+            target_player = None
+            if claimed_player_post_id.isdigit():
+                target_player = Player.objects.filter(
+                    id=int(claimed_player_post_id),
+                    club=target_club,
+                    user__isnull=True,
+                ).first()
+            if not target_player:
+                target_player = Player.objects.filter(
+                    club=target_club,
+                    name__iexact=effective_athlete_name,
+                    user__isnull=True,
+                ).first()
+
+            PlayerLinkRequest.objects.create(
+                user=user,
+                club=target_club,
+                player=target_player,
+                requested_player_name=target_player.name if target_player else effective_athlete_name,
+            )
+            request.session.pop('preselect_link_club_id', None)
+            request.session.pop('preselect_link_player_id', None)
+            messages.success(request, 'Solicitação enviada! Aguarde a aprovação do clube.')
+            return redirect('athlete_dashboard')
         elif 'resubmit_link_request' in request.POST:
             req_id = request.POST.get('request_id')
             try:
@@ -624,12 +710,26 @@ def athlete_dashboard(request):
         
     all_link_requests = PlayerLinkRequest.objects.filter(user=user, status__in=['pending', 'rejected']).select_related('club', 'player')
 
-    # Prepara dados para o select encadeado (Clube -> Atleta)
+    # Prepara clubes visíveis e dados de onboarding do Nome de Atleta (sem expor lista de terceiros)
     clubs = Club.objects.filter(is_visible=True).order_by('name')
-    players_data = {}
-    for c in clubs:
-        players_in_club = Player.objects.filter(club=c, user__isnull=True).exclude(name__icontains='Bye').order_by('name')
-        players_data[c.id] = [{'id': p.id, 'name': p.name} for p in players_in_club]
+    user_athlete_name = (profile.athlete_name or '').strip().upper()
+    if not user_athlete_name and my_profiles.exists():
+        user_athlete_name = my_profiles.first().name.strip().upper()
+        profile.athlete_name = user_athlete_name[:100]
+        profile.save(update_fields=['athlete_name'])
+
+    needs_athlete_name = (not user_athlete_name) and (not my_profiles.exists())
+    preselect_link_club_id = request.session.get('preselect_link_club_id')
+    preselect_link_player_id = request.session.get('preselect_link_player_id')
+    preselect_link_player = None
+    if preselect_link_player_id:
+        preselect_link_player = Player.objects.filter(
+            id=preselect_link_player_id,
+            user__isnull=True,
+        ).select_related('club').first()
+        if not preselect_link_player:
+            request.session.pop('preselect_link_player_id', None)
+            preselect_link_player_id = None
 
     # Prepara os Jogos do Atleta
     my_matches = []
@@ -744,7 +844,10 @@ def athlete_dashboard(request):
         'pending_request': pending_request,
         'all_link_requests': all_link_requests,
         'clubs': clubs,
-        'players_json': json.dumps(players_data),
+        'needs_athlete_name': needs_athlete_name,
+        'user_athlete_name': user_athlete_name,
+        'preselect_link_club_id': preselect_link_club_id,
+        'preselect_link_player': preselect_link_player,
         'my_matches': my_matches,
         'my_tournaments': my_tournaments,
         'my_rankings': my_rankings,
@@ -762,6 +865,103 @@ def athlete_dashboard(request):
     return render(request, 'athlete_dashboard.html', context)
 
 from django.http import JsonResponse
+
+
+@login_required
+def api_check_athlete_name(request):
+    import re as _re
+    from clubs.models import Player, CategoryPlayer, Match
+
+    raw = _re.sub(r'\s+', ' ', (request.GET.get('name') or '').strip()).upper()
+    if len(raw) < 3:
+        return JsonResponse({
+            'status': 'invalid',
+            'normalized': raw,
+            'message': 'Digite pelo menos 3 caracteres.',
+        })
+    if len(raw) > 25:
+        return JsonResponse({
+            'status': 'invalid',
+            'normalized': raw[:25],
+            'message': 'Use no máximo 25 caracteres.',
+        })
+    if 'BYE' in raw.split():
+        return JsonResponse({
+            'status': 'invalid',
+            'normalized': raw,
+            'message': 'Escolha um nome de atleta válido.',
+        })
+
+    # 1) Verifica se já pertence a outra conta vinculada
+    taken_by_user = (
+        UserProfile.objects.filter(athlete_name__iexact=raw).exclude(user=request.user).exists()
+        or Player.objects.filter(name__iexact=raw, user__isnull=False).exclude(user=request.user).exists()
+    )
+    if taken_by_user:
+        return JsonResponse({
+            'status': 'taken',
+            'normalized': raw,
+            'message': f'O nome "{raw}" já está em uso por outro atleta. Escolha outro nome.',
+        })
+
+    # 2) Verifica se existe(m) atleta(s) antigo(s) sem conta vinculada (user=None)
+    unlinked_qs = (
+        Player.objects.filter(user__isnull=True, club__is_visible=True)
+        .exclude(name__icontains='Bye')
+        .filter(Q(name__iexact=raw) | Q(name__istartswith=raw + ' '))
+        .select_related('club')
+        .order_by('name')[:5]
+    )
+    unlinked_list = list(unlinked_qs)
+    if unlinked_list:
+        matches_payload = []
+        has_exact = False
+        for p in unlinked_list:
+            is_exact = p.name.strip().upper() == raw
+            if is_exact:
+                has_exact = True
+            cp = (
+                CategoryPlayer.objects.filter(
+                    Q(player=p) | Q(partner=p) | Q(roster=p)
+                )
+                .select_related('category__tournament')
+                .order_by('-id')
+                .first()
+            )
+            t_name = cp.category.tournament.name if cp and cp.category and cp.category.tournament else None
+            if not t_name:
+                last_m = (
+                    Match.objects.filter(
+                        Q(player_a=p) | Q(player_b=p) | Q(player_a2=p) | Q(player_b2=p),
+                        tournament__isnull=False,
+                    )
+                    .select_related('tournament')
+                    .order_by('-id')
+                    .first()
+                )
+                t_name = last_m.tournament.name if last_m and last_m.tournament else None
+
+            matches_payload.append({
+                'player_id': p.id,
+                'player_name': p.name,
+                'club_id': p.club_id,
+                'club_name': p.club.name,
+                'tournament_name': t_name,
+                'exact': is_exact,
+            })
+        matches_payload.sort(key=lambda item: (not item['exact'], item['player_name']))
+        return JsonResponse({
+            'status': 'unlinked_match',
+            'normalized': raw,
+            'has_exact': has_exact,
+            'matches': matches_payload,
+        })
+
+    return JsonResponse({
+        'status': 'available',
+        'normalized': raw,
+        'message': f'O nome "{raw}" está disponível!',
+    })
 
 @login_required
 def api_court_agenda(request):
