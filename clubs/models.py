@@ -1432,6 +1432,93 @@ class Match(models.Model):
         return None
 
     @property
+    def proposed_result_summary(self):
+        """Resumo estruturado e legível de proposed_result_json (vencedor, placar e parciais)."""
+        pj = self.proposed_result_json
+        if not isinstance(pj, dict) or not pj:
+            return None
+
+        name_a = self.participant_a_name
+        name_b = self.participant_b_name
+
+        if pj.get('wo_a'):
+            return {
+                'headline': f"Vitória de {name_b} por W.O.",
+                'scoreline': f"{name_b} venceu por W.O. sobre {name_a}",
+                'partials': [],
+                'inline_text': f"Vitória de {name_b} por W.O. (sobre {name_a})",
+            }
+        if pj.get('wo_b'):
+            return {
+                'headline': f"Vitória de {name_a} por W.O.",
+                'scoreline': f"{name_a} venceu por W.O. sobre {name_b}",
+                'partials': [],
+                'inline_text': f"Vitória de {name_a} por W.O. (sobre {name_b})",
+            }
+
+        # Placar direto (Gols / Pontos)
+        if pj.get('score_a') is not None and pj.get('score_b') is not None:
+            sa, sb = int(pj['score_a']), int(pj['score_b'])
+            pa, pb = pj.get('penalties_a'), pj.get('penalties_b')
+            scoreline = f"{name_a} {sa} x {sb} {name_b}"
+            if pa is not None and pb is not None:
+                pa, pb = int(pa), int(pb)
+                scoreline += f" (Pênaltis {pa}-{pb})"
+            if sa > sb:
+                headline = f"Vitória de {name_a} ({sa} x {sb})"
+            elif sb > sa:
+                headline = f"Vitória de {name_b} ({sb} x {sa})"
+            elif pa is not None and pb is not None and pa != pb:
+                win_name = name_a if pa > pb else name_b
+                headline = f"Vitória de {win_name} nos pênaltis ({sa} x {sb} • Pên. {pa}-{pb})"
+            else:
+                headline = f"Empate ({sa} x {sb})"
+            return {
+                'headline': headline,
+                'scoreline': scoreline,
+                'partials': [],
+                'inline_text': f"{headline} — {scoreline}",
+            }
+
+        # Placar por Sets (calcula sets a partir das parciais mesmo em payloads antigos)
+        partials = []
+        raw_partials = []
+        calc_a = 0
+        calc_b = 0
+        for idx in range(1, 6):
+            va = pj.get(f'set{idx}_a')
+            vb = pj.get(f'set{idx}_b')
+            if va is not None and vb is not None:
+                va_i, vb_i = int(va), int(vb)
+                partials.append(f"{idx}º Set: {va_i}-{vb_i}")
+                raw_partials.append(f"{va_i}-{vb_i}")
+                if va_i > vb_i:
+                    calc_a += 1
+                elif vb_i > va_i:
+                    calc_b += 1
+
+        sets_a = int(pj['sets_a']) if pj.get('sets_a') is not None else calc_a
+        sets_b = int(pj['sets_b']) if pj.get('sets_b') is not None else calc_b
+        if not partials and pj.get('sets_a') is None and pj.get('sets_b') is None:
+            return None
+
+        scoreline = f"{name_a} {sets_a} x {sets_b} {name_b}"
+        if sets_a > sets_b:
+            headline = f"Vitória de {name_a} ({sets_a} x {sets_b})"
+        elif sets_b > sets_a:
+            headline = f"Vitória de {name_b} ({sets_b} x {sets_a})"
+        else:
+            headline = f"Empate ({sets_a} x {sets_b})"
+
+        partials_str = f" • Parciais: {' | '.join(raw_partials)}" if raw_partials else ""
+        return {
+            'headline': headline,
+            'scoreline': scoreline,
+            'partials': partials,
+            'inline_text': f"{headline}{partials_str}",
+        }
+
+    @property
     def score_display(self):
         if self.effective_scoring_system == 'direct_score':
             if self.wo_a:

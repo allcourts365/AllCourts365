@@ -4,15 +4,15 @@
 
 {% block content %}
 <style>
-    /* Premium Dark Theme */
+    /* Focus Deep-Navy Glass Theme */
     :root {
-        --ol-bg: #111111;
-        --ol-border: #333333;
-        --ol-hover: #222222;
-        --ol-primary: #10b981;
+        --ol-bg: transparent;
+        --ol-border: rgba(255, 255, 255, 0.08);
+        --ol-hover: rgba(255, 255, 255, 0.08);
+        --ol-primary: var(--global-highlight-color, #3b82f6);
         --ol-text: #ffffff;
-        --ol-text-muted: #888888;
-        --ol-header-bg: #181818;
+        --ol-text-muted: #94a3b8;
+        --ol-header-bg: rgba(10, 15, 34, 0.55);
     }
 
     body {
@@ -32,37 +32,52 @@
         height: calc(100vh - 70px);
         background-color: var(--ol-bg);
         color: var(--ol-text);
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
     /* Toolbar */
     .ol-toolbar {
         display: flex;
         align-items: center;
-        height: 60px;
-        padding: 0 25px;
+        min-height: 58px;
+        padding: 10px 24px;
         border-bottom: 1px solid var(--ol-border);
-        background-color: var(--ol-bg);
-        gap: 15px;
+        background: rgba(10, 15, 34, 0.5);
+        backdrop-filter: blur(12px);
+        gap: 14px;
+        flex-wrap: wrap;
     }
-    
+
     .ol-btn {
-        background: transparent;
-        border: none;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.12);
         color: var(--ol-text);
-        padding: 8px 16px;
-        border-radius: 6px;
+        padding: 7px 14px;
+        border-radius: 10px;
         cursor: pointer;
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
-        font-size: 0.95rem;
-        font-weight: 600;
+        gap: 8px;
+        font-size: 0.86rem;
+        font-weight: 700;
         text-decoration: none;
+        transition: background 0.18s ease, border-color 0.18s ease;
     }
+
     .ol-btn:hover {
-        background-color: var(--ol-hover);
-        color: var(--ol-text);
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+    }
+
+    .ol-select {
+        background: rgba(15, 23, 42, 0.88);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
     }
 
     .ol-body {
@@ -73,37 +88,60 @@
 
     /* Sidebar */
     .ol-sidebar {
-        width: 280px;
+        width: 264px;
         border-right: 1px solid var(--ol-border);
         display: flex;
         flex-direction: column;
-        padding: 20px;
+        padding: 20px 18px;
+        gap: 12px;
         overflow-y: auto;
         background: var(--ol-header-bg);
     }
 
     .stat-card-side {
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 12px;
-        padding: 20px;
-        margin-bottom: 15px;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 23, 42, 0.88) 60%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 16px 18px;
         text-align: center;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(12px);
     }
-    
+
+    .stat-card-side::after {
+        content: '';
+        position: absolute;
+        right: -28px;
+        bottom: -28px;
+        width: 110px;
+        height: 110px;
+        background: radial-gradient(circle, var(--global-highlight-color, #3b82f6) 0%, transparent 70%);
+        opacity: 0.13;
+        pointer-events: none;
+    }
+
     .stat-card-side h4 {
+        position: relative;
+        z-index: 1;
         color: var(--ol-text-muted);
-        font-size: 0.85rem;
+        font-size: 0.74rem;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 1px;
-        margin: 0 0 10px 0;
+        letter-spacing: 0.65px;
+        margin: 0 0 6px 0;
     }
 
     .stat-card-side .value {
-        font-size: 2.5rem;
+        position: relative;
+        z-index: 1;
+        font-size: 2.15rem;
         font-weight: 800;
         color: #fff;
         margin: 0;
+        line-height: 1.15;
         background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
@@ -112,151 +150,236 @@
     /* Main Content */
     .ol-main {
         flex: 1;
-        display: flex;
-        flex-direction: column;
+        display: block;
         background-color: var(--ol-bg);
         overflow-y: auto;
-        padding: 30px;
+        padding: 24px 26px 40px;
+        min-width: 0;
+    }
+
+    .mobile-kpi-grid {
+        display: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 18px;
     }
 
     .dashboard-grid {
         display: grid;
         grid-template-columns: 2fr 1fr;
-        gap: 25px;
-        margin-bottom: 25px;
+        gap: 18px;
+        margin-bottom: 18px;
     }
 
     .glass-panel {
-        background: rgba(30, 30, 30, 0.6);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(255,255,255,0.1);
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 23, 42, 0.88) 60%);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 16px;
-        padding: 25px;
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        padding: 20px 22px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
     }
 
-    .glass-panel h3 {
-        margin-top: 0;
-        margin-bottom: 20px;
-        font-size: 1.2rem;
-        color: #fff;
+    .glass-panel::after {
+        content: '';
+        position: absolute;
+        right: -30px;
+        bottom: -30px;
+        width: 165px;
+        height: 165px;
+        background: radial-gradient(circle, var(--global-highlight-color, #3b82f6) 0%, transparent 70%);
+        opacity: 0.12;
+        pointer-events: none;
+    }
+
+    .glass-panel>* {
+        position: relative;
+        z-index: 1;
+    }
+
+    .panel-head {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-head .ac-sport-icon-box {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+    }
+
+    .panel-head .ac-sport-icon-box i {
+        font-size: 1.02rem;
+    }
+
+    .panel-head h3 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #ffffff;
     }
 
     .list-item {
-        padding: 15px;
-        border-bottom: 1px solid rgba(255,255,255,0.05);
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
     }
+
     .list-item:last-child {
-        border-bottom: none;
-    }
-
-    .badge-active {
-        background: rgba(59, 130, 246, 0.2);
-        color: #60a5fa;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: bold;
-        border: 1px solid rgba(59, 130, 246, 0.5);
-        white-space: nowrap;
-    }
-
-    .badge-champion {
-        background: rgba(245, 158, 11, 0.2);
-        color: #fbbf24;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: bold;
-        border: 1px solid rgba(245, 158, 11, 0.5);
-        white-space: nowrap;
-    }
-    
-    .badge-normal {
-        background: rgba(255, 255, 255, 0.1);
-        color: #ccc;
-        padding: 4px 12px;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: bold;
-        white-space: nowrap;
+        margin-bottom: 0;
     }
 
     .compare-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 14px;
     }
 
     .compare-card {
-        background: rgba(20, 20, 20, 0.8);
-        border: 1px solid rgba(255,255,255,0.05);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
         border-radius: 12px;
-        padding: 20px;
+        padding: 16px;
     }
 
     .compare-card h4 {
-        margin: 0 0 15px 0;
-        color: #3b82f6;
-        font-size: 1.1rem;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
-        padding-bottom: 10px;
+        margin: 0 0 12px 0;
+        color: var(--global-highlight-color, #3b82f6);
+        font-size: 0.98rem;
+        font-weight: 800;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 8px;
     }
 
     .compare-row {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 10px;
-        font-size: 0.95rem;
+        margin-bottom: 8px;
+        font-size: 0.88rem;
     }
-    
+
+    .compare-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .metric-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px;
+    }
+
+    .metric-mini-box {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 12px 10px;
+        text-align: center;
+    }
+
+    .metric-mini-val {
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.15;
+    }
+
+    .metric-mini-lbl {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-top: 4px;
+    }
+
+    .sport-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+    }
+
     @media (max-width: 992px) {
+        body {
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+        }
+        .ol-container {
+            height: auto !important;
+            min-height: calc(100vh - 64px);
+        }
+        .ol-body {
+            display: block !important;
+            overflow: visible !important;
+        }
+        .ol-main {
+            overflow: visible !important;
+            padding: 16px 14px 56px 14px !important;
+        }
         .dashboard-grid {
             grid-template-columns: 1fr;
         }
+
         .ol-sidebar {
             display: none;
         }
+
+        .mobile-kpi-grid {
+            display: grid;
+        }
     }
+
     @media (max-width: 768px) {
         nav.glass-nav {
             display: none !important;
         }
-        .ol-toolbar h2 {
-            display: none;
-        }
+
+
         .ol-toolbar {
-            padding: 15px 10px;
-            height: auto;
-            flex-wrap: wrap;
-            justify-content: center;
+            padding: 12px 14px;
+            justify-content: space-between;
             gap: 10px;
         }
+
         .ol-btn {
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             padding: 6px 12px;
         }
-        .ol-main {
-            padding: 10px 10px 100px 10px;
-        }
-        .glass-panel h3 {
-            font-size: 1rem;
-        }
+
+
         .glass-panel {
-            padding: 15px;
+            padding: 16px;
+        }
+
+        .panel-head h3 {
+            font-size: 0.98rem;
+        }
+
+        .stat-card-side {
+            padding: 12px;
+        }
+
+        .stat-card-side .value {
+            font-size: 1.75rem;
         }
     }
 </style>
 
 <div class="ol-container">
-    <div class="ol-toolbar" style="flex-wrap: wrap; height: auto; min-height: 54px; padding-top: 8px; padding-bottom: 8px;">
+    <div class="ol-toolbar">
         <nav class="ac-breadcrumbs ac-bc-inline" aria-label="Navegação">
             <a href="{% url 'home' %}" class="ac-bc-link"><i class="fas fa-home"></i><span>Home</span></a>
             <span class="ac-bc-sep" aria-hidden="true">›</span>
@@ -265,100 +388,338 @@
             <span class="ac-bc-current">Estatísticas</span>
         </nav>
         <a href="{% url 'athlete_calendar' %}" class="ol-btn">
-            <i class="fas fa-calendar-alt"></i> Calendário
+            <i class="fas fa-calendar-alt" style="color: var(--global-highlight-color, #3b82f6);"></i> Calendário
         </a>
         <div style="flex: 1;"></div>
-        <form method="get" action="{% url 'athlete_stats' %}" style="margin: 0; display: flex; align-items: center; gap: 10px;">
-            <label for="profile_id" style="color: var(--ol-text-muted); font-size: 0.9rem; margin: 0;">Filtrar por Clube:</label>
-            <select name="profile_id" id="profile_id" class="form-control" style="background-color: var(--ol-header-bg); color: var(--ol-text); border: 1px solid var(--ol-border); border-radius: 6px; padding: 6px 12px; font-size: 0.9rem; cursor: pointer;" onchange="this.form.submit()">
-                <option value="">Geral (Todos os Clubes)</option>
-                {% for profile in my_profiles %}
-                <option value="{{ profile.id }}" {% if request.GET.profile_id == profile.id|stringformat:"s" %}selected{% endif %}>{{ profile.club.name }}</option>
-                {% endfor %}
-            </select>
+        <form method="get" action="{% url 'athlete_stats' %}" id="statsFilterForm"
+            style="margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <label for="profile_id"
+                    style="color: var(--ol-text-muted); font-size: 0.82rem; font-weight: 600; margin: 0;">Clube:</label>
+                <select name="profile_id" id="profile_id" class="ol-select"
+                    onchange="var sp=document.getElementById('sport_id'); if(sp) sp.value=''; this.form.submit()">
+                    <option value="">Geral (Todos os Clubes)</option>
+                    {% for profile in my_profiles %}
+                    <option value="{{ profile.id }}" {% if request.GET.profile_id == profile.id|stringformat:"s" %}selected{% endif %}>{{ profile.club.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if available_departments %}
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <label for="sport_id"
+                    style="color: var(--ol-text-muted); font-size: 0.82rem; font-weight: 600; margin: 0;">Esporte:</label>
+                <select name="sport_id" id="sport_id" class="ol-select" onchange="this.form.submit()">
+                    <option value="">Todos os Esportes</option>
+                    {% for d in available_departments %}
+                    <option value="{{ d.id }}" {% if selected_department and selected_department.id == d.id %}selected{% endif %}>{{ d.name }}{% if multi_club_view %} ({{ d.club.name }}){% endif %}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
         </form>
     </div>
 
     <div class="ol-body">
-        <!-- Sidebar Stats -->
+        <!-- Sidebar Stats (Desktop) -->
         <div class="ol-sidebar">
             <div class="stat-card-side">
                 <h4>Total de Jogos</h4>
                 <p class="value">{{ total_matches }}</p>
+                {% if friendly_count > 0 %}
+                <div style="position: relative; z-index: 1; font-size: 0.72rem; color: #94a3b8; margin-top: 4px;">
+                    {{ tournament_match_count }} torneio{{ tournament_match_count|pluralize:"s" }} &bull; {{
+                    friendly_count }} amistoso{{ friendly_count|pluralize:"s" }}
+                </div>
+                {% endif %}
             </div>
             <div class="stat-card-side">
                 <h4>Vitórias</h4>
-                <p class="value" style="background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%); -webkit-background-clip: text;">{{ wins }}</p>
+                <p class="value"
+                    style="background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%); -webkit-background-clip: text;">
+                    {{ wins }}</p>
             </div>
+            {% if show_draws %}
+            <div class="stat-card-side">
+                <h4>Empates</h4>
+                <p class="value"
+                    style="background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%); -webkit-background-clip: text;">
+                    {{ draws }}</p>
+            </div>
+            {% endif %}
             <div class="stat-card-side">
                 <h4>Derrotas</h4>
-                <p class="value" style="background: linear-gradient(135deg, #f87171 0%, #ef4444 100%); -webkit-background-clip: text;">{{ losses }}</p>
+                <p class="value"
+                    style="background: linear-gradient(135deg, #f87171 0%, #ef4444 100%); -webkit-background-clip: text;">
+                    {{ losses }}</p>
             </div>
             <div class="stat-card-side">
                 <h4>Aproveitamento</h4>
-                <p class="value" style="background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%); -webkit-background-clip: text;">{{ win_rate }}%</p>
+                <p class="value"
+                    style="background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%); -webkit-background-clip: text;">
+                    {{ win_rate }}%</p>
             </div>
             <div class="stat-card-side">
                 <h4>Títulos</h4>
-                <p class="value" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); -webkit-background-clip: text;"><i class="fas fa-trophy" style="font-size: 1.8rem; vertical-align: middle; margin-right: 5px;"></i> {{ titles }}</p>
+                <p class="value"
+                    style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); -webkit-background-clip: text;">
+                    <i class="fas fa-trophy" style="font-size: 1.5rem; vertical-align: middle; margin-right: 4px;"></i>
+                    {{ titles }}
+                </p>
             </div>
         </div>
 
         <!-- Main Area -->
         <div class="ol-main">
-            
+            <!-- Mobile KPI Summary -->
+            <div class="mobile-kpi-grid">
+                <div class="stat-card-side">
+                    <h4>Total de Jogos</h4>
+                    <p class="value">{{ total_matches }}</p>
+                </div>
+                <div class="stat-card-side">
+                    <h4>Vitórias</h4>
+                    <p class="value"
+                        style="background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%); -webkit-background-clip: text;">
+                        {{ wins }}</p>
+                </div>
+                {% if show_draws %}
+                <div class="stat-card-side">
+                    <h4>Empates</h4>
+                    <p class="value"
+                        style="background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%); -webkit-background-clip: text;">
+                        {{ draws }}</p>
+                </div>
+                {% endif %}
+                <div class="stat-card-side">
+                    <h4>Derrotas</h4>
+                    <p class="value"
+                        style="background: linear-gradient(135deg, #f87171 0%, #ef4444 100%); -webkit-background-clip: text;">
+                        {{ losses }}</p>
+                </div>
+                <div class="stat-card-side">
+                    <h4>Aproveitamento</h4>
+                    <p class="value"
+                        style="background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%); -webkit-background-clip: text;">
+                        {{ win_rate }}%</p>
+                </div>
+                <div class="stat-card-side" {% if not show_draws %}style="grid-column: 1 / -1;" {% endif %}>
+                    <h4>Títulos</h4>
+                    <p class="value"
+                        style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); -webkit-background-clip: text;">
+                        <i class="fas fa-trophy"
+                            style="font-size: 1.35rem; vertical-align: middle; margin-right: 4px;"></i> {{ titles }}
+                    </p>
+                </div>
+            </div>
+
+            {% if sport_breakdown %}
+            <div class="sport-summary-grid">
+                {% for sb in sport_breakdown %}
+                <a href="?{% if request.GET.profile_id %}profile_id={{ request.GET.profile_id }}&{% endif %}sport_id={{ sb.department.id }}"
+                    class="ac-sport-card" style="height: auto;">
+                    <div class="ac-sport-card-head">
+                        <div class="ac-sport-icon-box">
+                            {% if sb.department.is_tennis_icon %}
+                            <svg viewBox="0 0 64 64" aria-hidden="true">
+                                <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="4.5" />
+                                <path d="M13.5 14 C24 22 24 42 13.5 50" fill="none" stroke="currentColor"
+                                    stroke-width="4.2" stroke-linecap="round" />
+                                <path d="M50.5 14 C40 22 40 42 50.5 50" fill="none" stroke="currentColor"
+                                    stroke-width="4.2" stroke-linecap="round" />
+                            </svg>
+                            {% else %}
+                            <i class="{{ sb.department.icon_class }}"></i>
+                            {% endif %}
+                        </div>
+                        <div class="ac-card-head-text">
+                            <h4 class="ac-tournament-title">{{ sb.department.name }}</h4>
+                            <span class="ac-schedule-matchnum">{{ sb.matches }} jogo{{ sb.matches|pluralize:"s" }}
+                                &bull; {{ sb.rate }}% aprov.</span>
+                        </div>
+                    </div>
+                    <div class="ac-sport-footer" style="padding-top: 8px;">
+                        <div class="ac-sport-divider"></div>
+                        <div class="ac-sport-footer-row">
+                            <span class="ac-sport-meta">
+                                {{ sb.wins }}V{% if sb.draws or sb.is_collective %} &bull; {{ sb.draws }}E{% endif %}
+                                &bull; {{ sb.losses }}D
+                            </span>
+                            <span class="ac-sport-cta">Filtrar <i class="fas fa-chevron-right"></i></span>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if show_collective_stats %}
+            <div class="glass-panel" style="margin-bottom: 18px;">
+                <div class="panel-head">
+                    <div class="ac-sport-icon-box">
+                        <i class="fas fa-futbol"></i>
+                    </div>
+                    <h3>Desempenho Coletivo e Súmula Individual{% if selected_department %} — {{
+                        selected_department.name }}{% endif %}</h3>
+                </div>
+                <div class="metric-mini-grid">
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val" style="color: #34d399;">{{ scout_goals }}</div>
+                        <div class="metric-mini-lbl">⚽ Gols / Pontos</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val" style="color: #38bdf8;">{{ scout_assists }}</div>
+                        <div class="metric-mini-lbl">🎯 Assistências</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val" style="color: #facc15;">{{ scout_yellow }}</div>
+                        <div class="metric-mini-lbl">🟨 Amarelos</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val" style="color: #f87171;">{{ scout_red }}</div>
+                        <div class="metric-mini-lbl">🟥 Vermelhos</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val">{{ goals_for }}</div>
+                        <div class="metric-mini-lbl">Equipe Pró</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val">{{ goals_against }}</div>
+                        <div class="metric-mini-lbl">Equipe Contra</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val"
+                            style="color: {% if goal_diff > 0 %}#34d399{% elif goal_diff < 0 %}#f87171{% else %}#fff{% endif %};">
+                            {% if goal_diff > 0 %}+{% endif %}{{ goal_diff }}</div>
+                        <div class="metric-mini-lbl">Saldo</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if show_set_stats %}
+            <div class="glass-panel" style="margin-bottom: 18px;">
+                <div class="panel-head">
+                    <div class="ac-sport-icon-box">
+                        <i class="fas fa-table-tennis-paddle-ball"></i>
+                    </div>
+                    <h3>Desempenho por Sets e Games{% if selected_department %} — {{ selected_department.name }}{% endif %}</h3>
+                </div>
+                <div class="metric-mini-grid">
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val" style="color: #34d399;">{{ sets_won }}</div>
+                        <div class="metric-mini-lbl">Sets Vencidos</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val" style="color: #f87171;">{{ sets_lost }}</div>
+                        <div class="metric-mini-lbl">Sets Perdidos</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val"
+                            style="color: {% if sets_diff > 0 %}#34d399{% elif sets_diff < 0 %}#f87171{% else %}#fff{% endif %};">
+                            {% if sets_diff > 0 %}+{% endif %}{{ sets_diff }}</div>
+                        <div class="metric-mini-lbl">Saldo de Sets</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val">{{ games_won }}</div>
+                        <div class="metric-mini-lbl">Games / Pts Pró</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val">{{ games_lost }}</div>
+                        <div class="metric-mini-lbl">Games / Pts Contra</div>
+                    </div>
+                    <div class="metric-mini-box">
+                        <div class="metric-mini-val"
+                            style="color: {% if games_diff > 0 %}#34d399{% elif games_diff < 0 %}#f87171{% else %}#fff{% endif %};">
+                            {% if games_diff > 0 %}+{% endif %}{{ games_diff }}</div>
+                        <div class="metric-mini-lbl">Saldo Games/Pts</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
             <div class="dashboard-grid">
                 <!-- Chart Area -->
                 <div class="glass-panel">
-                    <h3><i class="fas fa-chart-area" style="color: #3b82f6;"></i> Evolução (Últimos 15 Jogos)</h3>
-                    <div style="position: relative; height: 300px; width: 100%;">
+                    <div class="panel-head">
+                        <div class="ac-sport-icon-box">
+                            <i class="fas fa-chart-area"></i>
+                        </div>
+                        <h3>Evolução (Últimos 15 Jogos){% if selected_department %} — {{ selected_department.name }}{% endif %}</h3>
+                    </div>
+                    <div style="position: relative; height: 290px; width: 100%;">
                         <canvas id="performanceChart"></canvas>
                     </div>
                 </div>
 
                 <!-- Active Tournaments -->
                 <div class="glass-panel">
-                    <h3><i class="fas fa-play-circle" style="color: #10b981;"></i> Competições Ativas</h3>
-                    <div style="max-height: 300px; overflow-y: auto; padding-right: 10px;">
+                    <div class="panel-head">
+                        <div class="ac-sport-icon-box">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <h3>Competições Ativas</h3>
+                    </div>
+                    <div style="max-height: 290px; overflow-y: auto;">
                         {% for t in active_tournaments %}
-                        <div class="list-item" style="display: flex; align-items: center;">
-                            <div style="flex: 1;">
-                                <strong style="display: block;">{{ t.category.tournament.name }}</strong>
-                                <span style="font-size: 0.85rem; color: #aaa;">{{ t.category.name }}</span>
+                        <div class="list-item">
+                            <div style="flex: 1; min-width: 0;">
+                                <strong style="display: block; color: #fff; font-size: 0.92rem; line-height: 1.3;">{{
+                                    t.category.tournament.name }}</strong>
+                                <span style="font-size: 0.78rem; color: #94a3b8;">
+                                    {{ t.category.name }}{% if t.category.tournament.department %} &bull; {{
+                                    t.category.tournament.department.name }}{% endif %}{% if t.team %} &bull; {{
+                                    t.team.name }}{% endif %}
+                                </span>
                             </div>
                             {% if t.current_rank %}
-                            <div style="margin-right: 15px; text-align: center;">
-                                <span style="font-size: 0.75rem; color: #aaa; display: block; text-transform: uppercase; letter-spacing: 0.5px;">Posição</span>
-                                <strong style="font-size: 1.1rem; color: #10b981;">{{ t.current_rank }}º</strong>
+                            <div style="text-align: center; flex-shrink: 0;">
+                                <span
+                                    style="font-size: 0.68rem; color: #94a3b8; display: block; text-transform: uppercase;">Posição</span>
+                                <strong style="font-size: 1rem; color: #34d399;">{{ t.current_rank }}º</strong>
                             </div>
                             {% endif %}
-                            <span class="badge-active">Ativo</span>
+                            <span class="ac-status-pill ac-status-pill-active">
+                                <span class="ac-status-pill-dot"></span> Ativo
+                            </span>
                         </div>
                         {% empty %}
-                        <p style="color: #888; text-align: center; padding: 20px;">Nenhuma competição ativa no momento.</p>
+                        <p style="color: #94a3b8; text-align: center; padding: 20px; margin: 0; font-size: 0.88rem;">
+                            Nenhuma competição ativa no momento.</p>
                         {% endfor %}
                     </div>
                 </div>
             </div>
 
             <!-- Finished Tournaments -->
-            <div class="glass-panel" style="margin-bottom: 25px;">
-                <h3><i class="fas fa-flag-checkered" style="color: #a78bfa;"></i> Histórico de Competições Finalizadas</h3>
-                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 15px;">
+            <div class="glass-panel" style="margin-bottom: 18px;">
+                <div class="panel-head">
+                    <div class="ac-sport-icon-box">
+                        <i class="fas fa-flag-checkered"></i>
+                    </div>
+                    <h3>Histórico de Competições Finalizadas</h3>
+                </div>
+                <div
+                    style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px;">
                     {% for f in finished_data %}
-                    <div class="list-item" style="background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
-                        <div>
-                            <strong style="display: block;">{{ f.tournament.name }}</strong>
-                            <span style="font-size: 0.85rem; color: #aaa;">{{ f.category.name }}</span>
+                    <div class="list-item" style="margin-bottom: 0;">
+                        <div style="min-width: 0;">
+                            <strong style="display: block; color: #fff; font-size: 0.92rem; line-height: 1.3;">{{
+                                f.tournament.name }}</strong>
+                            <span style="font-size: 0.78rem; color: #94a3b8;">
+                                {{ f.category.name }}{% if f.tournament.department %} &bull; {{ f.tournament.department.name }}{% endif %}{% if f.team %} &bull; {{ f.team.name }}{% endif %}
+                            </span>
                         </div>
                         {% if f.is_champion %}
-                            <span class="badge-champion"><i class="fas fa-trophy"></i> {{ f.phase }}</span>
+                        <span class="ac-status-pill ac-status-pill-closed"><i class="fas fa-trophy"
+                                style="font-size: 0.68rem;"></i> {{ f.phase }}</span>
                         {% else %}
-                            <span class="badge-normal">{{ f.phase }}</span>
+                        <span class="ac-status-pill ac-status-pill-reg">{{ f.phase }}</span>
                         {% endif %}
                     </div>
                     {% empty %}
-                    <p style="color: #888; text-align: center; width: 100%;">Nenhum histórico encontrado.</p>
+                    <p
+                        style="color: #94a3b8; text-align: center; width: 100%; grid-column: 1 / -1; margin: 8px 0; font-size: 0.88rem;">
+                        Nenhum histórico encontrado.</p>
                     {% endfor %}
                 </div>
             </div>
@@ -366,15 +727,20 @@
             <!-- Recurring Comparison -->
             {% if recurring_comparison %}
             <div class="glass-panel">
-                <h3><i class="fas fa-history" style="color: #f43f5e;"></i> Comparativo Anual (Torneios Recorrentes)</h3>
+                <div class="panel-head">
+                    <div class="ac-sport-icon-box">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <h3>Comparativo Anual (Torneios Recorrentes)</h3>
+                </div>
                 <div class="compare-grid">
                     {% for base_name, years in recurring_comparison.items %}
                     <div class="compare-card">
                         <h4>{{ base_name }}</h4>
                         {% for y in years %}
                         <div class="compare-row">
-                            <span style="color: #aaa; font-weight: bold;">{{ y.year }}</span>
-                            <span style="color: #fff;">{{ y.phase }}</span>
+                            <span style="color: #94a3b8; font-weight: 700;">{{ y.year }}</span>
+                            <span style="color: #fff; font-weight: 600;">{{ y.phase }}</span>
                         </div>
                         {% endfor %}
                     </div>
@@ -389,7 +755,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", function () {
         const ctx = document.getElementById('performanceChart').getContext('2d');
         const labels = JSON.parse('{{ chart_labels|safe }}');
         const data = JSON.parse('{{ chart_data|safe }}');
@@ -410,7 +776,7 @@
                     borderColor: '#3b82f6',
                     backgroundColor: gradient,
                     borderWidth: 3,
-                    pointBackgroundColor: data.map(val => val > 0 ? '#10b981' : '#ef4444'),
+                    pointBackgroundColor: data.map(val => val > 0 ? '#10b981' : (val === 0 ? '#f59e0b' : '#ef4444')),
                     pointBorderColor: '#fff',
                     pointBorderWidth: 2,
                     pointRadius: 5,
@@ -428,11 +794,12 @@
                     },
                     tooltip: {
                         callbacks: {
-                            label: function(context) {
+                            label: function (context) {
                                 const det = details[context.dataIndex];
                                 return [
-                                    det.result,
-                                    'Torneio: ' + det.tournament,
+                                    det.result + (det.score && det.score !== '-' ? ' (' + det.score + ')' : ''),
+                                    'Esporte: ' + (det.sport || '-'),
+                                    'Competição: ' + det.tournament,
                                     'Clube: ' + (det.club || '-'),
                                     'Adversário: ' + det.opponent
                                 ];
@@ -446,12 +813,13 @@
                         max: 1.5,
                         ticks: {
                             stepSize: 1,
-                            callback: function(value) {
+                            callback: function (value) {
                                 if (value === 1) return 'Vitória';
+                                if (value === 0) return 'Empate';
                                 if (value === -1) return 'Derrota';
                                 return '';
                             },
-                            color: '#aaa'
+                            color: '#94a3b8'
                         },
                         grid: {
                             color: 'rgba(255,255,255,0.1)'

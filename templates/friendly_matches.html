@@ -18,12 +18,30 @@
         padding: 0;
     }
     .friendly-card {
-        background: rgba(15, 23, 42, 0.72);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 23, 42, 0.88) 60%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 16px;
         padding: 18px 20px;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
         backdrop-filter: blur(12px);
+    }
+    .friendly-card::after {
+        content: '';
+        position: absolute;
+        right: -30px;
+        bottom: -30px;
+        width: 155px;
+        height: 155px;
+        background: radial-gradient(circle, var(--highlight-color, #3b82f6) 0%, transparent 70%);
+        opacity: 0.12;
+        pointer-events: none;
+    }
+    .friendly-card > * {
+        position: relative;
+        z-index: 1;
     }
     .friendly-top {
         display: flex;
@@ -69,7 +87,7 @@
         gap: 6px;
         text-decoration: none;
     }
-    .ac-btn-primary { background: var(--highlight-color, #ffb347); color: #0f172a; }
+    .ac-btn-primary { background: var(--highlight-color, #3b82f6); color: #ffffff; }
     .ac-btn-success { background: #10b981; color: #052e16; }
     .ac-btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
     .ac-btn-ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
@@ -101,12 +119,13 @@
         <span class="ac-bc-current">Amistosos</span>
     </nav>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
-        <div>
-            <h1 style="margin:0; font-size:1.75rem; color: var(--title-color, #fff);">
-                <i class="fas fa-handshake" style="color: var(--highlight-color, #ffb347); margin-right: 8px;"></i>Amistosos{% if department %} — {{ department.name }}{% elif club %} — {{ club.name }}{% endif %}
-            </h1>
-            <p style="margin:4px 0 0; color: var(--subtitle-color, #cbd5e1); font-size:0.9rem;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px; margin-bottom:22px;">
+        <div class="ac-section-header" style="margin: 0;">
+            <div class="ac-section-pill">
+                <i class="fas fa-handshake"></i> Amistosos
+            </div>
+            <h1 class="ac-section-title" style="font-size: clamp(1.6rem, 4.8vw, 2.2rem);">Amistosos{% if department %} — {{ department.name }}{% elif club %} — {{ club.name }}{% endif %}</h1>
+            <p class="ac-section-subtitle">
                 {% if department %}
                     Convidar, agendar e lançar placares de amistosos exclusivamente em <strong>{{ department.name }}</strong>.
                 {% else %}
@@ -114,7 +133,7 @@
                 {% endif %}
             </p>
         </div>
-        <a href="{% url 'clubs:my_teams' %}" class="ac-btn ac-btn-ghost">
+        <a href="{% url 'clubs:my_teams' %}" class="ac-club-btn ac-club-btn-ghost">
             <i class="fas fa-users"></i> Meus Times
         </a>
     </div>
@@ -138,7 +157,7 @@
     {% endif %}
 
     {% if can_create_individual or can_create_team %}
-    <div class="glass-card" style="padding: 20px; margin-bottom: 26px;">
+    <div class="ac-sport-card" style="margin-bottom: 24px; height: auto;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
             <h3 id="friendlyInviteHeading" style="margin: 0; font-size: 1.05rem;">
                 <i class="fas fa-paper-plane" style="color: var(--highlight-color, #ffb347); margin-right: 6px;"></i>

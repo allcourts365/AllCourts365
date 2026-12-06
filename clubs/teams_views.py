@@ -1092,9 +1092,20 @@ def team_match_result_action(request, match_id):
                 messages.error(request, 'Informe o placar das duas equipes ou selecione W.O.')
                 return redirect(next_url)
         else:
+            sets_a = 0
+            sets_b = 0
             for idx in range(1, 6):
-                payload[f'set{idx}_a'] = _to_int(request.POST.get(f'set{idx}_a'))
-                payload[f'set{idx}_b'] = _to_int(request.POST.get(f'set{idx}_b'))
+                va = _to_int(request.POST.get(f'set{idx}_a'))
+                vb = _to_int(request.POST.get(f'set{idx}_b'))
+                payload[f'set{idx}_a'] = va
+                payload[f'set{idx}_b'] = vb
+                if va is not None and vb is not None:
+                    if va > vb:
+                        sets_a += 1
+                    elif vb > va:
+                        sets_b += 1
+            payload['sets_a'] = sets_a
+            payload['sets_b'] = sets_b
             has_any_set = any(payload[f'set{i}_a'] is not None and payload[f'set{i}_b'] is not None for i in range(1, 6))
             if not payload['wo_a'] and not payload['wo_b'] and not has_any_set:
                 messages.error(request, 'Informe ao menos um set ou selecione W.O.')
@@ -1117,10 +1128,12 @@ def team_match_result_action(request, match_id):
             match.result_status = 'pending_approval'
             match.reported_by = my_cap_player
             match.save()
+            summary = match.proposed_result_summary
+            summary_txt = f" — {summary['inline_text']}" if summary else ""
             _notify_user(
                 user, _opponent_user_for_match(match, my_cap_player, opp_team),
                 f"Resultado Proposto: {match.participant_a_name} vs {match.participant_b_name}",
-                f"{_actor_label_for_match(my_team, my_cap_player)} lançou o resultado da partida. Acesse para aprovar ou contestar.",
+                f"{_actor_label_for_match(my_team, my_cap_player)} lançou o resultado da partida{summary_txt}. Acesse para aprovar ou contestar.",
                 match=match
             )
             messages.success(request, 'Resultado enviado! Aguardando aprovação do adversário.')

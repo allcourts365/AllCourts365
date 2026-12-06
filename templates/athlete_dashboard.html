@@ -1417,161 +1417,213 @@
     </div>
     <!-- Aba: Mensagens -->
     <div id="mensagens" class="tab-content">
-        <div class="glass-card mobile-edge-tab" style="padding: 40px; border-radius: 16px;">
-            <h2 style="font-size: 2.2rem; color: #fff; margin-bottom: 20px; font-weight: 900; text-align: center;">Mensagens</h2>
-            
-            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 15px; margin-bottom: 30px; flex-wrap: wrap;">
-                <form method="GET" action="{% url 'athlete_dashboard' %}" style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
-                    <input type="hidden" name="tab" value="mensagens">
-                    
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="color: var(--subtitle-color); font-size: 0.95rem;">Filtrar por Clube:</span>
-                        <select name="msg_club_id" onchange="this.form.submit()" style="background: rgba(0,0,0,0.5); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; outline: none; font-weight: bold; cursor: pointer;">
-                            <option value="all" {% if request.GET.msg_club_id == 'all' or not request.GET.msg_club_id %}selected{% endif %}>Todas as Mensagens</option>
-                            {% for profile in my_profiles %}
-                            <option value="{{ profile.club.id }}" {% if request.GET.msg_club_id == profile.club.id|stringformat:"s" %}selected{% endif %}>{{ profile.club.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="color: var(--subtitle-color); font-size: 0.95rem;">Data:</span>
-                        <input type="date" name="msg_date" value="{{ request.GET.msg_date }}"
-                            onchange="this.form.submit()"
-                            style="background: rgba(0,0,0,0.5); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; outline: none; font-weight: bold; cursor: pointer;">
-                    </div>
-                    
-                    {% if request.GET.msg_date or request.GET.msg_club_id %}
-                    <a href="{% url 'athlete_dashboard' %}?tab=mensagens" style="color: var(--highlight-color); text-decoration: none; font-size: 0.9rem; font-weight: 600;">Limpar</a>
-                    {% endif %}
-                </form>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 22px;">
+            <div class="ac-section-header" style="margin: 0;">
+                <div class="ac-section-pill">
+                    <i class="fas fa-envelope"></i> Mensagens
+                </div>
+                <h2 class="ac-section-title">Central de Mensagens</h2>
+                <p class="ac-section-subtitle">Avisos de agendamentos, resultados e convites de amistosos.</p>
             </div>
 
-            {% if not athlete_messages %}
-                <p style="color: var(--subtitle-color); text-align: center; font-size: 1.1rem;">Nenhuma mensagem encontrada.</p>
-            {% else %}
+            <form method="GET" action="{% url 'athlete_dashboard' %}" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0;">
+                <input type="hidden" name="tab" value="mensagens">
 
-                <!-- Paginação TOPO -->
-                {% if athlete_messages.has_other_pages %}
-                <div style="display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 20px; font-size: 1rem; font-weight: 700; user-select: none;">
-                    {% if athlete_messages.has_previous %}
-                        <a href="?tab=mensagens&page=1{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&laquo;</a>
-                        <a href="?tab=mensagens&page={{ athlete_messages.previous_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&lsaquo;</a>
-                    {% else %}
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&laquo;</span>
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&lsaquo;</span>
-                    {% endif %}
-                    <span style="color: #fff; padding: 4px 12px;">{{ athlete_messages.number }}/{{ athlete_messages.paginator.num_pages }}</span>
-                    {% if athlete_messages.has_next %}
-                        <a href="?tab=mensagens&page={{ athlete_messages.next_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&rsaquo;</a>
-                        <a href="?tab=mensagens&page={{ athlete_messages.paginator.num_pages }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&raquo;</a>
-                    {% else %}
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&rsaquo;</span>
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&raquo;</span>
-                    {% endif %}
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: #94a3b8; font-size: 0.82rem; font-weight: 600;">Clube:</span>
+                    <select name="msg_club_id" onchange="this.form.submit()" style="background: rgba(15, 23, 42, 0.88); color: #fff; border: 1px solid rgba(255,255,255,0.14); padding: 8px 12px; border-radius: 10px; outline: none; font-size: 0.84rem; font-weight: 600; cursor: pointer;">
+                        <option value="all" {% if request.GET.msg_club_id == 'all' or not request.GET.msg_club_id %}selected{% endif %}>Todas as Mensagens</option>
+                        {% for profile in my_profiles %}
+                        <option value="{{ profile.club.id }}" {% if request.GET.msg_club_id == profile.club.id|stringformat:"s" %}selected{% endif %}>{{ profile.club.name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-                {% endif %}
 
-                <div style="display: flex; flex-direction: column; gap: 15px;">
-                    {% for msg in athlete_messages %}
-                    <div style="background: rgba(0,0,0,0.3); border-radius: 12px; padding: 20px; border-left: 4px solid {% if not msg.is_read %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %};">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                            <strong style="color: #fff;">{{ msg.subject }}</strong>
-                            <span style="color: var(--subtitle-color); font-size: 0.85rem;">{{ msg.created_at|date:"d/m/Y H:i" }}</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: #94a3b8; font-size: 0.82rem; font-weight: 600;">Data:</span>
+                    <input type="date" name="msg_date" value="{{ request.GET.msg_date }}"
+                        onchange="this.form.submit()"
+                        style="background: rgba(15, 23, 42, 0.88); color: #fff; border: 1px solid rgba(255,255,255,0.14); padding: 7px 12px; border-radius: 10px; outline: none; font-size: 0.84rem; font-weight: 600; cursor: pointer;">
+                </div>
+
+                {% if request.GET.msg_date or request.GET.msg_club_id %}
+                <a href="{% url 'athlete_dashboard' %}?tab=mensagens" style="color: var(--highlight-color); text-decoration: none; font-size: 0.84rem; font-weight: 700;">Limpar</a>
+                {% endif %}
+            </form>
+        </div>
+
+        {% if not athlete_messages %}
+            <div class="ac-sport-card" style="text-align: center; align-items: center; padding: 40px 20px; height: auto;">
+                <div class="ac-sport-icon-box" style="margin-bottom: 12px;">
+                    <i class="fas fa-envelope-open"></i>
+                </div>
+                <h3 class="ac-tournament-title" style="margin-bottom: 6px;">Nenhuma mensagem encontrada</h3>
+                <p class="ac-sport-desc">Você está em dia com todas as notificações.</p>
+            </div>
+        {% else %}
+
+            <!-- Paginação TOPO -->
+            {% if athlete_messages.has_other_pages %}
+            <div style="display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 18px; font-size: 0.92rem; font-weight: 700; user-select: none;">
+                {% if athlete_messages.has_previous %}
+                    <a href="?tab=mensagens&page=1{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&laquo;</a>
+                    <a href="?tab=mensagens&page={{ athlete_messages.previous_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&lsaquo;</a>
+                {% else %}
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&laquo;</span>
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&lsaquo;</span>
+                {% endif %}
+                <span style="color: #fff; padding: 4px 12px;">{{ athlete_messages.number }}/{{ athlete_messages.paginator.num_pages }}</span>
+                {% if athlete_messages.has_next %}
+                    <a href="?tab=mensagens&page={{ athlete_messages.next_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&rsaquo;</a>
+                    <a href="?tab=mensagens&page={{ athlete_messages.paginator.num_pages }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&raquo;</a>
+                {% else %}
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&rsaquo;</span>
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&raquo;</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+                {% for msg in athlete_messages %}
+                <div class="ac-sport-card" style="height: auto; {% if not msg.is_read %}border-color: color-mix(in srgb, var(--highlight-color, #3b82f6) 40%, rgba(255, 255, 255, 0.14));{% endif %}">
+                    <div class="ac-tournament-top">
+                        <div class="ac-card-head-main">
+                            <div class="ac-sport-icon-box">
+                                <i class="fas {% if not msg.is_read %}fa-envelope{% else %}fa-envelope-open-text{% endif %}"></i>
+                            </div>
+                            <div class="ac-card-head-text">
+                                <h3 class="ac-tournament-title">{{ msg.subject }}</h3>
+                            </div>
                         </div>
-                        <p class="msg-body-text" style="color: #ccc; margin: 0; line-height: 1.5;">{{ msg.body|urlize|linebreaksbr }}</p>
-                        
-                        <div style="margin-top: 15px;">
-                            {% if msg.related_match and msg.related_match.result_status == 'pending_approval' and msg.related_match.reported_by != my_player_profile %}
-                                {% if msg.subject == 'Novo Resultado Lançado' %}
-                                    {% with rm=msg.related_match pj=msg.related_match.proposed_result_json %}
-                                    <div style="width: 100%; margin-bottom: 16px; padding: 14px 16px; background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);">
-                                    {% if my_player_profile == rm.player_a %}
-                                        {% if pj.sets_a > pj.sets_b %}
-                                            <div style="color: #34d399; font-weight: 700; font-size: 1rem; margin-bottom: 8px;">🏆 Placar proposto — Vitória <strong>sua</strong> por (Sets): {{ pj.sets_a }} x {{ pj.sets_b }}</div>
+                        {% if not msg.is_read %}
+                            <span class="ac-status-pill ac-status-pill-reg">
+                                <span class="ac-status-pill-dot"></span> Nova
+                            </span>
+                        {% else %}
+                            <span class="ac-sport-meta" style="flex-shrink: 0;">Lida</span>
+                        {% endif %}
+                    </div>
+
+                    <p class="msg-body-text ac-sport-desc" style="-webkit-line-clamp: unset; display: block; color: #cbd5e1; margin: 0;">{{ msg.body|urlize|linebreaksbr }}</p>
+
+                    {% if msg.related_match and msg.related_match.result_status == 'pending_approval' and msg.related_match.reported_by and msg.related_match.reported_by.user_id != request.user.id %}
+                        {% if 'Resultado' in msg.subject %}
+                            {% with ps=msg.related_match.proposed_result_summary %}
+                            {% if ps %}
+                            <div style="position: relative; z-index: 1; width: 100%; margin-top: 12px; padding: 12px 14px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); box-sizing: border-box;">
+                                <div style="color: #34d399; font-weight: 800; font-size: 0.94rem; margin-bottom: 4px;">
+                                    🏆 {{ ps.headline }}
+                                </div>
+                                <div style="color: #e2e8f0; font-size: 0.85rem; font-weight: 600;">
+                                    {{ ps.scoreline }}
+                                </div>
+                                {% if ps.partials %}
+                                <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px;">
+                                    {% for part in ps.partials %}
+                                    <span style="color: #94a3b8; font-size: 0.8rem; font-weight: 600;">{{ part }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% endwith %}
+                        {% endif %}
+                    {% endif %}
+
+                    <div class="ac-sport-footer">
+                        <div class="ac-sport-divider"></div>
+                        <div class="ac-sport-footer-row" style="flex-wrap: wrap; gap: 8px;">
+                            <span class="ac-sport-meta">
+                                <i class="far fa-clock" style="color: var(--highlight-color); margin-right: 5px;"></i>{{ msg.created_at|date:"d/m/Y H:i" }}
+                            </span>
+                            <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                {% if msg.related_match %}
+                                    {% if msg.related_match.schedule_status == 'aguardando_adversario' and msg.related_match.proposed_by and msg.related_match.proposed_by.user_id != request.user.id %}
+                                        {% if 'Agendamento' in msg.subject or 'Reagendamento' in msg.subject or 'Horário' in msg.subject %}
+                                            <a href="{% url 'athlete_calendar' %}?open_match_id={{ msg.related_match.id }}" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; text-decoration: none; font-size: 0.78rem; font-weight: 700; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4);">
+                                                <i class="fas fa-calendar-alt"></i> Ir para o agendamento
+                                            </a>
+                                        {% endif %}
+                                    {% elif msg.related_match.is_friendly and msg.related_match.friendly_status == 'pending_invite' and 'Convite' in msg.subject %}
+                                        <a href="{% if msg.related_match.effective_club %}{% url 'clubs:club_friendlies' msg.related_match.effective_club.id %}{% if msg.related_match.department_id %}?esporte={{ msg.related_match.department_id }}{% endif %}{% else %}{% url 'clubs:friendly_matches' %}{% endif %}" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; text-decoration: none; font-size: 0.78rem; font-weight: 700; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4);">
+                                            <i class="fas fa-handshake"></i> Responder convite
+                                        </a>
+                                    {% elif msg.related_match.result_status == 'pending_approval' and msg.related_match.reported_by and msg.related_match.reported_by.user_id != request.user.id and 'Resultado' in msg.subject %}
+                                        {% if msg.related_match.is_friendly %}
+                                            <a href="{% if msg.related_match.effective_club %}{% url 'clubs:club_friendlies' msg.related_match.effective_club.id %}{% if msg.related_match.department_id %}?esporte={{ msg.related_match.department_id }}{% endif %}{% else %}{% url 'clubs:friendly_matches' %}{% endif %}" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; text-decoration: none; font-size: 0.78rem; font-weight: 700; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4);">
+                                                <i class="fas fa-clipboard-check"></i> Aprovar / Contestar
+                                            </a>
                                         {% else %}
-                                            <div style="color: #f87171; font-weight: 700; font-size: 1rem; margin-bottom: 8px;">❌ Placar proposto — Vitória <strong>dele</strong> por (Sets): {{ pj.sets_b }} x {{ pj.sets_a }}</div>
+                                            <button onclick="openSubmitResultModal('{{ msg.related_match.id }}', '{{ msg.related_match.participant_a_name|escapejs }} vs {{ msg.related_match.participant_b_name|escapejs }}')" style="padding: 6px 13px; border-radius: 999px; cursor: pointer; font-size: 0.78rem; font-weight: 700; background: rgba(239,68,68,0.14); color: #f87171; border: 1px solid rgba(239,68,68,0.4);">✕ Recusar e Propor Novo</button>
+                                            <form method="post" style="display: inline; margin: 0;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="match_id" value="{{ msg.related_match.id }}">
+                                                <button type="submit" name="accept_result" style="padding: 6px 13px; border-radius: 999px; cursor: pointer; font-size: 0.78rem; font-weight: 700; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4);">✓ Aceitar Resultado</button>
+                                            </form>
                                         {% endif %}
                                     {% else %}
-                                        {% if pj.sets_b > pj.sets_a %}
-                                            <div style="color: #34d399; font-weight: 700; font-size: 1rem; margin-bottom: 8px;">🏆 Placar proposto — Vitória <strong>sua</strong> por (Sets): {{ pj.sets_b }} x {{ pj.sets_a }}</div>
+                                        {% if msg.related_match.status == 'completed' %}
+                                            <span class="ac-status-pill ac-status-pill-active" style="font-size: 0.7rem;">
+                                                <span class="ac-status-pill-dot"></span> Jogo finalizado
+                                            </span>
+                                        {% elif msg.related_match.schedule_status == 'agendado' %}
+                                            <span class="ac-status-pill ac-status-pill-active" style="font-size: 0.7rem;">
+                                                <span class="ac-status-pill-dot"></span> Agendamento confirmado
+                                            </span>
+                                        {% endif %}
+                                        {% if msg.related_match.is_friendly %}
+                                            <a href="{% if msg.related_match.effective_club %}{% url 'clubs:club_friendlies' msg.related_match.effective_club.id %}{% if msg.related_match.department_id %}?esporte={{ msg.related_match.department_id }}{% endif %}{% else %}{% url 'clubs:friendly_matches' %}{% endif %}" class="ac-card-meta-btn" style="text-decoration: none;">
+                                                <i class="fas fa-handshake"></i> Ver Amistosos
+                                            </a>
                                         {% else %}
-                                            <div style="color: #f87171; font-weight: 700; font-size: 1rem; margin-bottom: 8px;">❌ Placar proposto — Vitória <strong>dele</strong> por (Sets): {{ pj.sets_a }} x {{ pj.sets_b }}</div>
+                                            <a href="{% url 'athlete_calendar' %}?open_match_id={{ msg.related_match.id }}" class="ac-card-meta-btn" style="text-decoration: none;">
+                                                <i class="fas fa-calendar-alt"></i> Ver no Calendário
+                                            </a>
                                         {% endif %}
                                     {% endif %}
-                                    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                                        {% if pj.set1_a is not None %}<span style="color: #aaa; font-size: 0.85rem;">1º Set: {{ pj.set1_a }}-{{ pj.set1_b }}</span>{% endif %}
-                                        {% if pj.set2_a is not None %}<span style="color: #aaa; font-size: 0.85rem;">2º Set: {{ pj.set2_a }}-{{ pj.set2_b }}</span>{% endif %}
-                                        {% if pj.set3_a is not None %}<span style="color: #aaa; font-size: 0.85rem;">3º Set: {{ pj.set3_a }}-{{ pj.set3_b }}</span>{% endif %}
-                                        {% if pj.set4_a is not None %}<span style="color: #aaa; font-size: 0.85rem;">4º Set: {{ pj.set4_a }}-{{ pj.set4_b }}</span>{% endif %}
-                                        {% if pj.set5_a is not None %}<span style="color: #aaa; font-size: 0.85rem;">5º Set: {{ pj.set5_a }}-{{ pj.set5_b }}</span>{% endif %}
-                                    </div>
-                                    </div>
-                                    {% endwith %}
                                 {% endif %}
-                            {% endif %}
-                            
-                            <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; align-items: center;">
-                                {% if msg.related_match and msg.related_match.schedule_status == 'aguardando_adversario' and msg.related_match.proposed_by != my_player_profile %}
-                                    {% if msg.subject == 'Proposta de Agendamento' or msg.subject == 'Reagendamento Proposto' %}
-                                        <button onclick="window.location.href='{% url 'athlete_calendar' %}?open_match_id={{ msg.related_match.id }}'" style="height: 38px; padding: 0 18px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: 700; background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.5);">
-                                            <i class="fas fa-calendar-alt"></i> Ir para o agendamento
-                                        </button>
-                                    {% endif %}
-                                {% endif %}
-                                
-                                {% if msg.related_match and msg.related_match.result_status == 'pending_approval' and msg.related_match.reported_by != my_player_profile %}
-                                    {% if msg.subject == 'Novo Resultado Lançado' %}
-                                        <button onclick="openSubmitResultModal('{{ msg.related_match.id }}', '{{ msg.related_match.player_a.name }} vs {{ msg.related_match.player_b.name }}')" style="height: 38px; padding: 0 18px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: 700; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.5);">✕ Recusar e Propor Novo</button>
-                                        <form method="post" style="display: inline; margin: 0;">
-                                            {% csrf_token %}
-                                            <input type="hidden" name="match_id" value="{{ msg.related_match.id }}">
-                                            <button type="submit" name="accept_result" style="height: 38px; padding: 0 18px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: 700; background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.5);">✓ Aceitar Resultado</button>
-                                        </form>
-                                    {% endif %}
-                                {% endif %}
-                                
+
                                 {% if not msg.is_read %}
                                 <form method="post" style="display: inline; margin: 0;">
                                     {% csrf_token %}
                                     <input type="hidden" name="message_id" value="{{ msg.id }}">
-                                    <button type="submit" name="mark_message_read" style="height: 34px; padding: 0 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; font-weight: 600; background: transparent; border: 1px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.6);">Marcar lida</button>
+                                    <button type="submit" name="mark_message_read" class="ac-card-meta-btn">Marcar lida</button>
                                 </form>
                                 {% endif %}
                                 <form method="post" style="display: inline; margin: 0;" onsubmit="return confirm('Tem certeza que deseja excluir esta mensagem?');">
                                     {% csrf_token %}
                                     <input type="hidden" name="message_id" value="{{ msg.id }}">
-                                    <button type="submit" name="delete_message" style="height: 34px; padding: 0 14px; border-radius: 20px; cursor: pointer; font-size: 0.8rem; font-weight: 600; background: transparent; border: 1px solid rgba(239,68,68,0.3); color: #ef4444;">Excluir</button>
+                                    <button type="submit" name="delete_message" style="padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 0.74rem; font-weight: 700; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171;">Excluir</button>
                                 </form>
                             </div>
                         </div>
                     </div>
-                    {% endfor %}
                 </div>
+                {% endfor %}
+            </div>
 
-                <!-- Paginação RODAPÉ -->
-                {% if athlete_messages.has_other_pages %}
-                <div style="display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 30px; font-size: 1rem; font-weight: 700; user-select: none;">
-                    {% if athlete_messages.has_previous %}
-                        <a href="?tab=mensagens&page=1{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&laquo;</a>
-                        <a href="?tab=mensagens&page={{ athlete_messages.previous_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&lsaquo;</a>
-                    {% else %}
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&laquo;</span>
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&lsaquo;</span>
-                    {% endif %}
-                    <span style="color: #fff; padding: 4px 12px;">{{ athlete_messages.number }}/{{ athlete_messages.paginator.num_pages }}</span>
-                    {% if athlete_messages.has_next %}
-                        <a href="?tab=mensagens&page={{ athlete_messages.next_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&rsaquo;</a>
-                        <a href="?tab=mensagens&page={{ athlete_messages.paginator.num_pages }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&raquo;</a>
-                    {% else %}
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&rsaquo;</span>
-                        <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&raquo;</span>
-                    {% endif %}
-                </div>
+            <!-- Paginação RODAPÉ -->
+            {% if athlete_messages.has_other_pages %}
+            <div style="display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 24px; font-size: 0.92rem; font-weight: 700; user-select: none;">
+                {% if athlete_messages.has_previous %}
+                    <a href="?tab=mensagens&page=1{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&laquo;</a>
+                    <a href="?tab=mensagens&page={{ athlete_messages.previous_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&lsaquo;</a>
+                {% else %}
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&laquo;</span>
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&lsaquo;</span>
                 {% endif %}
-
+                <span style="color: #fff; padding: 4px 12px;">{{ athlete_messages.number }}/{{ athlete_messages.paginator.num_pages }}</span>
+                {% if athlete_messages.has_next %}
+                    <a href="?tab=mensagens&page={{ athlete_messages.next_page_number }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&rsaquo;</a>
+                    <a href="?tab=mensagens&page={{ athlete_messages.paginator.num_pages }}{% if request.GET.msg_date %}&msg_date={{ request.GET.msg_date }}{% endif %}{% if request.GET.msg_club_id %}&msg_club_id={{ request.GET.msg_club_id }}{% endif %}" style="color: var(--highlight-color); text-decoration: none; padding: 4px 8px;">&raquo;</a>
+                {% else %}
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&rsaquo;</span>
+                    <span style="color: rgba(255,255,255,0.2); padding: 4px 8px;">&raquo;</span>
+                {% endif %}
+            </div>
             {% endif %}
-        </div>
+
+        {% endif %}
     </div>
 </div>
 

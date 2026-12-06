@@ -1906,144 +1906,442 @@ def athlete_stats(request):
         messages.info(request, "Você ainda não possui um perfil de atleta vinculado.")
         return redirect('home')
 
-    profile_id = request.GET.get('profile_id')
-    if profile_id:
-        active_profiles = [get_object_or_404(Player, id=profile_id, user=request.user)]
-        active_profile = active_profiles[0] # keep for compatibility with template if needed
-    else:
-        active_profiles = list(my_profiles.all())
-        active_profile = active_profiles[0] if active_profiles else None
-
-    from django.db.models import Q
-    from clubs.models import Match, CategoryPlayer, Tournament
+    from django.db.models import Q, Sum
+    from clubs.models import Match, CategoryPlayer, Tournament, Department, Team, MatchGoalScorer
     import json
     import re
-    
-    matches = Match.objects.filter(Q(player_a__in=active_profiles) | Q(player_b__in=active_profiles)).order_by('-id')
-    
-    total_matches = matches.filter(status='completed').count()
-    wins = matches.filter(status='completed', winner__in=active_profiles).count()
-    losses = total_matches - wins
-    win_rate = (wins / total_matches * 100) if total_matches > 0 else 0
 
-    completed_matches = list(matches.filter(status='completed'))
-    
+    all_profiles = list(my_profiles.select_related('club').all())
+    profile_id = request.GET.get('profile_id', '').strip()
+    if profile_id:
+        active_profiles = [get_object_or_404(Player, id=profile_id, user=request.user)]
+        active_profile = active_profiles[0]
+    else:
+        active_profiles = all_profiles
+        active_profile = active_profiles[0] if active_profiles else None
+
+    active_club_ids = [p.club_id for p in active_profiles if p.club_id]
+    multi_club_view = len(set(active_club_ids)) > 1
+
+    active_profile_ids = {p.id for p in active_profiles}
+    user_teams = list(
+        Team.objects.filter(
+            Q(captain__in=active_profiles) | Q(team_memberships__player__in=active_profiles)
+        )
+        .filter(club_id__in=active_club_ids)
+        .select_related('club', 'department')
+        .distinct()
+    )
+    user_team_ids = {t.id for t in user_teams}
+
+    match_q = (
+        Q(player_a__in=active_profiles)
+        | Q(player_a2__in=active_profiles)
+        | Q(player_b__in=active_profiles)
+        | Q(player_b2__in=active_profiles)
+    )
+    if user_teams:
+        match_q |= Q(team_a__in=user_teams) | Q(team_b__in=user_teams)
+
+    all_user_matches_qs = (
+        Match.objects.filter(match_q)
+        .select_related(
+            'tournament', 'tournament__club', 'tournament__department',
+            'club', 'department', 'category',
+            'player_a', 'player_a2', 'player_b', 'player_b2',
+            'team_a', 'team_b', 'winner', 'winner_team',
+        )
+        .distinct()
+        .order_by('-id')
+    )
+
+    # Apenas esportes que o atleta realmente pratica (perfil, equipes, jogos ou competições)
+    cp_base_q = (
+        Q(player__in=active_profiles)
+        | Q(partner__in=active_profiles)
+        | Q(roster__in=active_profiles)
+    )
+    if user_teams:
+        cp_base_q |= Q(team__in=user_teams)
+
+    practiced_dept_ids = set(
+        Department.objects.filter(
+            Q(athletes__in=active_profiles) | Q(players__in=active_profiles)
+        ).values_list('id', flat=True)
+    )
+    practiced_dept_ids.update(t.department_id for t in user_teams if t.department_id)
+    practiced_dept_ids.update(
+        d_id for d_id in CategoryPlayer.objects.filter(cp_base_q)
+        .values_list('category__tournament__department_id', flat=True)
+        if d_id
+    )
+    for row in all_user_matches_qs.values_list('department_id', 'tournament__department_id'):
+        if row[0]:
+            practiced_dept_ids.add(row[0])
+        if row[1]:
+            practiced_dept_ids.add(row[1])
+
+    available_departments = list(
+        Department.objects.filter(id__in=practiced_dept_ids, club_id__in=active_club_ids, is_active=True)
+        .select_related('club')
+        .order_by('club__name', 'name')
+    )
+
+    sport_id = request.GET.get('sport_id', '').strip()
+    selected_department = None
+    if sport_id:
+        selected_department = next(
+            (d for d in available_departments if str(d.id) == sport_id),
+            None,
+        )
+
+    if selected_department:
+        matches_qs = all_user_matches_qs.filter(
+            Q(department=selected_department)
+            | Q(tournament__department=selected_department)
+            | Q(team_a__department=selected_department)
+            | Q(team_b__department=selected_department)
+        )
+    else:
+        matches_qs = all_user_matches_qs
+
+    def get_match_department(m):
+        if m.department_id:
+            return m.department
+        if m.tournament_id and m.tournament.department_id:
+            return m.tournament.department
+        if m.team_a_id and m.team_a.department_id:
+            return m.team_a.department
+        if m.team_b_id and m.team_b.department_id:
+            return m.team_b.department
+        return None
+
+    def get_user_side(m):
+        in_a = (
+            (m.player_a_id in active_profile_ids)
+            or (m.player_a2_id in active_profile_ids)
+            or (m.team_a_id in user_team_ids)
+        )
+        in_b = (
+            (m.player_b_id in active_profile_ids)
+            or (m.player_b2_id in active_profile_ids)
+            or (m.team_b_id in user_team_ids)
+        )
+        if in_a and not in_b:
+            return 'A'
+        if in_b and not in_a:
+            return 'B'
+        if in_a:
+            return 'A'
+        return None
+
+    def is_direct_score_match(m):
+        if m.tournament_id:
+            return bool(m.tournament.is_direct_score)
+        if m.is_friendly and m.friendly_scoring_system:
+            return m.friendly_scoring_system == 'direct_score'
+        return (m.score_a is not None or m.score_b is not None) and (m.sets_a is None and m.sets_b is None)
+
+    def evaluate_match_outcome(m, side):
+        # Returns: ('win' | 'draw' | 'loss', score_for, score_against, is_direct)
+        direct = is_direct_score_match(m)
+        if direct:
+            sf = (m.score_a or 0) if side == 'A' else (m.score_b or 0)
+            sa = (m.score_b or 0) if side == 'A' else (m.score_a or 0)
+        else:
+            sf = (m.sets_a or 0) if side == 'A' else (m.sets_b or 0)
+            sa = (m.sets_b or 0) if side == 'A' else (m.sets_a or 0)
+
+        won_by_player = m.winner_id in active_profile_ids
+        won_by_team = bool(m.winner_team_id and m.winner_team_id in user_team_ids)
+        if won_by_player or won_by_team:
+            return 'win', sf, sa, direct
+
+        if direct and m.winner_id is None and m.winner_team_id is None:
+            if m.score_a is not None and m.score_b is not None and m.score_a == m.score_b:
+                if m.penalties_a is not None and m.penalties_b is not None and m.penalties_a != m.penalties_b:
+                    pen_for = m.penalties_a if side == 'A' else m.penalties_b
+                    pen_ag = m.penalties_b if side == 'A' else m.penalties_a
+                    return ('win' if pen_for > pen_ag else 'loss'), sf, sa, direct
+                return 'draw', sf, sa, direct
+
+        if m.winner_id is not None or m.winner_team_id is not None:
+            return 'loss', sf, sa, direct
+
+        if sf > sa:
+            return 'win', sf, sa, direct
+        if sf == sa and direct:
+            return 'draw', sf, sa, direct
+        return 'loss', sf, sa, direct
+
     def get_chrono_key(m):
         m_ord = 0
         if getattr(m, 'scheduled_datetime', None):
             m_ord = m.scheduled_datetime.toordinal()
-            
+
         t_ord = 0
         if m.tournament and getattr(m.tournament, 'start_date', None):
             t_ord = m.tournament.start_date.toordinal()
-            
+
         if not t_ord:
             t_ord = m_ord
-            
+
         if not t_ord:
-            # Fallback para torneios sem data: o usuário relatou que IDs maiores são mais antigos
             t_ord = -(m.tournament_id or 0)
-            
+
         r_num = getattr(m, 'round_number', 0) or 0
         return (t_ord, m_ord, r_num, m.id)
 
-    # Ordena de forma crescente (Mais Antigo -> Mais Novo)
+    completed_matches = list(matches_qs.filter(status='completed'))
     completed_matches.sort(key=get_chrono_key)
-    # Pega apenas os últimos 15 (que são os 15 mais novos) mantendo a ordem crescente
-    last_15 = completed_matches[-15:]
-    
-    # Preenche com None no FINAL da lista até ter 15 jogos
+
+    total_matches = 0
+    wins = 0
+    draws = 0
+    losses = 0
+    friendly_count = 0
+    tournament_match_count = 0
+
+    # Esportes coletivos / placar direto
+    direct_matches_count = 0
+    goals_for = 0
+    goals_against = 0
+
+    # Esportes de sets (Tênis, Beach Tennis, Padel, Vôlei)
+    set_matches_count = 0
+    sets_won = 0
+    sets_lost = 0
+    games_won = 0
+    games_lost = 0
+
+    match_evals = []
+    for m in completed_matches:
+        side = get_user_side(m)
+        if not side:
+            continue
+        outcome, sf, sa, direct = evaluate_match_outcome(m, side)
+        total_matches += 1
+        if outcome == 'win':
+            wins += 1
+        elif outcome == 'draw':
+            draws += 1
+        else:
+            losses += 1
+
+        if m.is_friendly:
+            friendly_count += 1
+        else:
+            tournament_match_count += 1
+
+        if direct:
+            direct_matches_count += 1
+            goals_for += sf
+            goals_against += sa
+        else:
+            set_matches_count += 1
+            sets_won += sf
+            sets_lost += sa
+            for idx in range(1, 6):
+                va = getattr(m, f'set{idx}_a', None)
+                vb = getattr(m, f'set{idx}_b', None)
+                if va is not None and vb is not None:
+                    games_won += va if side == 'A' else vb
+                    games_lost += vb if side == 'A' else va
+
+        match_evals.append((m, side, outcome, direct))
+
+    if total_matches > 0:
+        if draws > 0 or (selected_department and selected_department.effective_sport_type == 'collective'):
+            win_rate = ((wins * 3 + draws) / (total_matches * 3)) * 100
+        else:
+            win_rate = (wins / total_matches) * 100
+    else:
+        win_rate = 0
+
+    # Súmula individual (MatchGoalScorer) nos jogos filtrados
+    completed_ids = [m.id for m, _, _, _ in match_evals]
+    scout_agg = MatchGoalScorer.objects.filter(
+        player__in=active_profiles,
+        match_id__in=completed_ids,
+    ).aggregate(
+        total_goals=Sum('goals_or_points'),
+        total_assists=Sum('assists'),
+        total_yellow=Sum('yellow_cards'),
+        total_red=Sum('red_cards'),
+    )
+    scout_goals = scout_agg['total_goals'] or 0
+    scout_assists = scout_agg['total_assists'] or 0
+    scout_yellow = scout_agg['total_yellow'] or 0
+    scout_red = scout_agg['total_red'] or 0
+    has_scout_events = any([scout_goals, scout_assists, scout_yellow, scout_red])
+
+    # Resumo por esporte (sempre calculado sobre all_user_matches_qs no clube selecionado)
+    sport_breakdown = []
+    if not selected_department and available_departments:
+        all_completed = list(all_user_matches_qs.filter(status='completed'))
+        by_dept = {}
+        for d in available_departments:
+            by_dept[d.id] = {
+                'department': d,
+                'matches': 0,
+                'wins': 0,
+                'draws': 0,
+                'losses': 0,
+                'is_collective': d.effective_sport_type == 'collective',
+            }
+        for m in all_completed:
+            side = get_user_side(m)
+            if not side:
+                continue
+            dept = get_match_department(m)
+            if not dept or dept.id not in by_dept:
+                continue
+            outcome, _, _, _ = evaluate_match_outcome(m, side)
+            entry = by_dept[dept.id]
+            entry['matches'] += 1
+            if outcome == 'win':
+                entry['wins'] += 1
+            elif outcome == 'draw':
+                entry['draws'] += 1
+            else:
+                entry['losses'] += 1
+        for entry in by_dept.values():
+            if entry['matches'] > 0:
+                if entry['draws'] > 0 or entry['is_collective']:
+                    entry['rate'] = round(((entry['wins'] * 3 + entry['draws']) / (entry['matches'] * 3)) * 100, 1)
+                else:
+                    entry['rate'] = round((entry['wins'] / entry['matches']) * 100, 1)
+                sport_breakdown.append(entry)
+
+    # Últimos 15 jogos para o gráfico
+    last_15 = match_evals[-15:]
     while len(last_15) < 15:
         last_15.append(None)
 
     chart_labels = []
     chart_data = []
     chart_details = []
-    for idx, m in enumerate(last_15):
+    for idx, item in enumerate(last_15):
         chart_labels.append(f"J{idx+1}")
-        
-        if m is None:
+        if item is None:
             chart_data.append(None)
             chart_details.append({
                 'opponent': '-',
                 'tournament': '-',
-                'result': 'Sem dados'
+                'result': 'Sem dados',
+                'club': '-',
+                'sport': '-',
+                'score': '-',
             })
             continue
 
-        if m.winner in active_profiles:
+        m, side, outcome, _ = item
+        if outcome == 'win':
             chart_data.append(1)
             result_text = "Vitória"
+        elif outcome == 'draw':
+            chart_data.append(0)
+            result_text = "Empate"
         else:
             chart_data.append(-1)
             result_text = "Derrota"
-            
-        opponent = m.player_b if m.player_a in active_profiles else m.player_a
-        opponent_name = opponent.name if opponent else "Desconhecido"
+
+        opponent_name = m.participant_b_name if side == 'A' else m.participant_a_name
         tournament_name = m.tournament.name if m.tournament else "Amistoso"
-        club_name = m.tournament.club.name if m.tournament and m.tournament.club else "-"
-        
+        m_club = m.effective_club
+        club_name = m_club.name if m_club else "-"
+        m_dept = get_match_department(m)
+        sport_name = m_dept.name if m_dept else "-"
+        score_text = m.score_display or "-"
+
         chart_details.append({
-            'opponent': opponent_name,
+            'opponent': opponent_name or "Desconhecido",
             'tournament': tournament_name,
             'result': result_text,
-            'club': club_name
+            'club': club_name,
+            'sport': sport_name,
+            'score': score_text,
         })
-            
-    cat_players = CategoryPlayer.objects.filter(player__in=active_profiles).select_related('category', 'category__tournament')
+
+    # Competições Ativas e Finalizadas (Individuais + Duplas + Equipes)
+    cp_q = (
+        Q(player__in=active_profiles)
+        | Q(partner__in=active_profiles)
+        | Q(roster__in=active_profiles)
+    )
+    if user_teams:
+        cp_q |= Q(team__in=user_teams)
+
+    cat_players = (
+        CategoryPlayer.objects.filter(cp_q)
+        .select_related('category', 'category__tournament', 'category__tournament__department', 'team', 'player')
+        .distinct()
+    )
+    if selected_department:
+        cat_players = cat_players.filter(category__tournament__department=selected_department)
+
     active_tournaments = list(cat_players.filter(category__tournament__is_finished=False).order_by('-id'))
-    
     for cp in active_tournaments:
         if cp.category.tournament.tournament_type == 'ranking':
             cp.current_rank = CategoryPlayer.objects.filter(category=cp.category).filter(
-                Q(points__gt=cp.points) | 
-                (Q(points=cp.points) & Q(wins__gt=cp.wins))
+                Q(points__gt=cp.points)
+                | (Q(points=cp.points) & Q(wins__gt=cp.wins))
             ).count() + 1
         else:
             cp.current_rank = None
 
-    finished_tournaments = cat_players.filter(category__tournament__is_finished=True).order_by('-category__tournament__id')
-    
+    finished_tournaments = list(cat_players.filter(category__tournament__is_finished=True).order_by('-category__tournament__id'))
     finished_data = []
     titles = 0
     for cp in finished_tournaments:
         t = cp.category.tournament
         phase = ""
         is_champion = False
-        
+
         if t.tournament_type == 'ranking':
             rank = CategoryPlayer.objects.filter(category=cp.category).filter(
-                Q(points__gt=cp.points) | 
-                (Q(points=cp.points) & Q(wins__gt=cp.wins))
+                Q(points__gt=cp.points)
+                | (Q(points=cp.points) & Q(wins__gt=cp.wins))
             ).count() + 1
             phase = f"{rank}º Lugar"
             if rank == 1:
                 is_champion = True
                 titles += 1
         else:
-            last_match = Match.objects.filter(
-                tournament=t, category=cp.category, status='completed'
-            ).filter(Q(player_a__in=active_profiles) | Q(player_b__in=active_profiles)).order_by('round_number').first()
-            
+            last_match = (
+                Match.objects.filter(tournament=t, category=cp.category, status='completed')
+                .filter(match_q)
+                .order_by('round_number')
+                .first()
+            )
             if last_match:
                 r = last_match.round_number
+                won_last = (
+                    last_match.winner_id in active_profile_ids
+                    or (last_match.winner_team_id and last_match.winner_team_id in user_team_ids)
+                )
                 if r == 1:
-                    phase = "Campeão" if last_match.winner in active_profiles else "Vice-Campeão"
-                    if last_match.winner in active_profiles:
+                    phase = "Campeão" if won_last else "Vice-Campeão"
+                    if won_last:
                         is_champion = True
                         titles += 1
-                elif r == 2: phase = "Semifinal"
-                elif r == 3: phase = "Quartas de Final"
-                elif r == 4: phase = "Oitavas de Final"
-                else: phase = f"Fase de 1/{2**(r-1)}"
+                elif r == 2:
+                    phase = "Semifinal"
+                elif r == 3:
+                    phase = "Quartas de Final"
+                elif r == 4:
+                    phase = "Oitavas de Final"
+                else:
+                    phase = f"Fase de 1/{2**(r-1)}"
             else:
                 phase = "Não jogou"
 
         finished_data.append({
             'tournament': t,
             'category': cp.category,
+            'team': cp.team,
             'phase': phase,
-            'is_champion': is_champion
+            'is_champion': is_champion,
         })
 
     recurring_dict = {}
@@ -2052,23 +2350,53 @@ def athlete_stats(request):
         base_name = re.sub(r'\s*\d{4}\s*', '', t.name).strip()
         year_match = re.search(r'\d{4}', t.name)
         year = year_match.group(0) if year_match else "Geral"
-        
+
         phase = next((d['phase'] for d in finished_data if d['tournament'] == t), "")
-        
+
         if base_name not in recurring_dict:
             recurring_dict[base_name] = []
         recurring_dict[base_name].append({'year': year, 'phase': phase, 't_name': t.name})
-        
+
     recurring_comparison = {k: v for k, v in recurring_dict.items() if len(v) > 1}
 
+    is_collective_selected = bool(selected_department and selected_department.effective_sport_type == 'collective')
+    show_draws = draws > 0 or is_collective_selected or direct_matches_count > 0
+    show_collective_stats = direct_matches_count > 0 or has_scout_events or is_collective_selected
+    show_set_stats = set_matches_count > 0 or (selected_department is not None and not is_collective_selected)
+
     context = {
-        'my_profiles': my_profiles.all(),
+        'my_profiles': all_profiles,
         'active_profile': active_profile,
+        'available_departments': available_departments,
+        'selected_department': selected_department,
+        'multi_club_view': multi_club_view,
         'total_matches': total_matches,
+        'tournament_match_count': tournament_match_count,
+        'friendly_count': friendly_count,
         'wins': wins,
+        'draws': draws,
         'losses': losses,
+        'show_draws': show_draws,
         'win_rate': round(win_rate, 1),
         'titles': titles,
+        'show_collective_stats': show_collective_stats,
+        'direct_matches_count': direct_matches_count,
+        'goals_for': goals_for,
+        'goals_against': goals_against,
+        'goal_diff': goals_for - goals_against,
+        'scout_goals': scout_goals,
+        'scout_assists': scout_assists,
+        'scout_yellow': scout_yellow,
+        'scout_red': scout_red,
+        'show_set_stats': show_set_stats,
+        'set_matches_count': set_matches_count,
+        'sets_won': sets_won,
+        'sets_lost': sets_lost,
+        'sets_diff': sets_won - sets_lost,
+        'games_won': games_won,
+        'games_lost': games_lost,
+        'games_diff': games_won - games_lost,
+        'sport_breakdown': sport_breakdown,
         'chart_labels': json.dumps(chart_labels),
         'chart_data': json.dumps(chart_data),
         'chart_details': json.dumps(chart_details),

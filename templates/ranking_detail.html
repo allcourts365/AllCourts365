@@ -183,14 +183,17 @@
         color: #fff;
     }
     .match-card {
-        background: rgba(0,0,0,0.2);
-        border: 1px solid rgba(255,255,255,0.1);
-        border-radius: 10px;
-        padding: 15px;
-        margin-bottom: 15px;
+        position: relative;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(15, 23, 42, 0.88) 60%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 16px;
+        padding: 16px 18px;
+        margin-bottom: 14px;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        backdrop-filter: blur(12px);
     }
     .match-scoreboard-row {
         display: flex;
@@ -670,53 +673,75 @@
     </div>
 
     <!-- Card Rodada Atual -->
-    <div class="glass-card" style="position: relative; padding: 30px; margin-bottom: 40px; text-align: center;">
-        <h2 style="font-size: 1.8rem; color: #fff; margin-bottom: 10px; font-weight: 700;">Rodada Atual: {{ ranking.current_round }}</h2>
-        <p style="color: var(--subtitle-color); font-size: 1rem; margin-bottom: 25px; font-weight: 500;">
-            De: {{ ranking.start_date|date:"d/m/Y"|default:"-" }} &nbsp;<span style="color: rgba(255,255,255,0.2);">|</span>&nbsp; Até: {{ ranking.end_date|date:"d/m/Y"|default:"-" }}
+    <div class="ac-sport-card" style="padding: 24px 26px; margin-bottom: 32px; height: auto; text-align: center; align-items: center;">
+        <div class="ac-section-pill" style="margin-bottom: 10px;">
+            <i class="fas fa-flag-checkered"></i> Temporada
+        </div>
+        <h2 class="ac-section-title" style="margin-bottom: 6px;">Rodada Atual: {{ ranking.current_round }}</h2>
+        <p class="ac-tournament-date" style="margin-bottom: {% if ranking.message_for_athletes %}20px{% else %}0{% endif %}; justify-content: center;">
+            <i class="far fa-calendar-alt"></i>
+            <span>De {{ ranking.start_date|date:"d/m/Y"|default:"-" }} até {{ ranking.end_date|date:"d/m/Y"|default:"-" }}</span>
         </p>
         {% if ranking.message_for_athletes %}
-        <div class="athlete-message-box" style="background: rgba(255,255,255,0.03); padding: 20px; border-radius: 8px; border: 1px solid var(--highlight-color); display: inline-block; width: 100%; max-width: 900px; text-align: left; color: #fff; font-size: 0.95rem; line-height: 1.5;">
+        <div class="athlete-message-box" style="position: relative; z-index: 1; background: rgba(255,255,255,0.03); padding: 18px 20px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--highlight-color, #3b82f6) 35%, rgba(255,255,255,0.1)); width: 100%; max-width: 900px; text-align: left; color: #e2e8f0; font-size: 0.92rem; line-height: 1.55; box-sizing: border-box;">
             {{ ranking.message_for_athletes|safe }}
         </div>
         {% endif %}
     </div>
 
     <!-- Categorias (agrupadas por Modalidade quando houver Simples + Duplas) -->
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
-        <h3 style="font-size: 1.6rem; color: #fff; margin: 0; font-weight: 700;">{% if show_modalities %}Modalidades e Categorias{% else %}Categorias{% endif %}</h3>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 22px;">
+        <div class="ac-section-header" style="margin: 0;">
+            <div class="ac-section-pill">
+                <i class="fas fa-layer-group"></i> Categorias
+            </div>
+            <h2 class="ac-section-title">{% if show_modalities %}Modalidades e Categorias{% else %}Categorias do Torneio{% endif %}</h2>
+            <p class="ac-section-subtitle">Selecione uma categoria para acompanhar a classificação e os jogos de cada rodada.</p>
+        </div>
         {% if show_modalities %}
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             {% for mg in modality_groups %}
-            <button type="button" class="rk-mod-pill {% if forloop.first %}active{% endif %}" onclick="switchRankingModality('{{ mg.key }}', this)" style="padding: 9px 20px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
+            <button type="button" class="rk-mod-pill {% if forloop.first %}active{% endif %}" onclick="switchRankingModality('{{ mg.key }}', this)" style="padding: 8px 18px; border-radius: 999px; border: 1px solid {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.2){% endif %}; background: {% if forloop.first %}var(--highlight-color){% else %}rgba(255,255,255,0.06){% endif %}; color: #fff; font-weight: 700; font-size: 0.86rem; cursor: pointer;">
                 {{ mg.label }} ({{ mg.items|length }})
             </button>
             {% endfor %}
         </div>
         {% endif %}
     </div>
-    <div class="desktop-3-cols" style="display: grid; gap: 20px;">
+    <div class="desktop-3-cols" style="display: grid; gap: 18px;">
         {% for cat, info in data.items %}
-        <div class="glass-card category-card rk-cat-card" data-modality="{{ cat.modality }}" onclick="showCategory('cat-{{ cat.id }}', '{% if show_modalities %}{{ cat.get_modality_display|escapejs }} — {% endif %}{{ cat.name|escapejs }}')" style="position: relative; padding: 30px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; display: {% if show_modalities and cat.modality != modality_groups.0.key %}none{% else %}flex{% endif %}; flex-direction: column; justify-content: space-between; min-height: 160px;">
-            <div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center;">
-                    {% if cat.is_finished %}
-                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.4); letter-spacing: 0.5px;">
-                            <img src="{% static 'bolinha.png' %}" class="ball-static" style="width:12px;height:12px;" alt="Encerrado"> ENCERRADO
-                        </div>
-                    {% else %}
-                        <div style="display: inline-flex; align-items: center; justify-content: center; height: 24px; box-sizing: border-box; gap: 6px; padding: 0 12px; border-radius: 20px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); letter-spacing: 0.5px;">
-                            <img src="{% static 'bolinha.png' %}" class="ball-spinning" style="width:12px;height:12px;" alt="Em andamento"> EM ANDAMENTO
-                        </div>
-                    {% endif %}
-
+        <div class="ac-sport-card category-card rk-cat-card" data-modality="{{ cat.modality }}" onclick="showCategory('cat-{{ cat.id }}', '{% if show_modalities %}{{ cat.get_modality_display|escapejs }} — {% endif %}{{ cat.name|escapejs }}')" style="cursor: pointer; display: {% if show_modalities and cat.modality != modality_groups.0.key %}none{% else %}flex{% endif %};" title="{{ cat.name }}">
+            <div class="ac-sport-card-head">
+                <div class="ac-sport-icon-box">
+                    <i class="fas fa-trophy"></i>
                 </div>
-                <h4 style="font-size: 1.4rem; color: #fff; margin: 0 0 20px 0; font-weight: 700; text-transform: uppercase; display: flex; align-items: center; gap: 10px;">
-                    {{ cat.name }}
-                </h4>
+                <div class="ac-card-head-text">
+                    {% if show_modalities %}<div class="ac-card-eyebrow">{{ cat.get_modality_display }}</div>{% endif %}
+                    <h4 class="ac-tournament-title">{{ cat.name }}</h4>
+                </div>
             </div>
-            <div style="color: var(--highlight-color); font-size: 0.95rem; display: flex; align-items: center; gap: 5px; font-weight: 600;">
-                Ver jogos e ranking &rarr;
+
+            <div class="ac-card-inline-meta">
+                {% if cat.is_finished %}
+                    <span class="ac-status-pill ac-status-pill-finished">
+                        <span class="ac-status-pill-dot"></span> Encerrado
+                    </span>
+                {% else %}
+                    <span class="ac-status-pill ac-status-pill-active">
+                        <span class="ac-status-pill-dot"></span> Em andamento
+                    </span>
+                {% endif %}
+                <span class="ac-tournament-date">Rodada {{ ranking.current_round }}</span>
+            </div>
+
+            <div class="ac-sport-footer">
+                <div class="ac-sport-divider"></div>
+                <div class="ac-sport-footer-row">
+                    <button type="button" class="ac-card-meta-btn" onclick="event.stopPropagation(); document.getElementById('modal-inscritos-{{ cat.id }}').style.display='flex';">
+                        <i class="fas fa-users"></i> {{ cat.players.count }} inscrito{{ cat.players.count|pluralize:"s" }}
+                    </button>
+                    <span class="ac-sport-cta">Ver jogos e ranking <i class="fas fa-chevron-right"></i></span>
+                </div>
             </div>
         </div>
 
@@ -792,7 +817,7 @@
         <h2 id="active-category-title" style="font-size: 2rem; font-weight: 800; color: #fff; margin: 0; text-transform: uppercase;"></h2>
     </div>
 
-    <div class="glass-card" style="padding: 25px; width: 100%; box-sizing: border-box;">
+    <div class="ac-sport-card" style="padding: 24px; width: 100%; height: auto;">
         <!-- Conteúdo das Categorias -->
         {% for cat, info in data.items %}
         <div id="cat-{{ cat.id }}" class="category-content" style="display: none;">
