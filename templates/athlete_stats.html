@@ -427,8 +427,7 @@
                 <p class="value">{{ total_matches }}</p>
                 {% if friendly_count > 0 %}
                 <div style="position: relative; z-index: 1; font-size: 0.72rem; color: #94a3b8; margin-top: 4px;">
-                    {{ tournament_match_count }} torneio{{ tournament_match_count|pluralize:"s" }} &bull; {{
-                    friendly_count }} amistoso{{ friendly_count|pluralize:"s" }}
+                    {{ tournament_match_count }} torneio{{ tournament_match_count|pluralize:"s" }} &bull; {{ friendly_count }} amistoso{{ friendly_count|pluralize:"s" }}
                 </div>
                 {% endif %}
             </div>
@@ -558,8 +557,7 @@
                     <div class="ac-sport-icon-box">
                         <i class="fas fa-futbol"></i>
                     </div>
-                    <h3>Desempenho Coletivo e Súmula Individual{% if selected_department %} — {{
-                        selected_department.name }}{% endif %}</h3>
+                    <h3>Desempenho Coletivo e Súmula Individual{% if selected_department %} — {{ selected_department.name }}{% endif %}</h3>
                 </div>
                 <div class="metric-mini-grid">
                     <div class="metric-mini-box">
@@ -663,12 +661,9 @@
                         {% for t in active_tournaments %}
                         <div class="list-item">
                             <div style="flex: 1; min-width: 0;">
-                                <strong style="display: block; color: #fff; font-size: 0.92rem; line-height: 1.3;">{{
-                                    t.category.tournament.name }}</strong>
+                                <strong style="display: block; color: #fff; font-size: 0.92rem; line-height: 1.3;">{{ t.category.tournament.name }}</strong>
                                 <span style="font-size: 0.78rem; color: #94a3b8;">
-                                    {{ t.category.name }}{% if t.category.tournament.department %} &bull; {{
-                                    t.category.tournament.department.name }}{% endif %}{% if t.team %} &bull; {{
-                                    t.team.name }}{% endif %}
+                                    {{ t.category.name }}{% if t.category.tournament.department %} &bull; {{ t.category.tournament.department.name }}{% endif %}{% if t.team %} &bull; {{ t.team.name }}{% endif %}
                                 </span>
                             </div>
                             {% if t.current_rank %}
@@ -703,8 +698,7 @@
                     {% for f in finished_data %}
                     <div class="list-item" style="margin-bottom: 0;">
                         <div style="min-width: 0;">
-                            <strong style="display: block; color: #fff; font-size: 0.92rem; line-height: 1.3;">{{
-                                f.tournament.name }}</strong>
+                            <strong style="display: block; color: #fff; font-size: 0.92rem; line-height: 1.3;">{{ f.tournament.name }}</strong>
                             <span style="font-size: 0.78rem; color: #94a3b8;">
                                 {{ f.category.name }}{% if f.tournament.department %} &bull; {{ f.tournament.department.name }}{% endif %}{% if f.team %} &bull; {{ f.team.name }}{% endif %}
                             </span>
